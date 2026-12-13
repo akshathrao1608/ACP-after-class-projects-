@@ -195,6 +195,9 @@
     overlay.classList.add('hidden');
   });
 
+  // Read-only hooks for automated checks.
+  window.__brick = { get bricks() { return bricks; }, get balls() { return balls; }, get state() { return state; }, get lives() { return lives; }, get score() { return score; }, get paddle() { return paddle; } };
+
   let last = performance.now();
   function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.04); last = now;

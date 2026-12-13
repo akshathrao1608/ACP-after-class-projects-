@@ -502,6 +502,8 @@
     if (P) render();
     requestAnimationFrame(loop);
   }
+  // Read-only hooks for automated checks.
+  window.__arena = { get P() { return P; }, get enemies() { return enemies; }, get mode() { return mode; } };
   newMatch(); // builds a scene for the background of the start screen
   requestAnimationFrame(loop);
 })();

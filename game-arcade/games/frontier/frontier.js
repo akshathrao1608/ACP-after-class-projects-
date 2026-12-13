@@ -129,7 +129,7 @@
       const p = players[b];
       if (!p.alive) continue;
       p.nextAI -= TICK;
-      if (p.nextAI <= 0) { botThink(b); p.nextAI = (1200 + Math.random() * 2200) / p.skill; }
+      if (p.nextAI <= 0) { botThink(b); p.nextAI = (700 + Math.random() * 1300) / p.skill; }
     }
     checkEnd();
     render();
@@ -150,7 +150,7 @@
     }
     if (!cands.length) { A.troops += atk.troops; return false; }
     cands.sort((x, y) => y.s - x.s);
-    const take = Math.min(40, Math.ceil(cands.length * 0.1) + 1);
+    const take = Math.min(14, Math.ceil(cands.length * 0.05) + 1);
     for (let k = 0; k < take && k < cands.length; k++) {
       const i = cands[k].i;
       const density = T ? T.troops / Math.max(1, T.tiles) : 0;
@@ -192,13 +192,13 @@
   function botThink(b) {
     const p = players[b];
     const max = maxTroops(p);
-    if (p.troops < 150 || p.troops < max * 0.2) return;
+    if (p.troops < 120 || p.troops < max * 0.12) return;
     const border = borderInfo(b);
     if (!border.size) return;
     const hasNeutral = border.has(NEUTRAL);
     const rivals = [...border.keys()].filter(k => k >= 0);
     if (hasNeutral && (Math.random() < p.greed || !rivals.length)) {
-      launch(b, NEUTRAL, p.troops * (0.3 + Math.random() * 0.25));
+      launch(b, NEUTRAL, p.troops * (0.4 + Math.random() * 0.3));
       return;
     }
     // Pick the weakest-looking neighbour by troop density; only attack if clearly stronger.
