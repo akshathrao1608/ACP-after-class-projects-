@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rare Finds · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="rarefinds.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Rare Finds</h1>
+      <p class="help">Each round has seven prompts. You get <b>one answer</b> per prompt and 30 seconds to give it. Correct answers score more the rarer they are: <span class="t0">Common 10</span> · <span class="t1">Uncommon 40</span> · <span class="t2">Rare 70</span> · <span class="t3">Very rare 100</span>. Wrong or missing answers score 0. Small typos are forgiven.</p>
+    </div>
+
+    <div class="rf-wrap">
+      <section id="intro" class="panel rf-card">
+        <h2>Ready for a round?</h2>
+        <p class="help">The daily round is the same for everyone on a given date. A random round draws seven prompts from the full bank.</p>
+        <div class="row" style="justify-content:center">
+          <button class="btn primary" id="dailyBtn">Play today's round</button>
+          <button class="btn" id="randomBtn">Random round</button>
+        </div>
+        <p class="help" id="bestLine"></p>
+      </section>
+
+      <section id="play" class="panel rf-card hidden">
+        <div class="rf-top"><span id="qNum">Question 1 / 7</span><span id="score">Score 0</span></div>
+        <div class="timer"><div id="timerBar"></div></div>
+        <h2 id="prompt" class="prompt"></h2>
+        <form id="answerForm" class="answer-row" autocomplete="off">
+          <input id="answer" type="text" placeholder="Type your answer…" maxlength="60" aria-label="Your answer">
+          <button class="btn primary" type="submit">Submit</button>
+        </form>
+        <div id="result" class="result hidden"></div>
+        <div id="reveal" class="reveal hidden"></div>
+        <button class="btn primary hidden" id="nextBtn">Next question →</button>
+      </section>
+
+      <section id="summary" class="panel rf-card hidden">
+        <h2 id="finalScore"></h2>
+        <ol id="recap" class="recap"></ol>
+        <div class="row" style="justify-content:center">
+          <button class="btn primary" id="againBtn">Play a random round</button>
+          <button class="btn" id="copyBtn">Copy result</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <div class="toast" id="toast"></div>
+  <script src="questions.js"></script>
+  <script src="rarefinds.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+.sr-layout { display: flex; justify-content: center; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.sr-side { display: flex; flex-direction: column; gap: 14px; width: 160px; }
+.sr-side .panel { padding: 12px; }
+.mini .label { font-size: 12px; letter-spacing: 2px; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
+.mini canvas { display: block; margin: 0 auto; }
+.sr-board-wrap { position: relative; border: 2px solid #3a4180; border-radius: 6px; background: #0b0d1c; box-shadow: 0 0 40px rgba(90, 120, 255, .15); }
+#board { display: block; }
+.stats div, .best div { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+.stats span, .best span { color: var(--muted); }
+.stats b { font-variant-numeric: tabular-nums; }
+.best .title { color: var(--accent); font-weight: 700; display: block; margin-bottom: 4px; }
+.action {
+  position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
+  font-size: 26px; font-weight: 900; letter-spacing: 2px; color: #fff; text-shadow: 0 0 12px #9b7bff, 0 2px 4px #000;
+  opacity: 0; transition: opacity .3s;
+}
+.action.show { opacity: 1; transition: none; }
+.overlay .small { font-size: 13px; margin-top: 14px; }

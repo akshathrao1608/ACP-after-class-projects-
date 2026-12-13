@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frontier · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="frontier.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Frontier</h1>
+      <p class="help">Pick a starting spot, then click unclaimed land (the uncoloured green and brown areas) or a rival's land next to your border to send troops at it. The slider (or the <kbd>[</kbd> and <kbd>]</kbd> keys) sets how much of your army goes. Troops regrow over time, and bigger empires grow faster. Mountains cost more to take than plains. You win by holding <b>70% of the land</b> or wiping out every rival. You lose if your territory hits zero.</p>
+    </div>
+    <div class="fr-layout">
+      <div class="fr-map-wrap">
+        <canvas id="map" width="960" height="600" aria-label="Territory map"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="card">
+            <h2 id="ovTitle">Frontier</h2>
+            <p id="ovText">Set up a match, then click the map to choose where you start.</p>
+            <div class="controls" id="setup">
+              <label>Rivals <select id="botCount" class="btn"><option>3</option><option selected>5</option><option>7</option></select></label>
+              <label>Rival skill <select id="botSkill" class="btn"><option value="0.7">Relaxed</option><option value="1" selected>Normal</option><option value="1.35">Ruthless</option></select></label>
+            </div>
+            <button class="btn primary" id="startBtn">New map</button>
+          </div>
+        </div>
+      </div>
+      <aside class="panel fr-side">
+        <div class="you" id="you"></div>
+        <label class="slider"><span>Attack with <b id="ratioLabel">40%</b> of troops</span>
+          <input type="range" id="ratio" min="5" max="100" step="5" value="40">
+        </label>
+        <div class="row">
+          <button class="btn small" id="pauseBtn">Pause</button>
+          <button class="btn small" id="restartBtn">New game</button>
+        </div>
+        <div id="hover" class="hover help"></div>
+        <h3>Leaderboard</h3>
+        <ol id="board" class="leader"></ol>
+        <div id="log" class="log"></div>
+      </aside>
+    </div>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <script src="frontier.js"></script>
+</body>
+</html>

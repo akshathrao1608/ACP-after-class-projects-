@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crumb Clicker · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="clicker.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Crumb Clicker</h1>
+      <p class="help">Click the biscuit to bake crumbs. Spend them on helpers that bake for you, and buy upgrades to multiply everything. Catch the golden crumb when it shows up. The game saves automatically, and helpers keep baking at half speed while you're away (up to 8 hours).</p>
+    </div>
+
+    <div class="clicker-layout">
+      <section class="panel bake-area">
+        <div class="counter">
+          <div id="crumbCount" class="crumbs">0 crumbs</div>
+          <div id="cpsLabel" class="cps">per second: 0</div>
+        </div>
+        <div class="biscuit-wrap" id="biscuitWrap">
+          <button id="biscuit" class="biscuit" aria-label="Bake a crumb">
+            <span class="chip" style="left:24%;top:22%"></span>
+            <span class="chip" style="left:58%;top:18%"></span>
+            <span class="chip" style="left:70%;top:52%"></span>
+            <span class="chip" style="left:36%;top:62%"></span>
+            <span class="chip" style="left:48%;top:40%"></span>
+            <span class="chip" style="left:18%;top:46%"></span>
+            <span class="chip" style="left:56%;top:76%"></span>
+          </button>
+          <button id="golden" class="golden hidden" aria-label="Golden crumb"></button>
+        </div>
+        <div id="buffLabel" class="buff"></div>
+        <div class="stats help" id="stats"></div>
+        <div class="row">
+          <button class="btn small" id="saveBtn">Save now</button>
+          <button class="btn small" id="resetBtn">Reset progress</button>
+        </div>
+      </section>
+
+      <section class="panel shop">
+        <h2>Upgrades</h2>
+        <div id="upgrades" class="upgrades"></div>
+        <div class="shop-head">
+          <h2>Helpers</h2>
+          <div class="row buy-amount" role="group" aria-label="Buy amount">
+            <button class="btn small active" data-amt="1">×1</button>
+            <button class="btn small" data-amt="10">×10</button>
+            <button class="btn small" data-amt="100">×100</button>
+          </div>
+        </div>
+        <div id="buildings" class="buildings"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <div class="toast" id="toast"></div>
+  <script src="clicker.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Six Tries · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="sixtries.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Six Tries</h1>
+      <div class="row" style="margin-left:auto">
+        <button class="btn small" id="dailyBtn">Daily word</button>
+        <button class="btn small" id="practiceBtn">Practice (random)</button>
+      </div>
+      <p class="help">Guess the hidden five-letter word in six tries. After each guess, a tile turns <b class="k-correct">teal</b> if the letter is in the right spot, <b class="k-present">orange</b> if it's in the word but in the wrong spot, and grey if it's not in the word. Type on your keyboard or tap the keys below.</p>
+    </div>
+
+    <div class="st-wrap">
+      <div id="modeLabel" class="mode-label"></div>
+      <div id="board" class="st-board" aria-live="polite"></div>
+      <div id="keyboard" class="st-keyboard"></div>
+      <div id="stats" class="panel st-stats"></div>
+    </div>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <div class="toast" id="toast"></div>
+  <script src="words.js"></script>
+  <script src="sixtries.js"></script>
+</body>
+</html>

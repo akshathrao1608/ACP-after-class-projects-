@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena Rush · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="arena.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Arena Rush</h1>
+      <p class="help">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Mouse</kbd> aim (click the game to lock the pointer) · <kbd>Click</kbd> shoot (hold for auto fire) ·
+        <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>R</kbd> reload · <kbd>←</kbd><kbd>→</kbd> turn without a mouse · <kbd>Esc</kbd> pause.
+        Get <b>8 kills</b> to win a round before you die or the 2-minute clock runs out. The first side to win 2 rounds takes the match.
+      </p>
+    </div>
+    <div class="arena-wrap" id="wrap">
+      <canvas id="view" width="640" height="400" aria-label="First-person arena"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="card">
+          <h2 id="ovTitle">Arena Rush</h2>
+          <p id="ovText">Best of three rounds against arena bots.</p>
+          <label class="help sens">Mouse sensitivity <input id="sens" type="range" min="0.5" max="3" step="0.1" value="1.4"></label>
+          <button class="btn primary" id="startBtn">Click to play</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <script src="arena.js"></script>
+</body>
+</html>

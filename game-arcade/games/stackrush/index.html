@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stack Rush · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="stackrush.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Stack Rush</h1>
+      <p class="help">
+        <kbd>←</kbd><kbd>→</kbd> move · <kbd>↓</kbd> soft drop · <kbd>Space</kbd> hard drop ·
+        <kbd>↑</kbd>/<kbd>X</kbd> rotate right · <kbd>Z</kbd>/<kbd>Ctrl</kbd> rotate left · <kbd>A</kbd> rotate 180 ·
+        <kbd>C</kbd>/<kbd>Shift</kbd> hold · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>R</kbd> restart
+      </p>
+    </div>
+
+    <div class="sr-layout">
+      <div class="sr-side">
+        <div class="panel mini"><div class="label">HOLD</div><canvas id="hold" width="120" height="80"></canvas></div>
+        <div class="panel stats" id="stats"></div>
+      </div>
+      <div class="sr-board-wrap">
+        <canvas id="board" width="300" height="600" aria-label="Game board"></canvas>
+        <div id="action" class="action"></div>
+        <div id="overlay" class="overlay">
+          <div class="card">
+            <h2 id="ovTitle">Stack Rush</h2>
+            <p id="ovText">Choose a mode to start.</p>
+            <div class="row" style="justify-content:center">
+              <button class="btn primary" data-mode="marathon">Marathon</button>
+              <button class="btn primary" data-mode="sprint">Sprint 40L</button>
+              <button class="btn primary" data-mode="blitz">Blitz 2:00</button>
+            </div>
+            <p class="help small">Marathon: survive while the speed rises every 10 lines.<br>Sprint: clear 40 lines as fast as you can.<br>Blitz: score as many points as possible in 2 minutes.</p>
+          </div>
+        </div>
+      </div>
+      <div class="sr-side">
+        <div class="panel mini"><div class="label">NEXT</div><canvas id="next" width="120" height="360"></canvas></div>
+        <div class="panel best" id="best"></div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <script src="stackrush.js"></script>
+</body>
+</html>
