@@ -115,3 +115,14 @@ Bugs found and fixed:
 - Six Tries now accepts its 8,636 five-letter words, plus web2's five-letter words and a few modern ones: 12,394 in all.
 - The rule-built forms from v4 were dropped. Checking them against ENABLE showed 7,526 that were mostly not real words (e.g. "aaing"), so the list is smaller but every word in it is real.
 - All 770 answers are accepted, and so is a set of common inflected words.
+
+
+## v5: world map and a still chess page
+- Assumption: "the openfront thing" means Frontier, and "world wide map" means a recognisable map of the real world. I drew coastlines myself as rough polygons, using no outside map data.
+- Assumption: "keep the window still" means the page must not scroll or jump during play. Fixes:
+  - `scrollIntoView` on the move list was scrolling the whole page; the list now scrolls only itself.
+  - Arrow and Space keys no longer scroll the page.
+  - The board is pinned and sized to the window.
+- Changed the Frontier grid to 192×120 (CELL 5) so the world map is readable. Tile-based distances were scaled to match, and every map was run headless afterwards.
+- Made the Frontier setup code null-safe when `.fr-layout` is missing (it crashed the headless harness).
+- Bumped cache tags to `?v=4` for the changed Chess and Frontier files.

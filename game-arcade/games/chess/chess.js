@@ -134,7 +134,7 @@
       <h2>${youWon ? 'You won!' : youLost ? 'You lost' : over.winner ? over.text.split(' wins')[0] + ' wins' : 'Draw'}</h2>
       <p>${over.text}.</p>${ratingLine}<button class="btn primary" id="again">New game</button> <button class="btn" id="review">Review</button> <button class="btn" id="analyseNow">Analyse</button></div>`;
     resultEl.classList.remove('hidden');
-    $('again').onclick = newGame;
+    $('again').onclick = () => { newGame(); frameBoard(); };
     $('review').onclick = () => resultEl.classList.add('hidden');
     $('analyseNow').onclick = () => { resultEl.classList.add('hidden'); analyseGame(); };
     if (history.length < 2) $('analyseNow').remove();
@@ -254,8 +254,13 @@
       html += `<li>${cell(i)}${cell(i + 1)}</li>`;
     }
     movesEl.innerHTML = html;
+    // Scroll only the move list, never the page.
     const cur = movesEl.querySelector('.cur');
-    if (cur) cur.scrollIntoView({ block: 'nearest' });
+    if (cur) {
+      const r = cur.getBoundingClientRect(), c = movesEl.getBoundingClientRect();
+      if (r.bottom > c.bottom) movesEl.scrollTop += r.bottom - c.bottom + 4;
+      else if (r.top < c.top) movesEl.scrollTop -= c.top - r.top + 4;
+    }
   }
 
   function renderOpening() {
@@ -594,10 +599,21 @@
   $('navNext').onclick = () => goTo((view === null ? history.length - 1 : view) + 1);
   $('navEnd').onclick = () => goTo(history.length - 1);
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'SELECT') return;
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); $('navPrev').click(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); $('navNext').click(); }
+    // Keep the page still during a game: these keys would otherwise scroll it.
+    if (e.key === 'ArrowUp') { e.preventDefault(); $('navStart').click(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); $('navEnd').click(); }
+    if (e.key === ' ' && e.target === document.body) e.preventDefault();
   });
+  // Bring the whole board into view once when a game starts, then leave the page alone.
+  function frameBoard() {
+    const el = document.querySelector('.board-col');
+    if (!el) return;
+    const r = el.getBoundingClientRect(), top = 64;
+    if (r.top < top || r.bottom > window.innerHeight) window.scrollBy({ top: r.top - top, behavior: 'auto' });
+  }
 
   $('undo').addEventListener('click', () => {
     if (!history.length || app !== 'play') return;
@@ -629,7 +645,7 @@
     finish(); render();
   });
   $('flip').addEventListener('click', () => { flipped = !flipped; render(); });
-  $('newGame').addEventListener('click', newGame);
+  $('newGame').addEventListener('click', () => { newGame(); frameBoard(); });
   let selectedBot = 5;
   try { const v = +localStorage.getItem('arcadeshelf.chess.bot'); if (v >= 0 && v < BOTS.length && localStorage.getItem('arcadeshelf.chess.bot') !== null) selectedBot = v; } catch (e) { /* ignore */ }
   function renderBots() {

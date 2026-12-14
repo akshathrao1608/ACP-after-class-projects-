@@ -1,8 +1,8 @@
 .chess-layout { display: grid; grid-template-columns: 26px auto minmax(270px, 340px); gap: 16px; align-items: start; justify-content: center; }
-@media (max-width: 960px) { .chess-layout { grid-template-columns: 20px auto; } .side { grid-column: 1 / -1; } }
+@media (max-width: 960px) { .chess-layout { grid-template-columns: 20px auto; } .side { grid-column: 1 / -1; } .board-col, .eval { position: static; } }
 
 /* Evaluation bar */
-.eval { position: relative; height: calc(var(--sq) * 8); --sq: min(76px, calc((100vw - 90px) / 8)); margin-top: 40px; border-radius: 4px; overflow: hidden; background: #3a3d48; }
+.eval { position: relative; height: calc(var(--sq) * 8); --sq: var(--fit-sq); margin-top: 40px; border-radius: 4px; overflow: hidden; background: #3a3d48; }
 .eval-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #f2f0ea; transition: height .5s ease; }
 .eval-text { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 10px; font-weight: 800; color: #3a3d48; }
 
@@ -21,7 +21,7 @@
 
 .board-wrap { position: relative; }
 .board {
-  --sq: min(76px, calc((100vw - 90px) / 8));
+  --sq: var(--fit-sq);
   display: grid; grid-template-columns: repeat(8, var(--sq)); grid-template-rows: repeat(8, var(--sq));
   border-radius: 6px; overflow: hidden; box-shadow: 0 12px 34px rgba(0,0,0,.45); user-select: none; touch-action: none;
 }
@@ -58,6 +58,12 @@
 .result p { color: var(--muted); }
 
 .side { display: flex; flex-direction: column; gap: 12px; }
+/* The board fits the window height and stays put while the side panel scrolls. */
+.chess-layout { --fit-sq: min(76px, calc((100vw - 90px) / 8), calc((100vh - 176px) / 8)); }
+.board-col, .eval { position: sticky; top: 64px; }
+@media (min-width: 961px) { .side { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; } }
+.player-bar { flex-wrap: nowrap; overflow: hidden; height: 32px; }
+.moves { overscroll-behavior: contain; }
 .status { font-size: 17px; font-weight: 700; min-height: 24px; }
 .status.over { color: var(--accent); }
 .controls { display: flex; flex-direction: column; gap: 8px; }

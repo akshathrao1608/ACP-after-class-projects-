@@ -1,7 +1,7 @@
 // Frontier — real-time territory conquest against computer rivals
 (() => {
   'use strict';
-  const W = 120, H = 75, N = W * H, CELL = 8, TICK = 100;
+  const W = 192, H = 120, N = W * H, CELL = 5, TICK = 100;
   const WATER = -2, NEUTRAL = -1;
   const TERRAIN_COST = [1, 1.6, 2.6]; // plains, hills, mountains
   let WIN_SHARE = 0.65;
@@ -18,7 +18,19 @@
     archipelago:{ name: 'Archipelago', blurb: 'Dozens of islands. Ports and boats decide it.', sea: 0.56 },
     inland:     { name: 'Inland Sea', blurb: 'A ring of land around a central sea.', sea: 0.4 },
     twin:       { name: 'Twin Shores', blurb: 'Two continents split by a narrow strait.', sea: 0.42 },
+    world:      { name: 'World', blurb: 'The real continents. Rivals start at their capitals.', sea: 0 },
   };
+  // World map projection (Miller cylindrical), cut in the Bering Strait so no continent is split.
+  const WORLD_LON0 = -169, WORLD_LAT_TOP = 82, WORLD_LAT_BOTTOM = -56;
+  const miller = lat => 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * lat * Math.PI / 180));
+  const MY_TOP = miller(WORLD_LAT_TOP), MY_BOTTOM = miller(WORLD_LAT_BOTTOM);
+  const lonOf = x => WORLD_LON0 + (x + 0.5) / W * 360;
+  const latOf = y => { const m = MY_TOP - (y + 0.5) / H * (MY_TOP - MY_BOTTOM); return (Math.atan(Math.exp(m / 1.25)) - Math.PI / 4) / 0.4 * 180 / Math.PI; };
+  function worldTile(lon, lat) {
+    if (lon < WORLD_LON0) lon += 360;
+    const x = Math.floor((lon - WORLD_LON0) / 360 * W), y = Math.floor((MY_TOP - miller(Math.max(WORLD_LAT_BOTTOM, Math.min(WORLD_LAT_TOP, lat)))) / (MY_TOP - MY_BOTTOM) * H);
+    return Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
+  }
 
   const $ = id => document.getElementById(id);
   const VW = W * CELL, VH = H * CELL; // logical canvas size
@@ -33,17 +45,17 @@
   const BUILD = {
     city:    { name: 'City',         icon: '🏙️', base: 250, desc: '+2,500 max troops and +20% troop growth' },
     port:    { name: 'Port',         icon: '⚓', base: 200, desc: '+1.5 gold/s trade income and +1 boat at sea. Must be on the coast' },
-    defence: { name: 'Defence post', icon: '🛡️', base: 150, desc: 'Land within 6 tiles costs attackers 2.5× as many troops' },
+    defence: { name: 'Defence post', icon: '🛡️', base: 150, desc: 'Land within 8 tiles costs attackers 2.5× as many troops' },
     silo:    { name: 'Missile silo', icon: '🚀', base: 600, desc: 'Lets you fire missiles (400 gold each)' },
   };
-  const MISSILE_COST = 400, MISSILE_RADIUS = 4, MISSILE_TIME = 2600;
+  const MISSILE_COST = 400, MISSILE_RADIUS = 5, MISSILE_TIME = 2600, DEF_R = 8;
   let lastTickAt = 0;
   let buildings = [], missiles = [], blasts = [], tool = null, defended = null;
   const countOf = (pi, type) => buildings.reduce((n, b) => n + (b.owner === pi && b.type === type ? 1 : 0), 0);
   const costOf = (pi, type) => Math.round(BUILD[type].base * Math.pow(1.5, countOf(pi, type)));
   const isCoast = t => neighbors(t).some(nb => owner[nb] === WATER);
   const allied = (a, b) => a !== b && a >= 0 && b >= 0 && players[a].allies && players[a].allies[b] > elapsed;
-  const MAX_BOATS = 3, BOAT_SPEED = 1.6; // tiles per tick
+  const MAX_BOATS = 3, BOAT_SPEED = 2.4; // tiles per tick
 
   let owner, terr, mainLand, mainCount, elev;
   let players = [], attacks = [], phase = 'setup', paused = false, tickTimer = null, hoverTile = -1, elapsed = 0;
@@ -61,7 +73,48 @@
     };
   }
 
+  function pointInPoly(px, py, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  // Rasterises the hand-drawn world outlines onto the grid, with a little noise on the coasts and mountain ranges for terrain.
+  function generateWorld() {
+    const Wd = window.FRONTIER_WORLD;
+    const box = p => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d, p]; };
+    const lands = Wd.land.map(box), holes = Wd.holes.map(box);
+    const hit = (list, lon, lat) => list.some(([a, b, c, d, p]) => lon >= a && lon <= b && lat >= c && lat <= d && pointInPoly(lon, lat, p));
+    const jx = makeNoise(49, 31), jy = makeNoise(49, 31), rough = makeNoise(33, 21), fine = makeNoise(97, 61);
+    const land = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      // Jitter the sample point by up to about half a tile so coasts are not ruler-straight.
+      const u = x + (jx(x / W * 48, y / H * 30) - 0.5) * 1.1, v = y + (jy(x / W * 48, y / H * 30) - 0.5) * 1.1;
+      const lon = lonOf(u), lat = latOf(v);
+      if (hit(lands, lon, lat) && !hit(holes, lon, lat)) land[y * W + x] = 1;
+    }
+    // Distance from the coast, for ocean depth shading.
+    const dist = new Float32Array(N).fill(99); let q = [];
+    for (let i = 0; i < N; i++) if (land[i]) { dist[i] = 0; q.push(i); }
+    for (let k = 0; k < 12 && q.length; k++) { const nq = []; for (const c of q) for (const nb of neighbors(c)) if (dist[nb] > k + 1) { dist[nb] = k + 1; nq.push(nb); } q = nq; }
+    elev = new Float32Array(N);
+    const SEA = 0.5;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (!land[i]) { elev[i] = SEA - 0.02 - Math.min(12, dist[i]) * 0.022 - fine(x / W * 96, y / H * 60) * 0.03; continue; }
+      const lon = lonOf(x), lat = latOf(y);
+      let m = 0;
+      for (const [mx, my, r, h] of Wd.mountains) { const dd = ((lon - mx) ** 2 + (lat - my) ** 2) / (r * r); if (dd < 4) m += h * Math.exp(-dd * 1.4); }
+      const ridge = 1 - Math.abs(fine(x / W * 96, y / H * 60) * 2 - 1); // sharp crests rather than round domes
+      elev[i] = SEA + 0.03 + rough(x / W * 32, y / H * 20) * 0.1 + fine(x / W * 96, y / H * 60) * 0.04 + Math.min(1.2, m) * (0.06 + ridge * 0.14);
+    }
+    return SEA;
+  }
+
   function generateMap() {
+    if (S.map === 'world') return finishMap(generateWorld());
     makeNoise.hf = S.map === 'archipelago' ? makeNoise(23, 15) : null;
     const octaves = [[4, 1], [8, 0.5], [16, 0.25], [32, 0.12]].map(([f, amp]) => ({ n: makeNoise(f + 1, Math.ceil(f * H / W) + 1), f, amp }));
     elev = new Float32Array(N);
@@ -78,7 +131,9 @@
       elev[y * W + x] = v;
     }
     const sorted = Array.from(elev).sort((a, b) => a - b);
-    const sea = sorted[Math.floor(N * MAPS[S.map].sea)];
+    return finishMap(sorted[Math.floor(N * MAPS[S.map].sea)]);
+  }
+  function finishMap(sea) {
     owner = new Int16Array(N); terr = new Uint8Array(N);
     const landVals = [];
     for (let i = 0; i < N; i++) { owner[i] = elev[i] > sea ? NEUTRAL : WATER; if (owner[i] === NEUTRAL) landVals.push(elev[i]); }
@@ -100,14 +155,14 @@
       if (size > bestSize) { bestSize = size; best = id; }
       id++;
     }
-    const big = S.map === 'archipelago' || S.map === 'twin' ? 70 : bestSize;
+    const big = S.map === 'archipelago' || S.map === 'twin' || S.map === 'world' ? 70 : bestSize;
     mainLand = new Uint8Array(N); mainCount = 0;
     for (let i = 0; i < N; i++) if (comp[i] >= 0 && sizes[comp[i]] >= big) { mainLand[i] = 1; mainCount++; }
     generateMap.tries = (generateMap.tries || 0) + 1;
-    if (mainCount < N * (S.map === 'archipelago' ? 0.22 : 0.3) && generateMap.tries < 12) return generateMap(); // too fragmented, try again
+    if (S.map !== 'world' && mainCount < N * (S.map === 'archipelago' ? 0.22 : 0.3) && generateMap.tries < 12) return generateMap(); // too fragmented, try again
     generateMap.tries = 0;
     generateMap.fresh = true;
-    seaLevel = sea; hillLevel = hill; mountLevel = mount; maxElev = sorted[N - 1];
+    seaLevel = sea; hillLevel = hill; mountLevel = mount; maxElev = landVals[landVals.length - 1];
     landCount = 0; for (let i = 0; i < N; i++) if (owner[i] === NEUTRAL) landCount++;
     buildTerrain(); dirty = true; boats = [];
   }
@@ -134,11 +189,13 @@
   function setupPlayers() {
     players = [{ name: S.name, color: SWATCHES[S.color], troops: 600, tiles: 0, alive: true, human: true, gold: 100, allies: {}, lastHit: {} }];
     buildings = []; missiles = []; blasts = []; tool = null;
-    const names = BOT_NAMES.concat(MORE_NAMES).sort(() => Math.random() - 0.5);
+    const world = S.map === 'world' ? window.FRONTIER_WORLD.nations.slice().sort(() => Math.random() - 0.5) : null;
+    const names = world ? world.map(n => n[0]) : BOT_NAMES.concat(MORE_NAMES).sort(() => Math.random() - 0.5);
     const cols = SWATCHES.filter((_, k) => k !== S.color).concat(BOT_COLORS);
     for (let b = 0; b < S.nations; b++) {
       players.push({ name: names[b % names.length], color: cols[b % cols.length].map(c => Math.min(255, c + (b >= cols.length ? 30 : 0))), troops: 600, tiles: 0, alive: true, human: false,
-        skill: S.skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3, gold: 100, allies: {}, lastHit: {}, favour: 0 });
+        skill: S.skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3, gold: 100, allies: {}, lastHit: {}, favour: 0,
+        home: world ? worldTile(world[b % world.length][1], world[b % world.length][2]) : -1 });
     }
     // Warbands: small, weak tribes that grab land early and get swallowed later.
     const bands = BAND_NAMES.slice().sort(() => Math.random() - 0.5);
@@ -154,13 +211,23 @@
     for (let i = 0; i < N; i++) if (owner[i] === 0) { taken.push(i); break; }
     for (let b = 1; b < players.length; b++) {
       let bestTile = -1, bestDist = -1;
+      // World map: a nation starts at its capital, or the nearest free land to it.
+      if (players[b].home >= 0) {
+        const h = players[b].home, hx = h % W, hy = (h / W) | 0;
+        let bd = 1e9;
+        for (let y = Math.max(0, hy - 10); y < Math.min(H, hy + 11); y++) for (let x = Math.max(0, hx - 10); x < Math.min(W, hx + 11); x++) {
+          const t = y * W + x, d = (x - hx) ** 2 + (y - hy) ** 2;
+          if (mainLand[t] && owner[t] === NEUTRAL && d < bd && taken.every(o => Math.hypot(o % W - x, ((o / W) | 0) - y) > 7)) { bd = d; bestTile = t; }
+        }
+        if (bestTile >= 0) { claim(b, bestTile, 4); taken.push(bestTile); continue; }
+      }
       for (let tries = 0; tries < 400; tries++) {
         const t = Math.floor(Math.random() * N);
         if (!mainLand[t] || owner[t] !== NEUTRAL) continue;
         const d = Math.min(...taken.map(o => Math.hypot(o % W - t % W, ((o / W) | 0) - ((t / W) | 0))));
         if (d > bestDist) { bestDist = d; bestTile = t; }
       }
-      if (bestTile >= 0) { claim(b, bestTile, players[b].band ? 2 : 3); taken.push(bestTile); }
+      if (bestTile >= 0) { claim(b, bestTile, players[b].band ? 3 : 4); taken.push(bestTile); }
     }
   }
 
@@ -217,7 +284,7 @@
     }
     if (!cands.length) { A.troops += atk.troops; return false; }
     cands.sort((x, y) => y.s - x.s);
-    const take = Math.min(14, Math.ceil(cands.length * 0.05) + 1);
+    const take = Math.min(24, Math.ceil(cands.length * 0.05) + 1);
     for (let k = 0; k < take && k < cands.length; k++) {
       const i = cands[k].i;
       const density = T ? T.troops / Math.max(1, T.tiles) : 0;
@@ -365,7 +432,7 @@
     defended = new Uint8Array(N);
     for (const b of buildings) {
       if (b.type !== 'defence') continue;
-      const cx = b.tile % W, cy = (b.tile / W) | 0, r = 6;
+      const cx = b.tile % W, cy = (b.tile / W) | 0, r = DEF_R;
       for (let y = Math.max(0, cy - r); y <= Math.min(H - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(W - 1, cx + r); x++) {
         const i = y * W + x;
         if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r && owner[i] === b.owner) defended[i] = b.owner + 1;
@@ -384,7 +451,7 @@
   }
   function canBuild(pi, type, t) {
     if (t < 0 || owner[t] !== pi) return 'Build on your own land.';
-    if (buildings.some(b => Math.abs(b.tile % W - t % W) <= 2 && Math.abs(((b.tile / W) | 0) - ((t / W) | 0)) <= 2)) return 'Too close to another building.';
+    if (buildings.some(b => Math.abs(b.tile % W - t % W) <= 3 && Math.abs(((b.tile / W) | 0) - ((t / W) | 0)) <= 3)) return 'Too close to another building.';
     if (type === 'port' && !isCoast(t)) return 'Ports must touch the sea.';
     if (players[pi].gold < costOf(pi, type)) return `Not enough gold (${costOf(pi, type)} needed).`;
     return null;
@@ -569,7 +636,7 @@
   cv.addEventListener('mouseleave', () => { hoverTile = -1; renderHover(); });
 
   function startAt(t) {
-    claim(0, t, 3);
+    claim(0, t, 4);
     spawnBots();
     phase = 'play';
     Sfx.play('power');
@@ -618,7 +685,7 @@
   function openSetup() {
     phase = 'setup'; closeMenu();
     menu.classList.remove('hidden'); $('overlay').classList.add('hidden');
-    document.querySelector('.fr-layout').classList.add('in-setup');
+    const lay = document.querySelector('.fr-layout'); if (lay) lay.classList.add('in-setup');
     cam.z = 1; cam.x = cam.y = 0;
     generateMap(); players = []; attacks = []; boats = []; buildings = []; missiles = []; dirty = true;
   }
@@ -631,6 +698,7 @@
   function syncMenu() {
     document.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', +b.dataset.k === S.color));
     document.querySelectorAll('.map-card').forEach(b => b.classList.toggle('on', b.dataset.map === S.map));
+    $('rerollBtn').style.visibility = S.map === 'world' ? 'hidden' : '';
     document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[g.dataset.key]) === b.dataset.v)));
   }
   syncMenu();
@@ -651,7 +719,7 @@
     setupPlayers(); attacks = []; boats = []; elapsed = 0; paused = false; $('pauseBtn').textContent = 'Pause';
     $('log').innerHTML = '';
     menu.classList.add('hidden');
-    document.querySelector('.fr-layout').classList.remove('in-setup');
+    const lay = document.querySelector('.fr-layout'); if (lay) lay.classList.remove('in-setup');
     if (S.start === 'random') {
       let t = -1;
       for (let k = 0; k < 2000 && t < 0; k++) { const c = Math.floor(Math.random() * N); if (mainLand[c] && owner[c] === NEUTRAL && terr[c] < 2) t = c; }
@@ -734,6 +802,7 @@
         // Hill shading from the light in the top-left.
         const gx = e(u + 0.5, v) - e(u - 0.5, v), gy = e(u, v + 0.5) - e(u, v - 0.5);
         const shade = Math.max(0.6, Math.min(1.35, 1 - (gx + gy) * 9 * (0.4 + t)));
+        if (S.map === 'world') { const lat = Math.abs(latOf(v)); if (lat > 58) c = mix(c, [226, 232, 236], Math.min(0.85, (lat - 58) / 16)); }
         c = [c[0] * shade, c[1] * shade, c[2] * shade];
       }
       const k = (py * tw + px) * 4;
@@ -806,7 +875,7 @@
     // Defence ranges for the hovered or selected tool
     if (tool === 'defence' || hoverTile >= 0 && buildings.some(b => b.type === 'defence' && b.tile === hoverTile)) {
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1 / cam.z;
-      for (const b of buildings) if (b.type === 'defence' && b.owner === 0) { ctx.beginPath(); ctx.arc((b.tile % W + 0.5) * CELL, (((b.tile / W) | 0) + 0.5) * CELL, 6 * CELL, 0, Math.PI * 2); ctx.stroke(); }
+      for (const b of buildings) if (b.type === 'defence' && b.owner === 0) { ctx.beginPath(); ctx.arc((b.tile % W + 0.5) * CELL, (((b.tile / W) | 0) + 0.5) * CELL, DEF_R * CELL, 0, Math.PI * 2); ctx.stroke(); }
       ctx.setLineDash([]);
     }
     // Missiles fly on an arc with a smoke trail
