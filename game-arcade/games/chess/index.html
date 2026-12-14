@@ -16,7 +16,7 @@
     <div class="game-head">
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Chess</h1>
-      <p class="help">Drag a piece, or click it and then click a target square. Full rules apply. Use <kbd>←</kbd> <kbd>→</kbd> or click a move in the list to review the game.</p>
+      <p class="help">Drag a piece, or click it and then click a target square. Full rules apply. Use <kbd>←</kbd> <kbd>→</kbd> or click a move in the list to review the game. After a game, <b>Analyse game</b> grades every move and shows each side's accuracy. The <b>Puzzles</b> tab has tactics to solve.</p>
     </div>
 
     <div class="chess-layout">
@@ -32,7 +32,23 @@
       </div>
 
       <aside class="panel side">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-app="play" role="tab">Play</button>
+          <button class="tab" data-app="puzzle" role="tab">Puzzles</button>
+        </div>
         <div id="status" class="status">White to move</div>
+        <div id="puzzlePanel" class="puzzle-panel hidden">
+          <div class="pz-card"><div><span class="muted">Puzzle rating</span><b id="pzRating">-</b></div><div><span class="muted">Theme</span><b id="pzTheme">-</b></div></div>
+          <div class="pz-card"><div><span class="muted">Your puzzle rating</span><b id="pzMine">1200</b></div><div><span class="muted">Streak</span><b id="pzStreak">0</b></div><div><span class="muted">Solved</span><b id="pzSolved">0</b></div></div>
+          <div id="pzFeedback" class="pz-feedback"></div>
+          <div class="row">
+            <button class="btn" id="pzHint">Hint</button>
+            <button class="btn" id="pzSolution">Show solution</button>
+            <button class="btn primary" id="pzNext">Next puzzle</button>
+          </div>
+        </div>
+        <div id="playPanel">
+        <div class="rating-line">Your rating vs computer: <b id="myRating">1200</b> <span class="muted" id="myRecord"></span></div>
         <div class="controls">
           <label>Mode
             <select id="mode" class="btn">
@@ -80,8 +96,16 @@
           <button class="btn small" id="navNext" aria-label="Next move">▶</button>
           <button class="btn small" id="navEnd" aria-label="Latest move">⏭</button>
         </div>
+        <label class="check-line" id="autoFlipWrap" style="display:none"><input type="checkbox" id="autoFlip"> Flip the board after each move</label>
         <ol id="moves" class="moves"></ol>
         <div id="opening" class="help"></div>
+        <button class="btn" id="analyseBtn" disabled>Analyse game</button>
+        <div id="analysis" class="analysis hidden">
+          <svg id="graph" class="graph" viewBox="0 0 300 80" preserveAspectRatio="none" aria-label="Evaluation graph"></svg>
+          <div id="moveVerdict" class="verdict"></div>
+          <table class="acc-table" id="accTable"></table>
+        </div>
+        </div>
       </aside>
     </div>
   </main>
@@ -90,6 +114,7 @@
   <script src="../../js/sfx.js"></script>
   <script src="engine.js"></script>
   <script src="pieces.js"></script>
+  <script src="puzzles.js"></script>
   <script src="chess.js"></script>
 </body>
 </html>

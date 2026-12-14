@@ -4,52 +4,67 @@
 
   // ---------- Config ----------
   const KILL_TARGET = 8, ROUND_TIME = 120, ROUNDS_TO_WIN = 2, MAX_ENEMIES = 4;
+  const FFA_TARGET = 20, FFA_TIME = 300, FFA_BOTS = 5;
   const EYE = 0.62, PR = 0.22, GRAVITY = 18, JUMP_V = 5.2;
+  const AIR_CAP = 0.85, AIR_ACCEL = 90, MAX_AIR_SPEED = 12;
   const WEAPONS = [
-    { name: 'Assault Rifle', mag: 30, interval: 0.095, dmg: 20, headMul: 2, reload: 1.6, auto: true,
+    { name: 'Assault Rifle', short: 'AR', model: 'rifle', mag: 30, interval: 0.095, dmg: 20, headMul: 2, reload: 1.6, auto: true,
       hip: 0.012, move: 0.035, air: 0.06, adsMul: 0.25, adsFov: 55, kick: 0.012, scope: false },
-    { name: 'Sniper Rifle', mag: 5, interval: 0.9, dmg: 100, headMul: 1.5, reload: 2.1, auto: false,
+    { name: 'Sniper Rifle', short: 'SR', model: 'sniper', mag: 5, interval: 0.9, dmg: 100, headMul: 1.5, reload: 2.1, auto: false,
       hip: 0.07, move: 0.12, air: 0.16, adsMul: 0, adsFov: 22, kick: 0.06, scope: true },
+    { name: 'SMG', short: 'SMG', model: 'smg', mag: 35, interval: 0.062, dmg: 14, headMul: 1.6, reload: 1.4, auto: true,
+      hip: 0.02, move: 0.03, air: 0.045, adsMul: 0.45, adsFov: 62, kick: 0.007, scope: false },
+    { name: 'Shotgun', short: 'SG', model: 'shotgun', mag: 6, interval: 0.75, dmg: 13, pellets: 9, falloff: true, headMul: 1.3, reload: 2.2, auto: false,
+      hip: 0.075, move: 0.085, air: 0.09, adsMul: 0.7, adsFov: 66, kick: 0.05, scope: false },
+    { name: 'Pistol', short: 'P', model: 'pistol', mag: 12, interval: 0.16, dmg: 26, headMul: 2, reload: 1.2, auto: false,
+      hip: 0.015, move: 0.03, air: 0.05, adsMul: 0.35, adsFov: 60, kick: 0.02, scope: false },
+  ];
+  const CLASSES = [
+    { name: 'Rifleman', primary: 0, speed: 1, hp: 100, desc: 'Assault rifle + pistol. Good at every range.' },
+    { name: 'Marksman', primary: 1, speed: 1, hp: 100, desc: 'Sniper + pistol. Headshots and body shots kill in one hit.' },
+    { name: 'Runner', primary: 2, speed: 1.15, hp: 90, desc: 'SMG + pistol. 15% faster, 90 health.' },
+    { name: 'Breacher', primary: 3, speed: 0.95, hp: 125, desc: 'Shotgun + pistol. 125 health, brutal up close.' },
   ];
   const BASE_FOV = 78;
 
-  // Map: '1' wall (tall), '3' cover block, '2' crate (jumpable), '.' floor
-  const MAP = [
-    '111111111111111111111111',
-    '1......1........1......1',
-    '1......1........1......1',
-    '1..22.....3..3.....22..1',
-    '1..22..............22..1',
-    '1.......333..333.......1',
-    '111..1............1..111',
-    '1....1....2..2....1....1',
-    '1.........2..2.........1',
-    '1..3................3..1',
-    '1..3....22....22....3..1',
-    '1..........22..........1',
-    '1..........22..........1',
-    '1..3....22....22....3..1',
-    '1..3................3..1',
-    '1.........2..2.........1',
-    '1....1....2..2....1....1',
-    '111..1............1..111',
-    '1.......333..333.......1',
-    '1..22..............22..1',
-    '1..22.....3..3.....22..1',
-    '1......1........1......1',
-    '1......1........1......1',
-    '111111111111111111111111',
+  // Maps: '1' wall (tall), '3' cover block, '2' crate (jumpable), '.' floor
+  const MAPS = [
+    { name: 'Foundry', fog: [0.70, 0.79, 0.92], floor: [[0.33, 0.36, 0.46], [0.36, 0.39, 0.50], [0.42, 0.46, 0.60]],
+      color: { 1: [0.80, 0.83, 0.92], 2: [0.88, 0.60, 0.30], 3: [0.58, 0.46, 0.90] }, rows: [
+      '111111111111111111111111', '1......1........1......1', '1......1........1......1', '1..22.....3..3.....22..1',
+      '1..22..............22..1', '1.......333..333.......1', '111..1............1..111', '1....1....2..2....1....1',
+      '1.........2..2.........1', '1..3................3..1', '1..3....22....22....3..1', '1..........22..........1',
+      '1..........22..........1', '1..3....22....22....3..1', '1..3................3..1', '1.........2..2.........1',
+      '1....1....2..2....1....1', '111..1............1..111', '1.......333..333.......1', '1..22..............22..1',
+      '1..22.....3..3.....22..1', '1......1........1......1', '1......1........1......1', '111111111111111111111111'] },
+    { name: 'Depot', fog: [0.78, 0.74, 0.68], floor: [[0.40, 0.38, 0.34], [0.43, 0.41, 0.37], [0.50, 0.47, 0.40]],
+      color: { 1: [0.66, 0.60, 0.52], 2: [0.80, 0.55, 0.28], 3: [0.40, 0.56, 0.64] }, rows: [
+      '111111111111111111111111', '1......................1', '1..22....3....3....22..1', '1..22..............22..1',
+      '1......................1', '1..111111....111111....1', '1......................1', '1....2.....3.....2.....1',
+      '1......................1', '1....111111..111111....1', '1......................1', '1..3.....22..22.....3..1',
+      '1..3.....22..22.....3..1', '1......................1', '1....111111..111111....1', '1......................1',
+      '1.....2.....3.....2....1', '1......................1', '1....111111....111111..1', '1......................1',
+      '1..22....3....3....22..1', '1..22..............22..1', '1......................1', '111111111111111111111111'] },
+    { name: 'Courtyard', fog: [0.86, 0.82, 0.74], floor: [[0.60, 0.54, 0.44], [0.63, 0.57, 0.47], [0.70, 0.63, 0.50]],
+      color: { 1: [0.90, 0.82, 0.66], 2: [0.72, 0.50, 0.30], 3: [0.52, 0.64, 0.42] }, rows: [
+      '111111111111111111111111', '1......................1', '1......................1', '1..1....3......3....1..1',
+      '1......................1', '1......2........2......1', '1......................1', '1..3.....1....1.....3..1',
+      '1......................1', '1....2.....33.....2....1', '1......................1', '1..1.......22.......1..1',
+      '1..1.......22.......1..1', '1......................1', '1....2.....33.....2....1', '1......................1',
+      '1..3.....1....1.....3..1', '1......................1', '1......2........2......1', '1......................1',
+      '1..1....3......3....1..1', '1......................1', '1......................1', '111111111111111111111111'] },
   ];
+  let mapIdx = 0, MAP = MAPS[0].rows, COLOR = MAPS[0].color;
   const MW = 24, MH = 24;
   const HEIGHT = { 1: 1.8, 2: 0.5, 3: 1.05 };
-  const COLOR = { 1: [0.80, 0.83, 0.92], 2: [0.88, 0.60, 0.30], 3: [0.58, 0.46, 0.90] };
   const BOT_NAMES = ['Vex', 'Juno', 'Rook', 'Nyx', 'Bolt', 'Kite', 'Onyx', 'Fizz', 'Echo', 'Moss', 'Pike', 'Wren'];
   const BOT_COLORS = [[0.92, 0.30, 0.30], [0.95, 0.62, 0.18], [0.30, 0.80, 0.48], [0.35, 0.62, 1.0], [0.88, 0.36, 0.88]];
 
   const tile = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? '1' : MAP[y | 0][x | 0]);
   const heightAt = (x, y) => { const t = tile(x, y); return t === '.' ? 0 : HEIGHT[t]; };
-  const OPEN = [];
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (tile(x, y) === '.') OPEN.push([x + 0.5, y + 0.5]);
+  let OPEN = [];
+  function computeOpen() { OPEN = []; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (tile(x, y) === '.') OPEN.push([x + 0.5, y + 0.5]); }
+  computeOpen();
 
   // ---------- Math ----------
   const M4 = {
@@ -146,7 +161,7 @@
   const A = { pos: gl.getAttribLocation(prog, 'aPos'), nor: gl.getAttribLocation(prog, 'aNor'), col: gl.getAttribLocation(prog, 'aCol') };
   const U = {};
   ['uProj', 'uView', 'uModel', 'uTint', 'uFogCol', 'uFogNear', 'uFogFar', 'uSun', 'uEmissive', 'uGrid'].forEach(n => (U[n] = gl.getUniformLocation(prog, n)));
-  const FOG = [0.70, 0.79, 0.92];
+  let FOG = MAPS[0].fog;
   const sun = [0.45, 0.8, 0.35]; { const l = Math.hypot(...sun); sun.forEach((v, i) => (sun[i] = v / l)); }
   gl.uniform3fv(U.uFogCol, FOG);
   gl.uniform3fv(U.uSun, sun);
@@ -175,8 +190,8 @@
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const t = tile(x, y);
       if (t === '.') {
-        const centre = Math.abs(x - 11.5) < 3 && Math.abs(y - 11.5) < 3;
-        const c = centre ? [0.42, 0.46, 0.60] : ((x + y) % 2 ? [0.33, 0.36, 0.46] : [0.36, 0.39, 0.50]);
+        const centre = Math.abs(x - 11.5) < 3 && Math.abs(y - 11.5) < 3, fl = MAPS[mapIdx].floor;
+        const c = centre ? fl[2] : ((x + y) % 2 ? fl[0] : fl[1]);
         v.push(...[x, 0, y, 0, 1, 0, ...c, x + 1, 0, y, 0, 1, 0, ...c, x + 1, 0, y + 1, 0, 1, 0, ...c,
           x, 0, y, 0, 1, 0, ...c, x + 1, 0, y + 1, 0, 1, 0, ...c, x, 0, y + 1, 0, 1, 0, ...c]);
       } else {
@@ -189,7 +204,13 @@
     }
     return makeMesh(v);
   }
-  const world = buildWorld();
+  let world = buildWorld();
+  function setMap(i) {
+    mapIdx = i; MAP = MAPS[i].rows; COLOR = MAPS[i].color; FOG = MAPS[i].fog;
+    computeOpen();
+    gl.deleteBuffer(world.buf); world = buildWorld();
+    gl.uniform3fv(U.uFogCol, FOG);
+  }
   const cubeData = []; boxVerts(cubeData, -0.5, -0.5, -0.5, 0.5, 0.5, 0.5, [1, 1, 1]);
   // Undo the per-face shading baked into the unit cube so tints stay exact on top faces.
   const cube = makeMesh(cubeData);
@@ -212,24 +233,34 @@
 
   // ---------- Game state ----------
   let mode = 'menu'; // menu | playing | paused | roundEnd | matchEnd
+  let matchType = 'ffa', classIdx = 0, matchClock = 0, showBoard = false;
   let P, enemies, pickups, particles, round, roundWins, botWins, roundClock, feed, flow, flowTimer, spawnTimer;
   let hitMarker = 0, headMarker = 0, damageFlash = 0, muzzle = 0, recoil = 0, dmgDirs = [];
   const keys = {};
   let mouseDown = false, sens = 1.2, firedThisPress = false;
 
-  function newMatch() { round = 1; roundWins = 0; botWins = 0; startRound(); }
+  function newMatch() {
+    matchType = $('matchType').value; classIdx = +$('classSel').value;
+    const mi = +$('mapSel').value; if (mi !== mapIdx) setMap(mi);
+    round = 1; roundWins = 0; botWins = 0; startRound();
+  }
   function startRound() {
     const sp = farthestOpen([[12, 12]], 1)[0];
+    const cls = CLASSES[classIdx];
     P = {
       x: sp[0], y: sp[1], z: 0, vx: 0, vy: 0, vz: 0, a: Math.atan2(12 - sp[1], 12 - sp[0]), pitch: 0,
-      hp: 100, weapon: 0, ammo: WEAPONS.map(w => w.mag), reload: 0, fireCd: 0, kills: 0, lastHurt: -99,
-      bob: 0, ads: 0, slide: 0, slideLower: 0, swap: 0, landed: 0,
+      hp: cls.hp, maxHp: cls.hp, speed: cls.speed, loadout: [cls.primary, 4], slot: 0, weapon: cls.primary,
+      ammo: WEAPONS.map(w => w.mag), reload: 0, fireCd: 0, kills: 0, deaths: 0, lastHurt: -99,
+      bob: 0, ads: 0, slide: 0, slideLower: 0, swap: 0, landed: 0, dead: 0, killer: '', name: 'You',
     };
     enemies = []; feed = []; particles = []; dmgDirs = [];
     hitMarker = headMarker = damageFlash = muzzle = recoil = 0;
-    pickups = [[1.5, 11.5], [22.5, 11.5], [12, 3.5], [12, 20.5]].map(([x, y]) => ({ x, y, respawn: 0 }));
-    roundClock = ROUND_TIME; spawnTimer = 0.5;
-    for (let i = 0; i < 3; i++) spawnEnemy();
+    pickups = [[2, 12], [22, 12], [12, 2], [12, 22]].map(([x, y]) => { const c = OPEN.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; return { x: c[0], y: c[1], respawn: 0 }; });
+    roundClock = matchType === 'ffa' ? FFA_TIME : ROUND_TIME; spawnTimer = 0.5;
+    if (matchType === 'ffa') {
+      const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
+      for (let i = 0; i < FFA_BOTS; i++) { spawnEnemy(); Object.assign(enemies[i], { name: names[i], color: BOT_COLORS[i % BOT_COLORS.length] }); }
+    } else for (let i = 0; i < 3; i++) spawnEnemy();
     computeFlow();
   }
   function farthestOpen(points, n) {
@@ -245,6 +276,7 @@
       x, y, hp: 100, cd: 1 + Math.random(), strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, face: 0,
       name: 'Bot ' + BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)],
       color: BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)], flash: 0, hurt: 0, walk: Math.random() * 6, moving: false,
+      kills: 0, deaths: 0, dead: 0, target: null,
     });
   }
 
@@ -326,8 +358,14 @@
   function update(dt) {
     if (mode !== 'playing') return;
     roundClock -= dt;
-    if (roundClock <= 0) return endRound(false, "Time's up!");
+    if (roundClock <= 0) return matchType === 'ffa' ? endFFA("Time's up!") : endRound(false, "Time's up!");
     const W = WEAPONS[P.weapon];
+    if (P.dead > 0) {
+      P.dead -= dt;
+      if (P.dead <= 0) respawnPlayer();
+      updateEnemies(dt); tickEffects(dt);
+      return;
+    }
 
     if (keys.ArrowLeft) P.a -= 2.4 * dt;
     if (keys.ArrowRight) P.a += 2.4 * dt;
@@ -345,13 +383,23 @@
     const ground = groundAt(P.x, P.y, PR);
     const grounded = P.z <= ground + 0.001;
     const sprint = (keys.ShiftLeft || keys.ShiftRight) && keys.KeyW && P.ads < 0.5;
-    let maxSpeed = (sprint ? 6.4 : 4.5) * (P.ads > 0.5 ? 0.6 : 1);
+    let maxSpeed = (sprint ? 6.4 : 4.5) * (P.ads > 0.5 ? 0.6 : 1) * P.speed;
     if (P.slide > 0) maxSpeed = 9.5;
-    const accel = grounded ? (P.slide > 0 ? 4 : 40) : 14;
-    if (len > 0) { P.vx += fx / len * accel * dt; P.vy += fy / len * accel * dt; }
-    const sp = Math.hypot(P.vx, P.vy);
-    if (sp > maxSpeed) { const k = grounded ? maxSpeed / sp : Math.max(maxSpeed / sp, 1 - dt); P.vx *= k; P.vy *= k; }
-    if (grounded && (len === 0 || P.slide > 0)) { const f = Math.max(0, 1 - (P.slide > 0 ? 1.6 : 12) * dt); P.vx *= f; P.vy *= f; }
+    // Holding jump as you land keeps your momentum (bunny hop).
+    const hopping = grounded && keys.Space;
+    if (grounded) {
+      const accel = P.slide > 0 ? 4 : 40;
+      if (len > 0) { P.vx += fx / len * accel * dt; P.vy += fy / len * accel * dt; }
+      const sp = Math.hypot(P.vx, P.vy);
+      if (sp > maxSpeed && !hopping) { const k = Math.max(maxSpeed / sp, 1 - 6 * dt); P.vx *= k; P.vy *= k; }
+      if ((len === 0 || P.slide > 0) && !hopping) { const f = Math.max(0, 1 - (P.slide > 0 ? 1.6 : 12) * dt); P.vx *= f; P.vy *= f; }
+    } else if (len > 0) {
+      // Air strafing: you can only add speed sideways to your current motion, so turning while strafing builds speed.
+      const wx = fx / len, wy = fy / len, cur = P.vx * wx + P.vy * wy, add = AIR_CAP - cur;
+      if (add > 0) { const k = Math.min(AIR_ACCEL * dt, add); P.vx += wx * k; P.vy += wy * k; }
+    }
+    const spd = Math.hypot(P.vx, P.vy);
+    if (spd > MAX_AIR_SPEED) { P.vx *= MAX_AIR_SPEED / spd; P.vy *= MAX_AIR_SPEED / spd; }
     tryMove(P, P.vx * dt, P.vy * dt, PR, P.z);
     const horiz = Math.hypot(P.vx, P.vy);
     const moving = horiz > 0.6;
@@ -387,20 +435,22 @@
       if (P.ammo[P.weapon] > 0) { shoot(moving, grounded); firedThisPress = true; } else startReload();
     }
 
-    if (performance.now() / 1000 - P.lastHurt > 4 && P.hp < 100) P.hp = Math.min(100, P.hp + 12 * dt);
+    if (performance.now() / 1000 - P.lastHurt > 4 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 12 * dt);
 
     for (const pk of pickups) {
       if (pk.respawn > 0) { pk.respawn -= dt; continue; }
-      if (Math.hypot(pk.x - P.x, pk.y - P.y) < 0.6 && P.z < 0.3 && P.hp < 100) {
-        P.hp = Math.min(100, P.hp + 40); pk.respawn = 15; addFeed('+40 health', '#4ade80'); Sfx.play('power');
+      if (Math.hypot(pk.x - P.x, pk.y - P.y) < 0.6 && P.z < 0.3 && P.hp < P.maxHp) {
+        P.hp = Math.min(P.maxHp, P.hp + 40); pk.respawn = 15; addFeed('+40 health', '#4ade80'); Sfx.play('power');
       }
     }
 
     flowTimer -= dt; if (flowTimer <= 0) computeFlow();
     updateEnemies(dt);
     if (mode !== 'playing') return;
-    if (enemies.length < MAX_ENEMIES) { spawnTimer -= dt; if (spawnTimer <= 0) { spawnEnemy(); spawnTimer = 1.6; } }
-
+    if (matchType === 'rounds' && enemies.length < MAX_ENEMIES) { spawnTimer -= dt; if (spawnTimer <= 0) { spawnEnemy(); spawnTimer = 1.6; } }
+    tickEffects(dt);
+  }
+  function tickEffects(dt) {
     for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vh -= 9 * dt; p.h += p.vh * dt; if (p.h < 0) { p.h = 0; p.vh *= -0.3; } p.t -= dt; }
     particles = particles.filter(p => p.t > 0);
     feed.forEach(f => (f.t -= dt)); feed = feed.filter(f => f.t > 0);
@@ -412,9 +462,9 @@
     if (P.reload > 0) return;
     P.reload = WEAPONS[P.weapon].reload; Sfx.play('reload');
   }
-  function switchWeapon(i) {
-    if (mode !== 'playing' || i === P.weapon) return;
-    P.weapon = i; P.reload = 0; P.swap = 0.35; P.fireCd = 0; firedThisPress = true;
+  function switchWeapon(slot) {
+    if (mode !== 'playing' || P.dead > 0 || slot === P.slot) return;
+    P.slot = slot; P.weapon = P.loadout[slot]; P.reload = 0; P.swap = 0.35; P.fireCd = 0; firedThisPress = true;
     Sfx.play('click');
   }
 
@@ -427,43 +477,96 @@
     spread *= 1 - P.ads * (1 - W.adsMul);
     if (P.ads > 0.9 && W.scope) spread = 0;
     const o = [P.x, P.z + EYE - P.slideLower, P.y];
-    const d = camDir(0, spread);
     Sfx.play('shoot');
     P.pitch += W.kick; P.pitchKick = (P.pitchKick || 0) + W.kick;
-    const wallT = rayWorld(o, d);
-    let best = null, bestT = wallT, head = false;
-    for (const e of enemies) {
-      const th = rayBox(o, d, [e.x - 0.14, 0.76, e.y - 0.14], [e.x + 0.14, 1.02, e.y + 0.14]);
-      const tb = rayBox(o, d, [e.x - 0.22, 0, e.y - 0.22], [e.x + 0.22, 0.78, e.y + 0.22]);
-      if (th !== null && th < bestT) { bestT = th; best = e; head = true; }
-      if (tb !== null && tb < bestT) { bestT = tb; best = e; head = false; }
+    const pellets = W.pellets || 1, hits = new Map();
+    for (let k = 0; k < pellets; k++) {
+      const d = camDir(0, spread);
+      const wallT = rayWorld(o, d);
+      let best = null, bestT = wallT, head = false;
+      for (const e of enemies) {
+        if (e.dead) continue;
+        const th = rayBox(o, d, [e.x - 0.14, 0.76, e.y - 0.14], [e.x + 0.14, 1.02, e.y + 0.14]);
+        const tb = rayBox(o, d, [e.x - 0.22, 0, e.y - 0.22], [e.x + 0.22, 0.78, e.y + 0.22]);
+        if (th !== null && th < bestT) { bestT = th; best = e; head = true; }
+        if (tb !== null && tb < bestT) { bestT = tb; best = e; head = false; }
+      }
+      const hx = o[0] + d[0] * bestT, hh = o[1] + d[1] * bestT, hy = o[2] + d[2] * bestT;
+      if (!best) { if (k < 3) burst(hx, hh, hy, [1, 0.9, 0.6], pellets > 1 ? 2 : 5, 2); continue; }
+      const fall = W.falloff ? Math.max(0.25, Math.min(1, 1 - (bestT - 3) / 9)) : 1;
+      const h = hits.get(best) || { dmg: 0, head: false };
+      h.dmg += W.dmg * (head ? W.headMul : 1) * fall; h.head = h.head || head;
+      hits.set(best, h);
+      burst(hx, hh, hy, best.color, pellets > 1 ? 2 : 6, 2.5);
     }
-    const hx = o[0] + d[0] * bestT, hh = o[1] + d[1] * bestT, hy = o[2] + d[2] * bestT;
-    if (!best) { burst(hx, hh, hy, [1, 0.9, 0.6], 5, 2); return; }
-    const dmg = W.dmg * (head ? W.headMul : 1);
-    best.hp -= dmg; best.hurt = 0.12;
-    burst(hx, hh, hy, best.color, 6, 2.5);
-    hitMarker = 0.15; if (head) headMarker = 0.25;
-    Sfx.play('hit');
-    if (best.hp <= 0) {
-      enemies.splice(enemies.indexOf(best), 1);
-      P.kills++; hitMarker = 0.3;
-      burst(best.x, 0.5, best.y, best.color, 26, 4);
-      Sfx.play('kill');
-      addFeed(`You ${head ? 'headshot' : 'eliminated'} ${best.name} [${W.name}]`, '#ffb547');
-      if (P.kills >= KILL_TARGET) endRound(true, `${KILL_TARGET} kills reached!`);
+    for (const [e, h] of hits) {
+      hitMarker = 0.15; if (h.head) headMarker = 0.25;
+      Sfx.play('hit');
+      damageBot(e, h.dmg, P, h.head, W.name);
     }
+  }
+  // Applies damage to a bot from the player or another bot; handles kills, the feed and respawns.
+  function damageBot(e, dmg, by, head, weapon) {
+    if (e.dead) return;
+    e.hp -= dmg; e.hurt = 0.12;
+    if (by !== P && !e.target) e.target = by;
+    if (e.hp > 0) return;
+    by.kills++; e.deaths++;
+    burst(e.x, 0.5, e.y, e.color, 26, 4);
+    if (by === P) {
+      hitMarker = 0.3; Sfx.play('kill');
+      addFeed(`You ${head ? 'headshot' : 'eliminated'} ${e.name} [${weapon}]`, '#ffb547');
+    } else addFeed(`${by.name} eliminated ${e.name}`, '#aab3d6');
+    if (matchType === 'ffa') {
+      e.dead = 2.5; e.target = null;
+      if (by.kills >= FFA_TARGET) return endFFA(`${by === P ? 'You' : by.name} reached ${FFA_TARGET} kills.`);
+    } else {
+      enemies.splice(enemies.indexOf(e), 1);
+      if (by === P && P.kills >= KILL_TARGET) endRound(true, `${KILL_TARGET} kills reached!`);
+    }
+  }
+  function respawnPlayer() {
+    const sp = farthestOpen(enemies.filter(e => !e.dead).map(e => [e.x, e.y]).concat([[12, 12]]), 1)[0];
+    Object.assign(P, { x: sp[0], y: sp[1], z: 0, vx: 0, vy: 0, vz: 0, hp: P.maxHp, dead: 0, reload: 0, ammo: WEAPONS.map(w => w.mag), slot: 0, weapon: P.loadout[0], a: Math.atan2(12 - sp[1], 12 - sp[0]), pitch: 0 });
+    computeFlow();
+  }
+  function respawnBot(e) {
+    const others = [[P.x, P.y], ...enemies.filter(o => o !== e && !o.dead).map(o => [o.x, o.y])];
+    const sp = farthestOpen(others, 4)[Math.floor(Math.random() * 4)];
+    Object.assign(e, { x: sp[0], y: sp[1], hp: 100, dead: 0, cd: 1 + Math.random(), target: null });
+  }
+  function endFFA(reason) {
+    if (mode !== 'playing') return;
+    mouseDown = false; mouseRight = false;
+    mode = 'matchEnd';
+    if (document.pointerLockElement) document.exitPointerLock();
+    const table = [P, ...enemies].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+    const place = table.indexOf(P) + 1;
+    Sfx.play(place === 1 ? 'win' : 'lose');
+    const ord = ['', '1st', '2nd', '3rd'][place] || place + 'th';
+    showOverlay(place === 1 ? 'Victory!' : `You placed ${ord}`, `${reason} Your score: ${P.kills} kills, ${P.deaths} deaths (K/D ${(P.kills / Math.max(1, P.deaths)).toFixed(2)}). Leader: ${table[0].name} with ${table[0].kills}.`, 'Play again');
   }
 
   function updateEnemies(dt) {
     const pMoving = Math.hypot(P.vx, P.vy) > 1;
     const peye = P.z + EYE - P.slideLower;
     for (const e of enemies) {
+      if (e.dead) { e.dead -= dt; if (e.dead <= 0) respawnBot(e); continue; }
       e.flash = Math.max(0, e.flash - dt); e.hurt = Math.max(0, e.hurt - dt);
-      const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy);
-      const see = dist < 16 && los(e.x, 0.85, e.y, P.x, peye, P.y);
+      // Pick a target: the player, or in free-for-all the closest visible combatant.
+      let tgt = null, tdist = Infinity, teye = 0;
+      const consider = (o, ox, oy, oeye) => {
+        const d = Math.hypot(ox - e.x, oy - e.y);
+        const bias = o === e.target ? 0.6 : 1; // keep fighting whoever shot us
+        if (d * bias < tdist && d < 16 && los(e.x, 0.85, e.y, ox, oeye, oy)) { tgt = o; tdist = d * bias; teye = oeye; }
+      };
+      if (P.dead <= 0) consider(P, P.x, P.y, peye);
+      if (matchType === 'ffa') for (const o of enemies) if (o !== e && !o.dead) consider(o, o.x, o.y, 0.85);
+      if (e.target && e.target.dead) e.target = null;
       let mx = 0, my = 0;
-      if (see) {
+      if (tgt) {
+        const tx = tgt === P ? P.x : tgt.x, ty = tgt === P ? P.y : tgt.y;
+        const dx = tx - e.x, dy = ty - e.y, dist = Math.hypot(dx, dy);
         e.face = Math.atan2(dx, dy);
         e.strafeT -= dt;
         if (e.strafeT <= 0) { e.strafe *= -1; e.strafeT = 0.5 + Math.random() * 1.2; }
@@ -473,14 +576,27 @@
         e.cd -= dt;
         if (e.cd <= 0) {
           e.cd = 0.7 + Math.random() * 0.6; e.flash = 0.07;
-          if (dist < 9) Sfx.play('enemyShot');
-          const chance = Math.max(0.1, 0.7 - dist * 0.04) * (pMoving ? 0.6 : 1) * (P.z > 0.05 ? 0.7 : 1) * (P.slide > 0 ? 0.5 : 1);
-          if (Math.random() < chance) {
-            const dmg = 7 + Math.floor(Math.random() * 5);
-            P.hp -= dmg; P.lastHurt = performance.now() / 1000; damageFlash = 0.6;
-            dmgDirs.push({ ang: Math.atan2(e.y - P.y, e.x - P.x), t: 1.2 });
-            Sfx.play('hurt');
-            if (P.hp <= 0) { P.hp = 0; addFeed(`${e.name} eliminated you`, '#f87171'); endRound(false, `Eliminated by ${e.name}.`); return; }
+          const near = Math.hypot(P.x - e.x, P.y - e.y);
+          if (near < 9) Sfx.play('enemyShot');
+          if (tgt === P) {
+            const chance = Math.max(0.1, 0.7 - dist * 0.04) * (pMoving ? 0.6 : 1) * (P.z > 0.05 ? 0.7 : 1) * (P.slide > 0 ? 0.5 : 1) * (Math.hypot(P.vx, P.vy) > 7 ? 0.7 : 1);
+            if (Math.random() < chance) {
+              const dmg = 7 + Math.floor(Math.random() * 5);
+              P.hp -= dmg; P.lastHurt = performance.now() / 1000; damageFlash = 0.6;
+              dmgDirs.push({ ang: Math.atan2(e.y - P.y, e.x - P.x), t: 1.2 });
+              Sfx.play('hurt');
+              if (P.hp <= 0) {
+                P.hp = 0; e.kills++; P.deaths++;
+                addFeed(`${e.name} eliminated you`, '#f87171');
+                if (matchType === 'ffa') {
+                  P.dead = 3; P.killer = e.name; mouseDown = false; Sfx.play('lose');
+                  if (e.kills >= FFA_TARGET) return endFFA(`${e.name} reached ${FFA_TARGET} kills.`);
+                } else { endRound(false, `Eliminated by ${e.name}.`); return; }
+              }
+            }
+          } else if (Math.random() < Math.max(0.15, 0.65 - dist * 0.04)) {
+            damageBot(tgt, 8 + Math.floor(Math.random() * 6), e, false, 'rifle');
+            if (mode !== 'playing') return;
           }
         }
       } else {
@@ -495,7 +611,7 @@
         if (mx || my) e.face = Math.atan2(mx, my);
         e.cd = Math.max(e.cd, 0.45);
       }
-      for (const o of enemies) if (o !== e) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 0.7 && d > 0) { mx += (e.x - o.x) / d; my += (e.y - o.y) / d; } }
+      for (const o of enemies) if (o !== e && !o.dead) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 0.7 && d > 0) { mx += (e.x - o.x) / d; my += (e.y - o.y) / d; } }
       e.moving = tryMove(e, mx * 2.4 * dt, my * 2.4 * dt, 0.25, 0) && (mx || my);
       if (e.moving) e.walk += dt * 10;
     }
@@ -513,7 +629,7 @@
       `${reason} Kills this round: ${P.kills}/${KILL_TARGET}. Match score: You ${roundWins} – ${botWins} Bots.`,
       over ? 'Play again' : `Start round ${round + 1}`);
   }
-  function showOverlay(t, txt, btn) { $('ovTitle').textContent = t; $('ovText').textContent = txt; $('startBtn').textContent = btn; overlay.classList.remove('hidden'); }
+  function showOverlay(t, txt, btn) { const su = document.querySelector('.setup'); if (su) su.style.display = mode === 'matchEnd' || mode === 'menu' ? '' : 'none'; $('ovTitle').textContent = t; $('ovText').textContent = txt; $('startBtn').textContent = btn; overlay.classList.remove('hidden'); }
 
   // ---------- Rendering ----------
   function resize() {
@@ -553,11 +669,11 @@
       part(base, 0, 0, -0.151, 0.08, 0.22, 0.01, [0.13, 0.77, 0.37], 0.6);
       part(base, 0, 0, -0.151, 0.22, 0.08, 0.01, [0.13, 0.77, 0.37], 0.6);
     }
-    for (const e of enemies) drawBot(e);
+    for (const e of enemies) if (!e.dead) drawBot(e);
     for (const p of particles) part(M4.ident(), p.x, p.h, p.y, p.s, p.s, p.s, p.c, 0.8);
 
     // First-person weapon, drawn in view space on top of the world.
-    if (!(W.scope && P.ads > 0.85)) {
+    if (!(W.scope && P.ads > 0.85) && P.dead <= 0) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(U.uProj, false, M4.persp(60 * Math.PI / 180, aspect, 0.01, 10));
       gl.uniformMatrix4fv(U.uView, false, M4.ident());
@@ -607,7 +723,30 @@
       M4.trans(pos[0] + bx, pos[1] + by - reloadDip * 0.12 - swapDip * 0.2 - sprintTilt * 0.03, pos[2] + recoil * 0.05),
       M4.rotY(sprintTilt * 0.5), M4.rotX(recoil * 0.08 - reloadDip * 0.6), M4.rotZ(reloadDip * 0.3));
     const metal = [0.24, 0.26, 0.31], dark = [0.12, 0.13, 0.16], accent = W.scope ? [0.33, 0.45, 0.3] : [1.0, 0.71, 0.28];
-    if (!W.scope) {
+    if (W.model === 'smg') {
+      part(m, 0, 0, -0.02, 0.07, 0.09, 0.3, metal);
+      part(m, 0, 0.012, -0.22, 0.03, 0.03, 0.12, dark);
+      part(m, 0, -0.12, -0.06, 0.045, 0.18, 0.05, dark);     // long mag
+      part(m, 0, -0.06, 0.08, 0.05, 0.1, 0.06, dark);
+      part(m, 0, 0.0, 0.18, 0.03, 0.05, 0.12, dark);         // wire stock
+      part(m, 0, 0.06, -0.04, 0.02, 0.03, 0.08, dark);
+      part(m, 0.036, 0, -0.06, 0.006, 0.04, 0.12, [0.35, 0.82, 1.0], 0.4);
+      if (muzzle > 0) part(m, 0, 0.012, -0.3, 0.08, 0.08, 0.08, [1, 0.88, 0.45], 1);
+    } else if (W.model === 'shotgun') {
+      part(m, 0, 0, 0, 0.08, 0.09, 0.4, [0.42, 0.28, 0.18]);  // wood body
+      part(m, 0, 0.02, -0.32, 0.05, 0.05, 0.36, dark);        // barrel
+      part(m, 0, -0.035, -0.26, 0.065, 0.05, 0.16, [0.36, 0.24, 0.15]); // pump
+      part(m, 0, -0.05, 0.12, 0.055, 0.11, 0.07, dark);
+      part(m, 0, 0.0, 0.27, 0.07, 0.1, 0.16, [0.42, 0.28, 0.18]);
+      part(m, 0, 0.055, -0.46, 0.01, 0.02, 0.01, [1, 0.3, 0.3], 1);
+      if (muzzle > 0) part(m, 0, 0.02, -0.54, 0.14, 0.14, 0.12, [1, 0.85, 0.4], 1);
+    } else if (W.model === 'pistol') {
+      part(m, 0, 0.02, -0.08, 0.05, 0.06, 0.2, metal);
+      part(m, 0, -0.06, 0.0, 0.045, 0.12, 0.06, dark);
+      part(m, 0, 0.056, -0.16, 0.01, 0.015, 0.01, [1, 0.6, 0.2], 1);
+      part(m, 0, 0.056, 0.0, 0.03, 0.015, 0.01, dark);
+      if (muzzle > 0) part(m, 0, 0.02, -0.22, 0.07, 0.07, 0.07, [1, 0.88, 0.45], 1);
+    } else if (!W.scope) {
       part(m, 0, 0, 0, 0.07, 0.09, 0.42, metal);
       part(m, 0, 0.012, -0.3, 0.028, 0.028, 0.2, dark);
       part(m, 0, -0.09, -0.04, 0.05, 0.13, 0.07, dark);       // magazine
@@ -681,7 +820,7 @@
     panel(18, h - 58, 230, 40);
     ctx.fillStyle = '#2a2f45'; ctx.fillRect(66, h - 44, 168, 12);
     ctx.fillStyle = P.hp > 50 ? '#4ade80' : P.hp > 25 ? '#facc15' : '#f87171';
-    ctx.fillRect(66, h - 44, 168 * P.hp / 100, 12);
+    ctx.fillRect(66, h - 44, 168 * P.hp / P.maxHp, 12);
     ctx.fillStyle = '#fff'; ctx.font = '700 18px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillText(Math.ceil(P.hp), 28, h - 38);
 
@@ -695,26 +834,65 @@
     ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = '#ffb547';
     ctx.fillText(P.reload > 0 ? 'RELOADING' : W.name.toUpperCase(), w - 34, h - 24);
     // Weapon slots
-    WEAPONS.forEach((wp, i) => {
-      ctx.fillStyle = i === P.weapon ? 'rgba(255,181,71,.9)' : 'rgba(10,12,24,.55)';
-      ctx.fillRect(w - 230 + i * 42, h - 100, 36, 24);
-      ctx.fillStyle = i === P.weapon ? '#1a1200' : '#ccd';
+    P.loadout.forEach((wi, i) => {
+      ctx.fillStyle = i === P.slot ? 'rgba(255,181,71,.9)' : 'rgba(10,12,24,.55)';
+      ctx.fillRect(w - 230 + i * 50, h - 100, 44, 24);
+      ctx.fillStyle = i === P.slot ? '#1a1200' : '#ccd';
       ctx.textAlign = 'center'; ctx.font = '700 12px system-ui';
-      ctx.fillText(`${i + 1} ${i ? 'SR' : 'AR'}`, w - 212 + i * 42, h - 88);
+      ctx.fillText(`${i + 1} ${WEAPONS[wi].short}`, w - 208 + i * 50, h - 88);
     });
+    // Speedometer helps when learning to air-strafe.
+    const spd = Math.hypot(P.vx, P.vy);
+    ctx.textAlign = 'left'; ctx.font = '600 12px system-ui'; ctx.fillStyle = spd > 7 ? '#5ad1ff' : '#9aa3c7';
+    ctx.fillText(`${(spd * 3.6).toFixed(0)} km/h`, 28, h - 70);
 
     // Top bar
     ctx.textAlign = 'center';
     panel(cx - 150, 12, 300, 50);
     ctx.fillStyle = '#ffb547'; ctx.font = '800 20px system-ui, sans-serif';
-    ctx.fillText(`${P.kills} / ${KILL_TARGET}`, cx - 70, 32);
+    ctx.fillText(`${P.kills} / ${matchType === 'ffa' ? FFA_TARGET : KILL_TARGET}`, cx - 70, 32);
     const tl = Math.max(0, Math.ceil(roundClock));
     ctx.fillStyle = tl <= 15 ? '#f87171' : '#fff';
     ctx.fillText(`${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`, cx + 70, 32);
     ctx.fillStyle = '#9aa3c7'; ctx.font = '600 11px system-ui, sans-serif';
     ctx.fillText('KILLS', cx - 70, 51); ctx.fillText('TIME', cx + 70, 51);
-    ctx.fillText(`ROUND ${round}`, cx, 26); ctx.fillStyle = '#fff'; ctx.font = '700 13px system-ui';
-    ctx.fillText(`${roundWins} – ${botWins}`, cx, 46);
+    if (matchType === 'ffa') {
+      const table = [P, ...enemies].sort((a, b) => b.kills - a.kills);
+      const place = table.indexOf(P) + 1;
+      ctx.fillText('PLACE', cx, 26); ctx.fillStyle = place === 1 ? '#ffd166' : '#fff'; ctx.font = '800 15px system-ui';
+      ctx.fillText(`#${place}`, cx, 45);
+    } else {
+      ctx.fillText(`ROUND ${round}`, cx, 26); ctx.fillStyle = '#fff'; ctx.font = '700 13px system-ui';
+      ctx.fillText(`${roundWins} – ${botWins}`, cx, 46);
+    }
+    const boardRows = matchType === 'ffa' ? enemies.length + 1 : 1, boardH = 60 + boardRows * 30;
+    const boardY = Math.max(70, Math.min(cy + 50, h - boardH - 110));
+    // Death screen
+    if (P.dead > 0) {
+      ctx.fillStyle = 'rgba(40,0,0,.45)'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#fff'; ctx.font = '800 30px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(`Eliminated by ${P.killer}`, cx, boardY - 42);
+      ctx.font = '600 16px system-ui'; ctx.fillStyle = '#ccd';
+      ctx.fillText(`Respawning in ${P.dead.toFixed(1)}s`, cx, boardY - 14);
+    }
+    // Scoreboard (hold Tab, or automatically while dead)
+    if (showBoard || P.dead > 0) {
+      const table = matchType === 'ffa' ? [P, ...enemies].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths) : [P];
+      const bw = 380, bh = boardH, bx = cx - bw / 2, by = boardY;
+      panel(bx, by, bw, bh);
+      ctx.textAlign = 'left'; ctx.font = '700 12px system-ui'; ctx.fillStyle = '#9aa3c7';
+      ctx.fillText('PLAYER', bx + 20, by + 22); ctx.textAlign = 'right';
+      ctx.fillText('KILLS', bx + bw - 130, by + 22); ctx.fillText('DEATHS', bx + bw - 70, by + 22); ctx.fillText('K/D', bx + bw - 16, by + 22);
+      table.forEach((r, k) => {
+        const y = by + 52 + k * 30;
+        if (r === P) { ctx.fillStyle = 'rgba(255,181,71,.18)'; ctx.fillRect(bx + 8, y - 15, bw - 16, 26); }
+        ctx.textAlign = 'left'; ctx.font = '700 15px system-ui'; ctx.fillStyle = r === P ? '#ffb547' : '#fff';
+        ctx.fillText(`${k + 1}. ${r.name}${r.dead > 0 && r !== P ? ' ☠' : ''}`, bx + 20, y);
+        ctx.textAlign = 'right';
+        ctx.fillText(r.kills, bx + bw - 130, y); ctx.fillText(r.deaths, bx + bw - 70, y);
+        ctx.fillText((r.kills / Math.max(1, r.deaths)).toFixed(2), bx + bw - 16, y);
+      });
+    }
 
     // Kill feed
     ctx.textAlign = 'right'; ctx.font = '700 13px system-ui, sans-serif';
@@ -732,6 +910,7 @@
     ctx.fillStyle = '#4ade80';
     pickups.forEach(p => { if (p.respawn <= 0) ctx.fillRect(ox + p.x * s - 2, oy + p.y * s - 2, 4, 4); });
     enemies.forEach(e => {
+      if (e.dead) return;
       if (!los(P.x, P.z + EYE, P.y, e.x, 0.85, e.y)) return;
       ctx.fillStyle = '#f87171'; ctx.beginPath(); ctx.arc(ox + e.x * s, oy + e.y * s, 2.5, 0, Math.PI * 2); ctx.fill();
     });
@@ -749,10 +928,11 @@
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'Digit1') switchWeapon(0);
     if (e.code === 'Digit2') switchWeapon(1);
-    if (e.code === 'KeyQ') switchWeapon(1 - P.weapon);
+    if (e.code === 'KeyQ') switchWeapon(1 - P.slot);
+    if (e.code === 'Tab') { e.preventDefault(); showBoard = true; }
     if (e.code === 'Escape' && !document.pointerLockElement) pause();
   });
-  document.addEventListener('keyup', e => { keys[e.code] = false; });
+  document.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Tab') showBoard = false; });
   glc.addEventListener('contextmenu', e => e.preventDefault());
   glc.addEventListener('mousedown', e => {
     if (mode !== 'playing') return;
@@ -761,7 +941,7 @@
     if (e.button === 2) mouseRight = true;
   });
   document.addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; if (e.button === 2) mouseRight = false; });
-  glc.addEventListener('wheel', e => { if (mode === 'playing') { e.preventDefault(); switchWeapon(1 - P.weapon); } }, { passive: false });
+  glc.addEventListener('wheel', e => { if (mode === 'playing') { e.preventDefault(); switchWeapon(1 - P.slot); } }, { passive: false });
   document.addEventListener('mousemove', e => {
     if (mode !== 'playing' || document.pointerLockElement !== glc) return;
     const k = 0.0021 * sens * (1 - P.ads * (1 - WEAPONS[P.weapon].adsFov / BASE_FOV));
@@ -786,7 +966,7 @@
   });
 
   // Read-only hooks for automated checks.
-  window.__arena = { get P() { return P; }, get enemies() { return enemies; }, get mode() { return mode; }, shootAt: null };
+  window.__arena = { get P() { return P; }, get enemies() { return enemies; }, get mode() { return mode; }, get matchType() { return matchType; }, shootAt: null };
 
   let last = performance.now();
   function loop(now) {

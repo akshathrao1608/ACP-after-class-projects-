@@ -18,6 +18,20 @@
   const terrainCanvas = document.createElement('canvas');
   let seaLevel = 0, hillLevel = 0, mountLevel = 0, maxElev = 1, landCount = 1, dirty = true;
   let boats = [];
+  // ---------- Buildings, gold, alliances, missiles ----------
+  const BUILD = {
+    city:    { name: 'City',         icon: '🏙️', base: 250, desc: '+2,500 max troops and +20% troop growth' },
+    port:    { name: 'Port',         icon: '⚓', base: 200, desc: '+1.5 gold/s trade income and +1 boat at sea. Must be on the coast' },
+    defence: { name: 'Defence post', icon: '🛡️', base: 150, desc: 'Land within 6 tiles costs attackers 2.5× as many troops' },
+    silo:    { name: 'Missile silo', icon: '🚀', base: 600, desc: 'Lets you fire missiles (400 gold each)' },
+  };
+  const MISSILE_COST = 400, MISSILE_RADIUS = 4, MISSILE_TIME = 2600;
+  let lastTickAt = 0;
+  let buildings = [], missiles = [], blasts = [], tool = null, defended = null;
+  const countOf = (pi, type) => buildings.reduce((n, b) => n + (b.owner === pi && b.type === type ? 1 : 0), 0);
+  const costOf = (pi, type) => Math.round(BUILD[type].base * Math.pow(1.5, countOf(pi, type)));
+  const isCoast = t => neighbors(t).some(nb => owner[nb] === WATER);
+  const allied = (a, b) => a !== b && a >= 0 && b >= 0 && players[a].allies && players[a].allies[b] > elapsed;
   const MAX_BOATS = 3, BOAT_SPEED = 1.6; // tiles per tick
 
   let owner, terr, mainLand, mainCount, elev;
@@ -97,12 +111,13 @@
   }
 
   function setupPlayers() {
-    players = [{ name: 'You', color: HUMAN_COLOR, troops: 600, tiles: 0, alive: true, human: true }];
+    players = [{ name: 'You', color: HUMAN_COLOR, troops: 600, tiles: 0, alive: true, human: true, gold: 100, allies: {}, lastHit: {} }];
+    buildings = []; missiles = []; blasts = []; tool = null;
     const count = +$('botCount').value, skill = +$('botSkill').value;
     const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
     for (let b = 0; b < count; b++) {
       players.push({ name: names[b], color: BOT_COLORS[b % BOT_COLORS.length], troops: 600, tiles: 0, alive: true, human: false,
-        skill: skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3 });
+        skill: skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3, gold: 100, allies: {}, lastHit: {} });
     }
   }
 
@@ -122,18 +137,28 @@
   }
 
   // ---------- Simulation ----------
-  const maxTroops = p => 1500 + p.tiles * 70;
+  const maxTroops = p => 1500 + p.tiles * 70 + countOf(players.indexOf(p), 'city') * 2500;
   function tick() {
     if (paused || phase !== 'play') return;
-    elapsed += TICK;
+    elapsed += TICK; lastTickAt = performance.now();
     for (const p of players) {
       if (!p.alive) continue;
       const max = maxTroops(p);
-      const rate = (1.5 + Math.pow(p.tiles, 0.85) * 0.12) * (p.human ? 1 : p.skill);
+      const pi = players.indexOf(p);
+      const rate = (1.5 + Math.pow(p.tiles, 0.85) * 0.12) * (p.human ? 1 : p.skill) * (1 + 0.2 * countOf(pi, 'city'));
+      p.gold += (0.5 + p.tiles * 0.004 + countOf(pi, 'port') * 1.5 + countOf(pi, 'city') * 0.5) * TICK / 1000 * (p.human ? 1 : p.skill);
       p.troops = Math.min(max, p.troops + rate * Math.max(0.05, 1 - p.troops / max) * 1.4);
     }
+    computeDefence();
     attacks = attacks.filter(stepAttack);
     boats = boats.filter(stepBoat);
+    updateBuildings();
+    missiles = missiles.filter(stepMissile);
+    // Alliance expiry notices
+    for (let b = 1; b < players.length; b++) {
+      const until = players[0].allies[b];
+      if (until && until <= elapsed) { delete players[0].allies[b]; delete players[b].allies[0]; if (players[b].alive) log(`Your alliance with ${players[b].name} has expired.`); }
+    }
     dirty = true;
     for (let b = 1; b < players.length; b++) {
       const p = players[b];
@@ -150,6 +175,8 @@
     if (!A.alive) return false;
     const T = atk.t >= 0 ? players[atk.t] : null;
     if (T && !T.alive) { A.troops += atk.troops; return false; }
+    if (T && allied(atk.a, atk.t)) { A.troops += atk.troops; return false; }
+    if (T) T.lastHit[atk.a] = elapsed;
     const cands = [];
     for (let i = 0; i < N; i++) {
       if (owner[i] !== atk.t) continue;
@@ -163,7 +190,7 @@
     for (let k = 0; k < take && k < cands.length; k++) {
       const i = cands[k].i;
       const density = T ? T.troops / Math.max(1, T.tiles) : 0;
-      const cost = (4 + density * 0.75) * TERRAIN_COST[terr[i]];
+      const cost = (4 + density * 0.75) * TERRAIN_COST[terr[i]] * (T && defended && defended[i] === atk.t + 1 ? 2.5 : 1);
       if (atk.troops < cost) { A.troops += atk.troops; return false; }
       atk.troops -= cost;
       owner[i] = atk.a; A.tiles++;
@@ -191,6 +218,7 @@
 
   function launch(a, t, troops) {
     troops = Math.floor(troops);
+    if (allied(a, t)) return false;
     if (troops < 1) return false;
     players[a].troops -= troops;
     const existing = attacks.find(x => x.a === a && x.t === t);
@@ -205,7 +233,8 @@
     const border = borderInfo(b);
     if (!border.size || (!border.has(NEUTRAL) && Math.random() < 0.12)) { botBoat(b); if (!border.size) return; }
     const hasNeutral = border.has(NEUTRAL);
-    const rivals = [...border.keys()].filter(k => k >= 0);
+    botEconomy(b);
+    const rivals = [...border.keys()].filter(k => k >= 0 && !allied(b, k));
     if (hasNeutral && (Math.random() < p.greed || !rivals.length)) {
       launch(b, NEUTRAL, p.troops * (0.4 + Math.random() * 0.3));
       return;
@@ -257,7 +286,8 @@
   }
   function sendBoat(a, target, troops) {
     troops = Math.floor(troops);
-    if (troops < 20 || boats.filter(b => b.a === a).length >= MAX_BOATS) return false;
+    if (troops < 20 || boats.filter(b => b.a === a).length >= MAX_BOATS + countOf(a, 'port')) return false;
+    if (owner[target] >= 0 && allied(a, owner[target])) return false;
     const path = seaRoute(a, target);
     if (!path) return false;
     players[a].troops -= troops;
@@ -294,6 +324,117 @@
       if (!neighbors(t).some(nb => owner[nb] === WATER)) continue;
       if (sendBoat(b, t, p.troops * 0.35)) return;
     }
+  }
+
+  // ---------- Buildings & missiles ----------
+  function computeDefence() {
+    defended = new Uint8Array(N);
+    for (const b of buildings) {
+      if (b.type !== 'defence') continue;
+      const cx = b.tile % W, cy = (b.tile / W) | 0, r = 6;
+      for (let y = Math.max(0, cy - r); y <= Math.min(H - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(W - 1, cx + r); x++) {
+        const i = y * W + x;
+        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r && owner[i] === b.owner) defended[i] = b.owner + 1;
+      }
+    }
+  }
+  // Captured cities and ports change hands; captured defences and silos are destroyed.
+  function updateBuildings() {
+    buildings = buildings.filter(b => {
+      const o = owner[b.tile];
+      if (o === b.owner) return true;
+      if (o >= 0 && (b.type === 'city' || b.type === 'port')) { if (b.owner === 0 || o === 0) log(`${players[o].name} captured ${b.owner === 0 ? 'your' : players[b.owner].name + "'s"} ${BUILD[b.type].name.toLowerCase()}.`); b.owner = o; return true; }
+      if (b.owner === 0) log(`Your ${BUILD[b.type].name.toLowerCase()} was destroyed.`);
+      return false;
+    });
+  }
+  function canBuild(pi, type, t) {
+    if (t < 0 || owner[t] !== pi) return 'Build on your own land.';
+    if (buildings.some(b => Math.abs(b.tile % W - t % W) <= 2 && Math.abs(((b.tile / W) | 0) - ((t / W) | 0)) <= 2)) return 'Too close to another building.';
+    if (type === 'port' && !isCoast(t)) return 'Ports must touch the sea.';
+    if (players[pi].gold < costOf(pi, type)) return `Not enough gold (${costOf(pi, type)} needed).`;
+    return null;
+  }
+  function placeBuilding(pi, type, t) {
+    const err = canBuild(pi, type, t);
+    if (err) return err;
+    players[pi].gold -= costOf(pi, type);
+    buildings.push({ type, tile: t, owner: pi, born: elapsed });
+    if (pi === 0) Sfx.play('buy');
+    return null;
+  }
+  function fireMissile(pi, t) {
+    const p = players[pi];
+    if (!countOf(pi, 'silo')) return 'You need a missile silo first.';
+    if (p.gold < MISSILE_COST) return `Missiles cost ${MISSILE_COST} gold.`;
+    if (owner[t] === WATER) return 'Target land, not water.';
+    if (owner[t] >= 0 && allied(pi, owner[t])) return "You can't strike an ally.";
+    const silo = buildings.filter(b => b.owner === pi && b.type === 'silo').sort((a, b) => dist(a.tile, t) - dist(b.tile, t))[0];
+    p.gold -= MISSILE_COST;
+    missiles.push({ from: silo.tile, to: t, a: pi, t0: elapsed, dur: MISSILE_TIME });
+    if (owner[t] >= 0) players[owner[t]].lastHit[pi] = elapsed;
+    if (pi === 0 || owner[t] === 0) Sfx.play('attack');
+    if (owner[t] === 0 && pi !== 0) log(`⚠ ${p.name} launched a missile at you!`);
+    return null;
+  }
+  const dist = (a, b) => Math.hypot(a % W - b % W, ((a / W) | 0) - ((b / W) | 0));
+  function stepMissile(m) {
+    if (elapsed - m.t0 < m.dur) return true;
+    // Impact: scorch the land, kill troops and wreck buildings in the blast radius.
+    const cx = m.to % W, cy = (m.to / W) | 0, hit = new Map();
+    for (let y = cy - MISSILE_RADIUS; y <= cy + MISSILE_RADIUS; y++) for (let x = cx - MISSILE_RADIUS; x <= cx + MISSILE_RADIUS; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H || (x - cx) ** 2 + (y - cy) ** 2 > MISSILE_RADIUS * MISSILE_RADIUS) continue;
+      const i = y * W + x, o = owner[i];
+      if (o >= 0) { hit.set(o, (hit.get(o) || 0) + 1); owner[i] = NEUTRAL; players[o].tiles--; }
+    }
+    for (const [o, n] of hit) {
+      const P = players[o];
+      P.troops *= Math.max(0.55, 1 - n * 0.012);
+      if (P.tiles <= 0 && P.alive) { P.alive = false; P.troops = 0; log(`${players[m.a].name} wiped out ${P.name}!`); }
+    }
+    buildings = buildings.filter(b => dist(b.tile, m.to) > MISSILE_RADIUS);
+    blasts.push({ tile: m.to, t: 0 });
+    Sfx.play('kill');
+    dirty = true;
+    return false;
+  }
+  function botEconomy(b) {
+    const p = players[b];
+    const mine = [];
+    for (let k = 0; k < 40; k++) { const t = Math.floor(Math.random() * N); if (owner[t] === b) mine.push(t); }
+    if (!mine.length) return;
+    const wants = ['city', 'city', 'defence', 'port', 'city'];
+    if (p.tiles > 500 && !countOf(b, 'silo') && Math.random() < 0.5) wants.length = 0, wants.push('silo');
+    const type = wants[Math.floor(Math.random() * wants.length)];
+    if (p.gold >= costOf(b, type) + 50) {
+      for (const t of mine) if (!canBuild(b, type, t)) { placeBuilding(b, type, t); break; }
+    }
+    // Strike the strongest enemy (the leader) when rich enough.
+    if (countOf(b, 'silo') && p.gold >= MISSILE_COST + 100 && Math.random() < 0.35) {
+      const foes = players.map((q, i) => ({ q, i })).filter(({ q, i }) => i !== b && q.alive && !allied(b, i)).sort((x, y) => y.q.tiles - x.q.tiles);
+      if (foes.length) {
+        const target = foes[0].i, pick = [];
+        for (let k = 0; k < 200 && pick.length < 1; k++) { const t = Math.floor(Math.random() * N); if (owner[t] === target) pick.push(t); }
+        const bld = buildings.find(x => x.owner === target && x.type !== 'defence');
+        const aim = bld ? bld.tile : pick[0];
+        if (aim !== undefined) fireMissile(b, aim);
+      }
+    }
+  }
+  function proposeAlliance(b) {
+    const me = players[0], bot = players[b];
+    if (!bot.alive) return;
+    if (allied(0, b)) { delete me.allies[b]; delete bot.allies[0]; log(`You broke your alliance with ${bot.name}.`); bot.lastHit[0] = elapsed; renderSide(); return; }
+    const recentlyAttacked = bot.lastHit[0] && elapsed - bot.lastHit[0] < 30000;
+    const accepts = !recentlyAttacked && (bot.tiles < me.tiles * 1.3 || Math.random() < 0.25) && Math.random() < 0.8;
+    if (bot.declinedAt && elapsed - bot.declinedAt < 20000) { log(`${bot.name} won't consider another offer yet.`); return; }
+    if (accepts) {
+      const until = elapsed + 150000;
+      me.allies[b] = until; bot.allies[0] = until;
+      attacks = attacks.filter(a => { if ((a.a === 0 && a.t === b) || (a.a === b && a.t === 0)) { players[a.a].troops += a.troops; return false; } return true; });
+      log(`🤝 ${bot.name} accepted an alliance for 2½ minutes.`); Sfx.play('good');
+    } else { bot.declinedAt = elapsed; log(`${bot.name} refused your alliance.`); Sfx.play('bad'); }
+    renderSide();
   }
 
   // ---------- Camera ----------
@@ -355,7 +496,15 @@
       return;
     }
     if (phase !== 'play' || paused) return;
+    if (tool) {
+      const err = tool === 'missile' ? fireMissile(0, t) : placeBuilding(0, tool, t);
+      if (err) { log(err); Sfx.play('bad'); }
+      else { log(tool === 'missile' ? 'Missile away!' : `${BUILD[tool].name} built.`); if (!(window.event && window.event.shiftKey)) setTool(null); }
+      renderSide();
+      return;
+    }
     const o = owner[t];
+    if (o >= 0 && o !== 0 && allied(0, o)) { log(`${players[o].name} is your ally. Break the alliance first.`); return; }
     if (o === WATER) { log('Click land on the far shore to send a boat across the water.'); return; }
     if (o === 0) return;
     const ratio = +$('ratio').value / 100;
@@ -395,8 +544,19 @@
     if (e.key === 'ArrowDown' || e.key === 's') cam.y += step;
     if (e.key.startsWith('Arrow')) e.preventDefault();
     if (e.key === ' ' && phase === 'play') { e.preventDefault(); $('pauseBtn').click(); }
+    if (e.key === 'Escape') setTool(null);
+    const hot = { 1: 'city', 2: 'port', 3: 'defence', 4: 'silo', 5: 'missile' }[e.key];
+    if (hot && phase === 'play') setTool(tool === hot ? null : hot);
     clampCam();
   });
+
+  function setTool(t) {
+    tool = t;
+    document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+    cv.style.cursor = t ? 'cell' : '';
+  }
+  document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(tool === b.dataset.tool ? null : b.dataset.tool)));
+  $('board').addEventListener('pointerdown', e => { const btn = e.target.closest('[data-ally]'); if (btn) proposeAlliance(+btn.dataset.ally); });
 
   function showOverlay(title, text, btn) {
     $('ovTitle').textContent = title; $('ovText').textContent = text; $('startBtn').textContent = btn;
@@ -512,6 +672,34 @@
       ctx.fillText(fmt(b.troops), x, y - 7);
     }
 
+    // Defence ranges for the hovered or selected tool
+    if (tool === 'defence' || hoverTile >= 0 && buildings.some(b => b.type === 'defence' && b.tile === hoverTile)) {
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1 / cam.z;
+      for (const b of buildings) if (b.type === 'defence' && b.owner === 0) { ctx.beginPath(); ctx.arc((b.tile % W + 0.5) * CELL, (((b.tile / W) | 0) + 0.5) * CELL, 6 * CELL, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.setLineDash([]);
+    }
+    // Missiles fly on an arc with a smoke trail
+    for (const m of missiles) {
+      const f = Math.min(1, (elapsed - m.t0 + (performance.now() - lastTickAt)) / m.dur);
+      const x0 = (m.from % W + 0.5) * CELL, y0 = (((m.from / W) | 0) + 0.5) * CELL, x1 = (m.to % W + 0.5) * CELL, y1 = (((m.to / W) | 0) + 0.5) * CELL;
+      const lift = Math.hypot(x1 - x0, y1 - y0) * 0.35;
+      const pt = k => [lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(k * Math.PI) * lift];
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let k = Math.max(0, f - 0.3); k <= f; k += 0.02) { const [x, y] = pt(k); k <= Math.max(0, f - 0.3) ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.stroke();
+      const [mx, my] = pt(f);
+      ctx.fillStyle = '#ff5b3a'; ctx.beginPath(); ctx.arc(mx, my, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,80,60,.8)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x1, y1, MISSILE_RADIUS * CELL, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const b of blasts) {
+      b.t += 1 / 60;
+      const x = (b.tile % W + 0.5) * CELL, y = (((b.tile / W) | 0) + 0.5) * CELL, k = Math.min(1, b.t / 0.8);
+      ctx.fillStyle = `rgba(255,${180 - k * 120},60,${0.8 * (1 - k)})`;
+      ctx.beginPath(); ctx.arc(x, y, MISSILE_RADIUS * CELL * (0.4 + k), 0, Math.PI * 2); ctx.fill();
+    }
+    blasts = blasts.filter(b => b.t < 0.8);
+
     // Spawn preview
     if (phase === 'pick' && hoverTile >= 0) {
       const ok = owner[hoverTile] === NEUTRAL && mainLand[hoverTile];
@@ -520,6 +708,18 @@
     }
     ctx.restore();
 
+    // Building icons (screen space, so they stay sharp)
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const iconSize = Math.max(12, Math.min(24, 7 * cam.z));
+    for (const b of buildings) {
+      const x = ((b.tile % W + 0.5) * CELL - cam.x) * cam.z, y = ((((b.tile / W) | 0) + 0.5) * CELL - cam.y) * cam.z;
+      if (x < -20 || y < -20 || x > VW + 20 || y > VH + 20) continue;
+      ctx.fillStyle = `rgb(${players[b.owner].color.map(v => v * 0.45 | 0)})`;
+      ctx.strokeStyle = `rgb(${players[b.owner].color})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, iconSize * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = `${iconSize}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+      ctx.fillText(BUILD[b.type].icon, x, y + 1);
+    }
     // Labels drawn in screen space so text stays sharp at every zoom.
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     players.forEach((p, i) => {
@@ -544,9 +744,15 @@
     if (!players.length) return;
     const me = players[0];
     const outgoing = attacks.filter(a => a.a === 0).reduce((s, a) => s + a.troops, 0) + boats.filter(b => b.a === 0).reduce((s, b) => s + b.troops, 0);
-    $('you').innerHTML = `Troops: <b>${fmt(me.troops)}</b> / ${fmt(maxTroops(me))}<br>Territory: <b>${me.tiles}</b> tiles (${(me.tiles / landCount * 100).toFixed(1)}%)<br>Troops attacking: ${fmt(outgoing)} · boats at sea: ${boats.filter(b => b.a === 0).length}/${MAX_BOATS}<br>Goal: ${Math.round(WIN_SHARE * 100)}% of all land`;
+    document.querySelectorAll('.tool').forEach(btn => {
+      const t = btn.dataset.tool, c = t === 'missile' ? MISSILE_COST : costOf(0, t);
+      const ok = me.gold >= c && (t !== 'missile' || countOf(0, 'silo'));
+      btn.querySelector('.cost').textContent = c;
+      btn.classList.toggle('poor', !ok);
+    });
+    $('you').innerHTML = `Gold: <b>${fmt(me.gold)}</b> (+${(0.5 + me.tiles * 0.004 + countOf(0, 'port') * 1.5 + countOf(0, 'city') * 0.5).toFixed(1)}/s)<br>Troops: <b>${fmt(me.troops)}</b> / ${fmt(maxTroops(me))}<br>Territory: <b>${me.tiles}</b> tiles (${(me.tiles / landCount * 100).toFixed(1)}%)<br>Troops attacking: ${fmt(outgoing)} · boats at sea: ${boats.filter(b => b.a === 0).length}/${MAX_BOATS}<br>Goal: ${Math.round(WIN_SHARE * 100)}% of all land`;
     const order = players.map((p, i) => ({ p, i })).sort((a, b) => b.p.tiles - a.p.tiles);
-    $('board').innerHTML = order.map(({ p, i }) => `<li class="${p.alive ? '' : 'dead'} ${i === 0 ? 'me' : ''}"><span class="sw" style="background:rgb(${p.color})"></span>${p.name}: ${(p.tiles / landCount * 100).toFixed(1)}% · ${fmt(p.troops)}</li>`).join('');
+    $('board').innerHTML = order.map(({ p, i }) => `<li class="${p.alive ? '' : 'dead'} ${i === 0 ? 'me' : ''}"><span class="sw" style="background:rgb(${p.color})"></span>${p.name}${allied(0, i) ? ' 🤝' : ''}: ${(p.tiles / landCount * 100).toFixed(1)}% · ${fmt(p.troops)}${i && p.alive && phase === 'play' ? `<button class="ally-btn" data-ally="${i}">${allied(0, i) ? 'Break' : 'Ally'}</button>` : ''}</li>`).join('');
   }
 
   function renderHover() {
@@ -556,11 +762,13 @@
     if (o === WATER) { el.textContent = 'Water: cross it by clicking land on the far shore'; return; }
     const tname = ['Plains (cost ×1)', 'Hills (cost ×1.6)', 'Mountains (cost ×2.6)'][terr[hoverTile]];
     if (o === NEUTRAL) el.textContent = `Wild land · ${tname}${mainLand[hoverTile] ? '' : ' · island (reach it by boat)'}`;
-    else { const p = players[o]; el.textContent = `${p.name} · ${tname} · ${fmt(p.troops)} troops over ${p.tiles} tiles`; }
+    const bld = buildings.find(b => b.tile === hoverTile);
+    if (bld) { el.textContent = `${players[bld.owner].name}'s ${BUILD[bld.type].name}: ${BUILD[bld.type].desc}`; return; }
+    else if (o >= 0) { const p = players[o]; el.textContent = `${p.name}${allied(0, o) ? ' (ally)' : ''} · ${tname} · ${fmt(p.troops)} troops over ${p.tiles} tiles`; }
   }
 
   // Read-only hooks for automated checks.
-  window.__frontier = { get players() { return players; }, get boats() { return boats; }, get phase() { return phase; }, cam, sendBoat, get owner() { return owner; }, W, H };
+  window.__frontier = { get players() { return players; }, get buildings() { return buildings; }, get missiles() { return missiles; }, placeBuilding, fireMissile, proposeAlliance, allied, get boats() { return boats; }, get phase() { return phase; }, cam, sendBoat, get owner() { return owner; }, W, H };
 
   // Show a map behind the setup dialog.
   generateMap();

@@ -8,3 +8,6 @@
 #gl { cursor: crosshair; }
 #hud { pointer-events: none; }
 .sens { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 14px; }
+.setup { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.setup label { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.setup select { min-width: 220px; }

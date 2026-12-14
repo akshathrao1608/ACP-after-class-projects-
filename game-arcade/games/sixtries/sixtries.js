@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const WORDS = window.SIX_TRIES_WORDS;
-  const VALID = new Set(WORDS);
+  const VALID = new Set([...WORDS, ...(window.SIX_TRIES_GUESSES || [])]);
   const ROWS = 6, LEN = 5;
   const STORE = 'arcadeshelf.sixtries.v1';
 
@@ -131,6 +131,7 @@
     const row = boardEl.children[game.guesses.length];
     if (game.current.length < LEN) { shake(row); Sfx.play('bad'); toast('Not enough letters'); return; }
     if (!VALID.has(game.current)) { shake(row); Sfx.play('bad'); toast('Not in word list'); return; }
+    if (store.hard) { const why = hardModeProblem(game.current); if (why) { shake(row); Sfx.play('bad'); toast(why); return; } }
     const guess = game.current;
     game.guesses.push(guess); game.current = '';
     const res = score(guess, game.answer);
@@ -149,6 +150,37 @@
       saveStore();
     }
     if (game.done) setTimeout(endMessage, LEN * 180 + 300);
+  }
+
+  // Hard mode: revealed hints must be used in every later guess.
+  function hardModeProblem(guess) {
+    const ord = n => ['1st', '2nd', '3rd', '4th', '5th'][n];
+    for (const g of game.guesses) {
+      const res = score(g, game.answer);
+      for (let i = 0; i < LEN; i++) if (res[i] === 'correct' && guess[i] !== g[i]) return `${ord(i)} letter must be ${g[i].toUpperCase()}`;
+      const need = {};
+      for (let i = 0; i < LEN; i++) if (res[i] !== 'absent') need[g[i]] = (need[g[i]] || 0) + 1;
+      for (const ch in need) if ([...guess].filter(c => c === ch).length < need[ch]) return `Guess must contain ${ch.toUpperCase()}`;
+    }
+    return null;
+  }
+  function shareText() {
+    const contrast = document.body.classList.contains('contrast');
+    const sq = { correct: contrast ? '🟧' : '🟩', present: contrast ? '🟦' : '🟨', absent: '⬛' };
+    const head = `Six Tries ${game.mode === 'daily' ? '#' + (game.day + 1) : '(practice)'} ${game.won ? game.guesses.length : 'X'}/6${store.hard ? '*' : ''}`;
+    return head + '\n\n' + game.guesses.map(g => score(g, game.answer).map(r => sq[r]).join('')).join('\n');
+  }
+  function share() {
+    if (!game.done) { toast('Finish the puzzle first'); return; }
+    const text = shareText();
+    const done = () => toast('Results copied to the clipboard');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text));
+    else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Results copied to the clipboard'); } catch (e) { toast('Copy failed'); }
+    ta.remove();
   }
 
   function recordResult() {
@@ -188,11 +220,12 @@
     if (game && game.mode === 'daily' && game.done) {
       const now = new Date(), tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       const mins = Math.ceil((tomorrow - now) / 60000);
-      next = `<p class="help">Daily puzzle done. The next one unlocks in ${Math.floor(mins / 60)}h ${mins % 60}m. Try Practice mode while you wait.</p>`;
+      next = `<button class="btn primary" id="shareBtn">Share results</button><p class="help">Daily puzzle done. The next one unlocks in ${Math.floor(mins / 60)}h ${mins % 60}m. Try Practice mode while you wait.</p>`;
     }
     statsEl.innerHTML = `<b>Daily stats</b>
       <div class="nums"><div>${s.played}<span>Played</span></div><div>${pct}<span>Win %</span></div><div>${s.streak}<span>Streak</span></div><div>${s.best}<span>Best streak</span></div></div>
-      <div class="dist">${s.dist.map((n, i) => `<div class="bar">${i + 1}<div class="fill ${i === hl ? 'hl' : ''}" style="width:${Math.max(6, n / max * 100)}%">${n}</div></div>`).join('')}</div>${next}`;
+      <div class="dist">${s.dist.map((n, i) => `<div class="bar">${i + 1}<div class="fill ${i === hl ? 'hl' : ''}" style="width:${Math.max(6, n / max * 100)}%">${n}</div></div>`).join('')}</div>${next}${game && game.mode === 'practice' && game.done ? '<button class="btn primary" id="shareBtn">Share results</button>' : ''}`;
+    const sb = $('shareBtn'); if (sb) sb.onclick = share;
   }
 
   // On-screen keyboard
@@ -220,5 +253,16 @@
   $('dailyBtn').addEventListener('click', e => { startDaily(); e.currentTarget.blur(); });
   $('practiceBtn').addEventListener('click', e => { startPractice(); e.currentTarget.blur(); });
 
+  // Settings
+  const hardEl = $('hardMode'), contrastEl = $('contrast');
+  hardEl.checked = !!store.hard; contrastEl.checked = !!store.contrast;
+  document.body.classList.toggle('contrast', !!store.contrast);
+  hardEl.addEventListener('change', () => {
+    if (game.guesses.length && !game.done) { hardEl.checked = !!store.hard; toast('Hard mode can only change at the start of a puzzle'); return; }
+    store.hard = hardEl.checked; saveStore();
+  });
+  contrastEl.addEventListener('change', () => { store.contrast = contrastEl.checked; document.body.classList.toggle('contrast', store.contrast); saveStore(); });
+
+  window.__six = { get game() { return game; }, hardModeProblem, shareText, VALID };
   startDaily();
 })();

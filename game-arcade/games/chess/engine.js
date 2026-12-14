@@ -278,8 +278,9 @@ function chessEngineFactory() {
     4: { depth: 4, time: 1600, noise: 6, q: true },
     5: { depth: 7, time: 2600, noise: 0, q: true },
   };
+  // level: 1-5, or a config { depth, time, noise, q } (used by analysis and puzzle tools).
   function search(s, level) {
-    const L = LEVELS[level] || LEVELS[3];
+    const L = typeof level === 'object' ? level : (LEVELS[level] || LEVELS[3]);
     const deadline = performance.now() + L.time;
     const S = makeSearcher(deadline);
     const root = legalMoves(s);
@@ -315,7 +316,32 @@ function chessEngineFactory() {
     return s.turn === 'w' ? v : -v;
   }
 
-  return { newGame, legalMoves, makeMove, inCheck, toSAN, positionKey, insufficientMaterial, bestMove, search, quickEval, evaluate, MATE, colorOf, typeOf, sqName, R, C };
+  // FEN helpers for puzzles and sharing positions.
+  function fromFEN(fen) {
+    const [pos, turn, cas = '-', ep = '-', half = '0', full = '1'] = fen.trim().split(/\s+/);
+    return { b: parseBoard(pos), turn, castle: { K: cas.includes('K'), Q: cas.includes('Q'), k: cas.includes('k'), q: cas.includes('q') },
+      ep: ep === '-' ? -1 : (8 - +ep[1]) * 8 + FILES.indexOf(ep[0]), half: +half, full: +full };
+  }
+  function toFEN(s) {
+    let out = '';
+    for (let r = 0; r < 8; r++) {
+      let empty = 0;
+      for (let c = 0; c < 8; c++) { const p = s.b[r * 8 + c]; if (!p) empty++; else { if (empty) out += empty; empty = 0; out += p; } }
+      if (empty) out += empty;
+      if (r < 7) out += '/';
+    }
+    const cas = ['K', 'Q', 'k', 'q'].filter(k => s.castle[k]).join('') || '-';
+    return `${out} ${s.turn} ${cas} ${s.ep >= 0 ? sqName(s.ep) : '-'} ${s.half} ${s.full}`;
+  }
+  // Fixed-budget analysis without randomness. Score is from white's point of view.
+  function analyse(s, ms, maxDepth = 6) {
+    const moves = legalMoves(s);
+    if (!moves.length) return { move: null, score: inCheck(s, s.turn) ? (s.turn === 'w' ? -MATE : MATE) : 0, depth: 0 };
+    const r = search(s, { depth: maxDepth, time: ms, noise: 0, q: true });
+    return { move: r.move, score: s.turn === 'w' ? r.score : -r.score, depth: r.depth };
+  }
+
+  return { fromFEN, toFEN, analyse, newGame, legalMoves, makeMove, inCheck, toSAN, positionKey, insufficientMaterial, bestMove, search, quickEval, evaluate, MATE, colorOf, typeOf, sqName, R, C };
 }
 window.ChessEngine = chessEngineFactory();
 

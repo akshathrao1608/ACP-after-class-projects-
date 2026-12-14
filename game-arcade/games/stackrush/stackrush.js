@@ -52,7 +52,7 @@
     spawn(type) {
       type = type || this.queue.shift();
       while (this.queue.length < 5) this.queue.push(this.fromBag());
-      this.piece = { type, r: 0, x: type === 'O' ? 4 : 3, y: SHAPES[type][0].length === 4 ? 0 : 1 };
+      this.piece = { type, r: 0, x: type === 'O' ? 4 : 3, y: SHAPES[type][0].length === 4 ? 0 : 1, inputs: 0 };
       this.lockTimer = 0; this.resets = 0; this.lastRotate = false; this.gravAcc = 0; this.lowestY = this.piece.y;
       if (this.collides(this.piece)) { this.over = true; return false; }
       if (!this.collides(this.piece, 0, 1)) this.piece.y++;
@@ -109,6 +109,7 @@
     // Locks the piece. Returns { cleared, rows, attack, label } for effects.
     lock(level = this.level) {
       const tspin = this.tspinType();
+      const placed = { type: this.piece.type, r: this.piece.r, x: this.piece.x, inputs: this.piece.inputs };
       const cs = this.cells(this.piece);
       cs.forEach(([x, y]) => { if (y >= 0) this.board[y][x] = this.piece.type; });
       this.pieces++;
@@ -144,7 +145,7 @@
       }
       if (!n) this.applyGarbage();
       this.sent += out;
-      return { cleared: n, rows, attack: out, label, sub, tspin };
+      return { cleared: n, rows, attack: out, label, sub, tspin, placed };
     }
     receive(lines, delayMs, now) { if (lines > 0) this.incoming.push({ lines, at: now + delayMs }); }
     pendingGarbage() { return this.incoming.reduce((s, g) => s + g.lines, 0); }
@@ -165,6 +166,43 @@
       }
     }
     ghostY() { let gy = 0; while (!this.collides(this.piece, 0, gy + 1)) gy++; return gy; }
+  }
+
+  // ---------- Finesse ----------
+  // Fewest presses (tap left/right, DAS to a wall, rotate CW/CCW/180) to reach a placement on an empty board.
+  const finesseCache = {};
+  function finesseMin(type, cellsKey) {
+    const ck = type + cellsKey;
+    if (finesseCache[ck] !== undefined) return finesseCache[ck];
+    const start = { x: type === 'O' ? 4 : 3, r: 0 };
+    const fits = (x, r) => { const m = SHAPES[type][r]; for (let y = 0; y < m.length; y++) for (let xx = 0; xx < m.length; xx++) if (m[y][xx] && (x + xx < 0 || x + xx >= COLS)) return false; return true; };
+    const key = (x, r) => { const m = SHAPES[type][r], cs = []; for (let y = 0; y < m.length; y++) for (let xx = 0; xx < m.length; xx++) if (m[y][xx]) cs.push(x + xx); const min = Math.min(...cs); return min + ':' + shapeSig(m); };
+    const seen = new Set([start.x + ',' + start.r]); let frontier = [start], d = 0, ans = 99;
+    while (frontier.length && d < 8) {
+      for (const st of frontier) if (key(st.x, st.r) === cellsKey) { ans = d; break; }
+      if (ans < 99) break;
+      const next = [];
+      for (const st of frontier) {
+        const opts = [[st.x - 1, st.r], [st.x + 1, st.r], [st.x, (st.r + 1) % 4], [st.x, (st.r + 3) % 4], [st.x, (st.r + 2) % 4]];
+        let l = st.x; while (fits(l - 1, st.r)) l--; let r = st.x; while (fits(r + 1, st.r)) r++;
+        opts.push([l, st.r], [r, st.r]);
+        for (const [x, rr] of opts) { const k = x + ',' + rr; if (!seen.has(k) && fits(x, rr)) { seen.add(k); next.push({ x, r: rr }); } }
+      }
+      frontier = next; d++;
+    }
+    return (finesseCache[ck] = ans);
+  }
+  // Shape signature: the rows of filled cells, trimmed, so equivalent rotations of S/Z/I/O compare equal.
+  function shapeSig(m) {
+    const cells = [];
+    m.forEach((row, y) => row.forEach((v, x) => { if (v) cells.push([x, y]); }));
+    const mx = Math.min(...cells.map(c => c[0])), my = Math.min(...cells.map(c => c[1]));
+    return cells.map(([x, y]) => (x - mx) + '.' + (y - my)).sort().join('|');
+  }
+  function placementKey(p) {
+    const m = SHAPES[p.type][p.r], cs = [];
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m.length; x++) if (m[y][x]) cs.push(p.x + x);
+    return Math.min(...cs) + ':' + shapeSig(m);
   }
 
   // ---------- CPU placement AI ----------
@@ -239,18 +277,22 @@
   let effects = [], shake = 0;
 
   function newGame(mode) {
-    G = { mode, me: new Stack(), cpu: mode === 'versus' ? new Stack() : null, time: 0, paused: false, over: false, cpuTimer: 0, cpuPps: +$('cpuLevel').value };
+    G = { mode, me: new Stack(), cpu: mode === 'versus' ? new Stack() : null, time: 0, paused: false, over: false, cpuTimer: 0, cpuPps: +$('cpuLevel').value, faults: 0, splits: [], wipes: 0 };
     effects = []; shake = 0;
     $('cpuCol').classList.toggle('hidden', mode !== 'versus');
     overlay.classList.add('hidden');
     keys.left = keys.right = keys.down = false; keys.dir = 0;
   }
 
-  const levelOf = () => (G.mode === 'blitz' ? 1 + Math.floor(G.time / 15000) : G.mode === 'versus' ? 1 + Math.floor(G.time / 30000) : G.me.level);
+  const levelOf = () => (G.mode === 'zen' ? 1 : G.mode === 'blitz' ? 1 + Math.floor(G.time / 15000) : G.mode === 'versus' ? 1 + Math.floor(G.time / 30000) : G.me.level);
   function gravityMs() { const l = Math.min(20, levelOf()); return Math.pow(0.8 - (l - 1) * 0.007, l - 1) * 1000; }
 
   function afterLock(res, who) {
     const st = who === 'me' ? G.me : G.cpu;
+    if (who === 'me' && res.placed) {
+      const min = finesseMin(res.placed.type, placementKey(res.placed));
+      if (min < 99 && res.placed.inputs > min) { G.faults += res.placed.inputs - min; }
+    }
     if (who === 'me') {
       if (G.mode === 'marathon') st.level = Math.min(20, 1 + Math.floor(st.lines / 10));
       if (res.cleared) {
@@ -263,7 +305,16 @@
       const target = who === 'me' ? G.cpu : G.me;
       target.receive(res.attack, 500, performance.now());
     }
+    if (G.mode === 'sprint') while (G.splits.length < 4 && G.me.lines >= (G.splits.length + 1) * 10) G.splits.push(G.time);
     if (G.mode === 'sprint' && G.me.lines >= 40) return end(true);
+    if (G.mode === 'zen' && who === 'me') {
+      // Zen never ends: on a top-out, clear the board and carry on.
+      if (st.over || !st.spawn()) {
+        st.board = st.board.map(r => r.map(() => null)); st.over = false; G.wipes++;
+        flash('FRESH START'); Sfx.play('power'); st.spawn();
+      }
+      return;
+    }
     if (st.over) return end(who !== 'me');
     if (!st.spawn()) return end(who !== 'me');
   }
@@ -280,7 +331,12 @@
     const m = G.mode, me = G.me;
     let msg, newBest = false;
     if (m === 'sprint') {
-      if (won) { msg = `40 lines in ${fmtTime(G.time)}`; if (!best.sprint || G.time < best.sprint) { best.sprint = G.time; newBest = true; } }
+      if (won) {
+        const prev = best.sprintSplits;
+        const splitTxt = G.splits.map((t, i) => `${(i + 1) * 10}L ${fmtTime(t)}${prev && prev[i] ? ` (${t <= prev[i] ? '−' : '+'}${Math.abs((t - prev[i]) / 1000).toFixed(2)})` : ''}`).join(' · ');
+        msg = `40 lines in ${fmtTime(G.time)}. Splits: ${splitTxt}.`;
+        if (!best.sprint || G.time < best.sprint) { best.sprint = G.time; best.sprintSplits = G.splits.slice(); newBest = true; }
+      }
       else msg = `Topped out at ${me.lines} lines.`;
     } else if (m === 'versus') {
       msg = `${won ? 'You beat the CPU' : 'The CPU outlasted you'} in ${fmtTime(G.time)}. Lines sent: ${me.sent}, received: ${G.cpu.sent}.`;
@@ -292,7 +348,7 @@
     try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
     Sfx.play(won ? 'win' : 'lose');
     $('ovTitle').textContent = m === 'versus' ? (won ? 'Victory!' : 'Defeat') : won ? 'Finished!' : (m === 'blitz' && G.time >= 120000 ? "Time's up!" : 'Game over');
-    $('ovText').textContent = msg + (newBest ? ' New personal best!' : '');
+    $('ovText').textContent = msg + ` Finesse faults: ${G.faults}.` + (newBest ? ' New personal best!' : '');
     overlay.classList.remove('hidden');
   }
   const fmtTime = ms => { const s = ms / 1000; return Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0'); };
@@ -309,13 +365,13 @@
     if (G.paused || e.repeat) return;
     const me = G.me;
     switch (k) {
-      case 'ArrowLeft': keys.left = true; keys.dir = -1; keys.das = 0; keys.arr = 0; if (me.move(-1)) Sfx.play('move'); break;
-      case 'ArrowRight': keys.right = true; keys.dir = 1; keys.das = 0; keys.arr = 0; if (me.move(1)) Sfx.play('move'); break;
+      case 'ArrowLeft': keys.left = true; keys.dir = -1; keys.das = 0; keys.arr = 0; me.piece.inputs++; if (me.move(-1)) Sfx.play('move'); break;
+      case 'ArrowRight': keys.right = true; keys.dir = 1; keys.das = 0; keys.arr = 0; me.piece.inputs++; if (me.move(1)) Sfx.play('move'); break;
       case 'ArrowDown': keys.down = true; break;
       case ' ': { Sfx.play('harddrop'); if (settings.shake) shake = 5; afterLock(me.hardDrop(levelOf()), 'me'); break; }
-      case 'ArrowUp': case 'x': case 'X': if (me.rotate(1)) Sfx.play('rotate'); break;
-      case 'z': case 'Z': case 'Control': if (me.rotate(-1)) Sfx.play('rotate'); break;
-      case 'a': case 'A': if (me.rotate(2)) Sfx.play('rotate'); break;
+      case 'ArrowUp': case 'x': case 'X': me.piece.inputs++; if (me.rotate(1)) Sfx.play('rotate'); break;
+      case 'z': case 'Z': case 'Control': me.piece.inputs++; if (me.rotate(-1)) Sfx.play('rotate'); break;
+      case 'a': case 'A': me.piece.inputs++; if (me.rotate(2)) Sfx.play('rotate'); break;
       case 'c': case 'C': case 'Shift': if (me.doHold()) Sfx.play('hold'); if (me.over) end(false); break;
     }
   });
@@ -458,7 +514,7 @@
     const me = G && G.me;
     const secs = G ? G.time / 1000 : 0;
     const timeLabel = G && G.mode === 'blitz' ? fmtTime(Math.max(0, 120000 - G.time)) : fmtTime(G ? G.time : 0);
-    const names = { marathon: 'Marathon', sprint: 'Sprint 40L', blitz: 'Blitz', versus: 'Versus CPU' };
+    const names = { marathon: 'Marathon', sprint: 'Sprint 40L', blitz: 'Blitz', versus: 'Versus CPU', zen: 'Zen' };
     const html = G ? `
       <div><span>Mode</span><b>${names[G.mode]}</b></div>
       ${G.mode === 'versus' ? `<div><span>Sent</span><b>${me.sent}</b></div><div><span>Incoming</span><b>${me.pendingGarbage()}</b></div>` : `<div><span>Score</span><b>${me.score.toLocaleString()}</b></div>`}
@@ -466,6 +522,9 @@
       <div><span>Level</span><b>${levelOf()}</b></div>
       <div><span>Time</span><b>${timeLabel}</b></div>
       <div><span>PPS</span><b>${secs > 0 ? (me.pieces / secs).toFixed(2) : '0.00'}</b></div>
+      <div><span>Finesse faults</span><b>${G.faults}</b></div>
+      ${G.mode === 'sprint' ? G.splits.map((t, i) => `<div><span>${(i + 1) * 10}L split</span><b>${fmtTime(t)}</b></div>`).join('') : ''}
+      ${G.mode === 'zen' ? `<div><span>Fresh starts</span><b>${G.wipes}</b></div>` : ''}
       ${G.mode === 'versus' ? `<div><span>APM</span><b>${secs > 1 ? Math.round(me.sent / secs * 60) : 0}</b></div>` : ''}` : '<div><span>Pick a mode</span></div>';
     if (html !== lastSide) { $('stats').innerHTML = html; lastSide = html; }
     $('best').innerHTML = `<b class="title">Personal bests</b>
@@ -476,7 +535,7 @@
   }
 
   // Read-only hooks for automated checks.
-  window.__stack = { get G() { return G; }, newGame, bestPlacement, Stack };
+  window.__stack = { get G() { return G; }, newGame, bestPlacement, Stack, finesseMin, placementKey };
 
   let last = performance.now();
   function loop(now) {

@@ -20,7 +20,8 @@
         <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Mouse</kbd> look · <kbd>Left click</kbd> shoot · <kbd>Right click</kbd> aim down sights ·
         <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump (you can land on crates) · <kbd>C</kbd> slide while sprinting · <kbd>R</kbd> reload ·
         <kbd>1</kbd>/<kbd>2</kbd>/<kbd>Q</kbd>/scroll to switch weapon · <kbd>Esc</kbd> pause.
-        Get <b>8 kills</b> to win a round before you die or the 2-minute clock runs out. The first side to win 2 rounds takes the match.
+        <kbd>Tab</kbd> scoreboard. <b>Free-for-all</b>: everyone fights everyone and respawns; first to 20 kills in 5 minutes wins. <b>Rounds</b>: get 8 kills before you die or the 2-minute clock runs out; best of 3.
+        Advanced movement: hold <kbd>Space</kbd> to bunny-hop, and strafe (<kbd>A</kbd>/<kbd>D</kbd>) while turning the mouse in the air to build speed.
       </p>
     </div>
     <div class="arena-wrap" id="wrap">
@@ -29,7 +30,12 @@
       <div id="overlay" class="overlay">
         <div class="card">
           <h2 id="ovTitle">Arena Rush</h2>
-          <p id="ovText">A best-of-three match against arena bots. Rifle for close range, sniper for picks.</p>
+          <p id="ovText">Pick a mode, map and class. Every class carries a pistol as its sidearm.</p>
+          <div class="setup">
+            <label>Mode <select id="matchType" class="btn small"><option value="ffa">Free-for-all (first to 20)</option><option value="rounds">Rounds (best of 3)</option></select></label>
+            <label>Map <select id="mapSel" class="btn small"><option value="0">Foundry</option><option value="1">Depot</option><option value="2">Courtyard</option></select></label>
+            <label>Class <select id="classSel" class="btn small"><option value="0">Rifleman: assault rifle</option><option value="1">Marksman: sniper rifle</option><option value="2">Runner: SMG, faster</option><option value="3">Breacher: shotgun, tougher</option></select></label>
+          </div>
           <label class="help sens">Mouse sensitivity <input id="sens" type="range" min="0.3" max="3" step="0.1" value="1.2"><span id="sensVal">1.2</span></label>
           <button class="btn primary" id="startBtn">Click to play</button>
         </div>

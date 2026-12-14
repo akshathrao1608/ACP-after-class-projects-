@@ -53,6 +53,8 @@
   let buyAmount = 1;
   let mods = computeMods();
   let buff = null; // { mult, until, label }
+  let ovenBuff = null; // from the test-kitchen minigame
+  let sellMode = false;
 
   function freshState() {
     const owned = {};
@@ -69,10 +71,10 @@
 
   function baseCps() {
     let total = 0;
-    BUILDINGS.forEach(b => { total += state.owned[b.id] * b.cps * mods.b[b.id]; });
+    BUILDINGS.forEach(b => { total += state.owned[b.id] * b.cps * mods.b[b.id] * (buff && buff.building === b.id && performance.now() < buff.until ? buff.bMult : 1); });
     return total * mods.all * prestigeMult() * achMult();
   }
-  const buffMult = () => (buff && performance.now() < buff.until ? buff.mult : 1);
+  const buffMult = () => (buff && performance.now() < buff.until ? buff.mult : 1) * (ovenBuff && performance.now() < ovenBuff.until ? ovenBuff.mult : 1);
   const cps = () => baseCps() * buffMult();
   const perClick = () => (mods.click + baseCps() * mods.clickPct) * (buff && buff.clickMult && performance.now() < buff.until ? buff.clickMult : 1);
 
@@ -84,6 +86,8 @@
   const ACH = [];
   [1, 100, 1e4, 1e6, 1e8, 1e10, 1e12, 1e14].forEach(n => ACH.push({ id: 'bake-' + n, name: `Baked ${n.toLocaleString('en-US')} crumbs`, test: s => s.total >= n }));
   [10, 100, 1000, 5000].forEach(n => ACH.push({ id: 'click-' + n, name: `${n.toLocaleString('en-US')} clicks`, test: s => s.clicks >= n }));
+  [1, 10].forEach(n => ACH.push({ id: 'bake-' + n, name: n > 1 ? `${n} perfect test bakes` : 'First perfect test bake', test: s => (s.perfectBakes || 0) >= n }));
+  ACH.push({ id: 'sell-1', name: 'Sold a helper', test: s => (s.sold || 0) >= 1 });
   [1, 10, 50].forEach(n => ACH.push({ id: 'gold-' + n, name: `Caught ${n} golden crumb${n > 1 ? 's' : ''}`, test: s => s.goldens >= n }));
   BUILDINGS.forEach(b => [1, 50, 100].forEach(n => ACH.push({ id: `own-${b.id}-${n}`, name: `${n} × ${b.name}`, test: s => s.owned[b.id] >= n })));
   ACH.push({ id: 'rebake-1', name: 'Started over, wiser', test: s => s.rebakes >= 1 });
@@ -170,7 +174,21 @@
     buildingButtons[b.id] = btn;
   });
 
+  // Selling refunds 25% of what the most recent copies cost.
+  function sellValue(b, count) {
+    const n = Math.min(count, state.owned[b.id]);
+    if (n <= 0) return 0;
+    const g = PRICE_GROWTH, owned = state.owned[b.id];
+    return Math.floor(0.25 * b.base * Math.pow(g, owned - n) * (Math.pow(g, n) - 1) / (g - 1));
+  }
   function buyBuilding(b) {
+    if (sellMode) {
+      const n = Math.min(buyAmount, state.owned[b.id]);
+      if (n <= 0) return;
+      const v = sellValue(b, n);
+      state.owned[b.id] -= n; state.crumbs += v; state.sold = (state.sold || 0) + n;
+      Sfx.play('coin'); render(); return;
+    }
     const cost = priceOf(b, buyAmount);
     if (state.crumbs < cost) return;
     state.crumbs -= cost;
@@ -180,8 +198,13 @@
     render();
   }
 
-  document.querySelectorAll('.buy-amount .btn').forEach(btn => btn.addEventListener('click', () => {
-    document.querySelectorAll('.buy-amount .btn').forEach(x => x.classList.remove('active'));
+  $('sellToggle').addEventListener('click', e => {
+    sellMode = !sellMode; e.currentTarget.classList.toggle('active', sellMode);
+    e.currentTarget.textContent = sellMode ? 'Selling' : 'Sell';
+    $('buildings').classList.toggle('selling', sellMode); render();
+  });
+  document.querySelectorAll('.buy-amount .btn[data-amt]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.buy-amount .btn[data-amt]').forEach(x => x.classList.remove('active'));
     btn.classList.add('active');
     buyAmount = +btn.dataset.amt;
     render();
@@ -233,13 +256,13 @@
     let prevOwned = true;
     BUILDINGS.forEach(b => {
       const btn = buildingButtons[b.id];
-      const cost = priceOf(b, buyAmount);
-      const can = state.crumbs >= cost;
+      const cost = sellMode ? sellValue(b, buyAmount) : priceOf(b, buyAmount);
+      const can = sellMode ? state.owned[b.id] > 0 : state.crumbs >= cost;
       btn.disabled = !can;
       btn.classList.toggle('afford', can);
       // Hide names of buildings far beyond reach, like a teaser.
       btn.classList.toggle('locked', !prevOwned && state.owned[b.id] === 0 && state.total < b.base);
-      btn.querySelector('.price').textContent = (buyAmount > 1 ? `×${buyAmount}: ` : '') + fmt(cost);
+      btn.querySelector('.price').textContent = (sellMode ? 'Sell for ' : '') + (buyAmount > 1 ? `×${buyAmount}: ` : '') + fmt(cost);
       btn.querySelector('.price').classList.toggle('no', !can);
       btn.querySelector('.owned').textContent = state.owned[b.id];
       prevOwned = state.owned[b.id] > 0 || state.total >= b.base;
@@ -280,9 +303,21 @@
     if (roll < 0.45) {
       buff = { mult: 7, until: performance.now() + 30000, label: 'Frenzy! Production ×7' };
       toast('Frenzy! Production ×7 for 30 seconds');
-    } else if (roll < 0.7) {
+    } else if (roll < 0.62) {
       buff = { mult: 1, clickMult: 50, until: performance.now() + 12000, label: 'Crumb storm! Clicks ×50' };
       toast('Crumb storm! Clicks ×50 for 12 seconds');
+    } else if (roll < 0.76 && BUILDINGS.some(b => state.owned[b.id] >= 10)) {
+      // Helper rush: one building type you own ×(owned/5+2) for 20s.
+      const pool = BUILDINGS.filter(b => state.owned[b.id] >= 10), b = pool[Math.floor(Math.random() * pool.length)];
+      const m = Math.round(state.owned[b.id] / 5 + 2);
+      buff = { mult: 1, building: b.id, bMult: m, until: performance.now() + 20000, label: `${b.icon} ${b.name} rush! ×${m}` };
+      toast(`${b.name} rush! Those helpers bake ×${m} for 20 seconds`);
+    } else if (roll < 0.84) {
+      // Chain: a burst that sometimes keeps going.
+      let gain = 0, links = 0;
+      do { links++; gain += Math.max(13, baseCps() * 6 * Math.pow(6, links - 1)); } while (links < 6 && Math.random() < 0.7 && gain < state.crumbs * 0.5);
+      state.crumbs += gain; state.total += gain;
+      toast(`Crumb chain ×${links}! +${fmt(gain)} crumbs`);
     } else {
       const gain = Math.min(state.crumbs * 0.15, baseCps() * 900) + 13;
       state.crumbs += gain; state.total += gain;
@@ -291,6 +326,73 @@
     scheduleGolden();
     render();
   });
+
+  // ---------- Test kitchen minigame ----------
+  // Unlocked with your first Brick Oven. Stop the needle inside the golden zone to get a production boost.
+  const kitchen = { running: false, start: 0, zone: 0.5, cooldownUntil: 0 };
+  const KITCHEN_TIME = 2600, KITCHEN_CD = 90000;
+  function kitchenUnlocked() { return state.owned.oven > 0 || (state.bakes || 0) > 0; }
+  function kitchenPos(now) { const t = ((now - kitchen.start) % (KITCHEN_TIME * 2)) / KITCHEN_TIME; return t < 1 ? t : 2 - t; }
+  $('kitchenBtn').addEventListener('click', () => {
+    const now = performance.now();
+    if (!kitchen.running) {
+      if (now < kitchen.cooldownUntil) return;
+      kitchen.running = true; kitchen.start = now; kitchen.zone = 0.2 + Math.random() * 0.6;
+      $('kZone').style.left = (kitchen.zone * 100 - 9) + '%';
+      $('kitchenBtn').textContent = 'Take it out!'; Sfx.play('click');
+      return;
+    }
+    kitchen.running = false;
+    const off = Math.abs(kitchenPos(now) - kitchen.zone);
+    state.bakes = (state.bakes || 0) + 1;
+    kitchen.cooldownUntil = now + KITCHEN_CD;
+    if (off < 0.025) { ovenBuff = { mult: 3, until: now + 60000, label: 'Perfect bake ×3' }; state.perfectBakes = (state.perfectBakes || 0) + 1; toast('Perfect bake! Production ×3 for 60 seconds'); Sfx.play('win'); }
+    else if (off < 0.09) { ovenBuff = { mult: 1.5, until: now + 60000, label: 'Good bake ×1.5' }; toast('Nicely baked. Production ×1.5 for 60 seconds'); Sfx.play('power'); }
+    else { toast(kitchenPos(now) < kitchen.zone ? 'Still doughy. Try again soon.' : 'Burnt! Try again soon.'); Sfx.play('bad'); }
+  });
+  function renderKitchen(now) {
+    const el = $('kitchen');
+    el.classList.toggle('hidden', !kitchenUnlocked());
+    if (!kitchenUnlocked()) return;
+    $('kNeedle').style.left = (kitchen.running ? kitchenPos(now) * 100 : 0) + '%';
+    const btn = $('kitchenBtn');
+    if (!kitchen.running) {
+      const cd = kitchen.cooldownUntil - now;
+      btn.disabled = cd > 0;
+      btn.textContent = cd > 0 ? `Oven cooling: ${Math.ceil(cd / 1000)}s` : 'Start a test bake';
+    } else btn.disabled = false;
+    const ob = ovenBuff && now < ovenBuff.until ? `${ovenBuff.label}: ${Math.ceil((ovenBuff.until - now) / 1000)}s` : '';
+    $('kBuff').textContent = ob;
+  }
+
+  // ---------- News ticker ----------
+  const NEWS = [
+    [0, 'Local person discovers that biscuits can be clicked. Experts are baffled.'],
+    [0, 'Neighbourhood smells faintly of butter. Nobody is complaining.'],
+    [100, 'Spatula sales are up 400%. "I just like flipping things," says one buyer.'],
+    [1000, 'Apprentice bakers form a union. Their main demand is more sprinkles.'],
+    [1e4, 'Brick ovens now outnumber pets in some districts.'],
+    [1e5, 'Economists propose replacing the currency with crumbs. Markets are crumbly.'],
+    [1e6, 'Corner bakeries spotted on corners that did not exist last week.'],
+    [1e7, 'Flour mills report record grinding. Wheat fields are nervous.'],
+    [1e8, 'Biscuit Works opens a museum about itself. Admission: one biscuit.'],
+    [1e9, 'Delivery fleets reach every home on the continent. Doorbells exhausted.'],
+    [1e10, 'An astronaut reports the smell of shortbread in low orbit.'],
+    [1e11, 'Scientists confirm the dough portal leads somewhere "very, very sweet."'],
+    [1e12, 'The Flavour Lab synthesises a new taste. It is described as "tuesday."'],
+    [1e13, 'The Time Oven delivers tomorrow\'s news: more biscuits.'],
+    [1e14, 'Astronomers rename a nearby galaxy "the Crumbly Way."'],
+  ];
+  let newsIdx = -1, newsNext = 0;
+  function renderNews(now) {
+    if (now < newsNext) return;
+    newsNext = now + 9000;
+    const pool = NEWS.filter(n => (state.lifetime || state.total) >= n[0]);
+    let i; do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === newsIdx);
+    newsIdx = i;
+    const el = $('news'); el.classList.remove('in'); void el.offsetWidth;
+    el.textContent = '📰 ' + pool[i][1]; el.classList.add('in');
+  }
 
   // ---------- Save / load ----------
   function save(showMsg) {
@@ -332,7 +434,8 @@
     const gain = cps() * dt;
     state.crumbs += gain; state.total += gain; state.lifetime = (state.lifetime || 0) + gain;
     acc += dt;
-    if (acc > 0.1) { acc = 0; checkAchievements(); renderUpgrades(); render(); }
+    if (acc > 0.1) { acc = 0; checkAchievements(); renderUpgrades(); render(); renderNews(now); }
+    renderKitchen(now);
     requestAnimationFrame(tick);
   }
   // Background tabs pause rAF; catch up using wall time when we return.
@@ -358,12 +461,13 @@
     const pending = heirloomsFor(state.lifetime || 0) - (state.heirlooms || 0);
     if (pending < 1) return;
     if (!confirm(`Rebake? You'll start over with no crumbs, helpers or upgrades, but gain ${pending} heirloom recipe(s) for a permanent +${pending * 2}% production. Achievements are kept.`)) return;
-    const keep = { heirlooms: (state.heirlooms || 0) + pending, lifetime: state.lifetime, rebakes: (state.rebakes || 0) + 1, achievements: state.achievements, goldens: state.goldens, clicks: state.clicks };
+    const keep = { heirlooms: (state.heirlooms || 0) + pending, lifetime: state.lifetime, rebakes: (state.rebakes || 0) + 1, achievements: state.achievements, goldens: state.goldens, clicks: state.clicks, bakes: state.bakes, perfectBakes: state.perfectBakes, sold: state.sold };
     state = Object.assign(freshState(), keep); mods = computeMods(); buff = null; visibleUpgradeIds = ''; achShown = -1;
     Sfx.play('win'); toast(`Rebaked! Production is now +${keep.heirlooms * 2}% forever.`);
     save(); renderUpgrades(); render();
   });
 
+  window.__clicker = { get state() { return state; }, kitchen, sellValue, priceOf, BUILDINGS, cps };
   load();
   if (!state.lifetime) state.lifetime = state.total;
   renderUpgrades();

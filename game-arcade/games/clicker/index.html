@@ -16,9 +16,10 @@
     <div class="game-head">
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Crumb Clicker</h1>
-      <p class="help">Click the biscuit to bake crumbs. Spend them on helpers that bake for you, and buy upgrades to multiply everything. Catch the golden crumb when it shows up. Each achievement adds +1% production. Once you have baked a billion crumbs all-time you can <b>Rebake</b>: start over in exchange for heirloom recipes that permanently add +2% production each. The game saves automatically, and helpers keep baking at half speed while you're away (up to 8 hours).</p>
+      <p class="help">Click the biscuit to bake crumbs. Spend them on helpers that bake for you, and buy upgrades to multiply everything. Catch the golden crumb when it shows up. Once you own a Brick Oven, the <b>test kitchen</b> opens: stop the needle in the golden zone for a production boost. Use <b>Sell</b> to sell helpers back for 25% of their price. Each achievement adds +1% production. Once you have baked a billion crumbs all-time you can <b>Rebake</b>: start over in exchange for heirloom recipes that permanently add +2% production each. The game saves automatically, and helpers keep baking at half speed while you're away (up to 8 hours).</p>
     </div>
 
+    <div id="news" class="news panel"></div>
     <div class="clicker-layout">
       <section class="panel bake-area">
         <div class="counter">
@@ -38,6 +39,11 @@
           <button id="golden" class="golden hidden" aria-label="Golden crumb"></button>
         </div>
         <div id="buffLabel" class="buff"></div>
+        <div id="kitchen" class="kitchen hidden">
+          <div class="k-head"><b>🧁 Test kitchen</b><span id="kBuff"></span></div>
+          <div class="k-bar"><div id="kZone" class="k-zone"></div><div id="kNeedle" class="k-needle"></div></div>
+          <button class="btn small" id="kitchenBtn">Start a test bake</button>
+        </div>
         <div class="stats help" id="stats"></div>
         <div class="row">
           <button class="btn small" id="saveBtn">Save now</button>
@@ -57,6 +63,7 @@
             <button class="btn small active" data-amt="1">×1</button>
             <button class="btn small" data-amt="10">×10</button>
             <button class="btn small" data-amt="100">×100</button>
+            <button class="btn small" id="sellToggle">Sell</button>
           </div>
         </div>
         <div id="buildings" class="buildings"></div>

@@ -1,29 +1,35 @@
-# Morning summary: polish pass (v2)
+# Morning summary: depth pass (v3)
 
-Working folder: `/Users/akshathrao/Documents/game project` (a copy of the original arcade). This pass was then copied back into `game-arcade` and committed on branch `claude/game-arcade`.
+Working folder: `/Users/akshathrao/Documents/game project`. It is synced into the repo `ACP-after-class-projects-/game-arcade` on branch `claude/game-arcade` and committed there (not pushed).
 
 ## 1. Completed changes
-- **All canvas games** are now sharp on HiDPI/Retina screens (`js/hidpi.js`) and have synthesized sound effects, with a site-wide mute button (`js/sfx.js`).
-- **Arena Rush**: a real 3D WebGL shooter with vertical look, jumping onto crates, sliding, aim down sights, two weapons (rifle and scoped sniper), headshots, cover, path-finding bots, minimap, kill feed and damage indicators.
-- **Chess**: a stronger engine (iterative deepening, quiescence, piece-square tables, killers, check extension) with 5 levels, running in a background worker. New interface: drag-and-drop, vector pieces, clocks with increments, eval bar, captured pieces with material count, opening names, hints, move review (click a move or use ←/→), resign, and a promotion picker.
-- **Stack Rush**: Versus CPU mode with garbage, attack tables and a garbage meter. Also added: 180° rotation, mini T-spins, all clears, a handling settings dialog (DAS/ARR/soft drop, ghost, grid, shake), line-clear flashes, action callouts, PPS/APM stats and personal bests.
-- **Frontier**: shaded-relief terrain with smooth coasts, crisp vector borders, soft territory fill, zoom (scroll wheel) and pan (drag or arrow keys), and boats for both you and the bots.
-- **Crumb Clicker**: 3 new buildings, 52 achievements, a prestige "Rebake" with heirloom bonuses, crumb particles and sounds.
-- **Serpent**: smooth interpolated movement, a rounded body, eyes and tongue, particles, screen shake and sounds.
-- **Brick Blitz**: glowing gradient bricks, ball trails, impact flashes, paddle squash, a starfield, power-up timers and sounds.
-- **Six Tries / Rare Finds**: sounds, plus a win-row bounce in Six Tries.
-- README, home-page card text and `OVERNIGHT_LOG.md` are updated.
+- **Chess**: a rating that changes after each game, 298 generated puzzles with their own rating, hints, a solution button and streaks, and full game analysis. Analysis gives each move a class (book to blunder), accuracy per side, an eval graph you can click, and the better move drawn on the board.
+- **Frontier**: gold income, and four buildings: cities, ports, defence posts and missile silos. Missiles with flight arcs and blasts, timed alliances, a tool bar with keys 1–5, and bots that build, ally and fire.
+- **Arena Rush**: three maps; four classes with SMG, shotgun (pellets with falloff) and pistol; air strafing and bunny-hopping with a speed readout; free-for-all against 5 bots that fight each other, with respawns, a death screen, a Tab scoreboard and placings. Rounds mode is kept.
+- **Six Tries**: about 12,600 accepted guesses, hard mode, high-contrast colours and a copyable result grid.
+- **Stack Rush**: Zen mode, Sprint split times compared with your best, and a finesse-fault counter.
+- **Crumb Clicker**: sell mode, three new golden effects, a test-kitchen timing minigame, a news ticker and 3 new achievements.
+- **Rare Finds**: 10 new categories (30 in total), a daily streak and a gem tally.
+- README, home-page card text and OVERNIGHT_LOG are updated.
 
 ## 2. Tests and checks run
-- Chess perft (start d4 = 197,281; Kiwipete d3 = 97,862; position 3 d4 = 43,238; position 4 d3 = 9,467) all match after the refactor. The engine finds mates in tactical tests. In the browser: the AI replies, drag-and-drop works, the opening is named and there are no console errors.
-- Arena: a headless autopilot wins 2–0, crate landing is at z = 0.50 and tall cover blocks movement. Browser screenshots show correct 3D rendering.
-- Stack Rush: a headless 2-minute Versus match exchanges garbage both ways. A T-spin double unit test is scored and labelled correctly. The browser shows no console errors.
-- Frontier: in 3 headless matches with a random-clicking player, 2 ended in defeat (as intended) and 1 was still running after 13 simulated minutes, and bots and players both launch boats. Browser screenshot checked.
-- Brick Blitz: the headless autopilot cleared levels 1–4 in its time limit (same as v1). Serpent: headless wall-death test passes.
-- Clicker, Six Tries, Rare Finds, Serpent, Brick Blitz and the home page load in the browser with no console errors. Clicks, guesses and launches behave correctly.
+- Chess perft still matches after the engine changes (Kiwipete d3 = 97,862; position 3 d4 = 43,238; position 4 d3 = 9,467). All 298 puzzle lines are legal, and 162/162 mate lines end in mate.
+- In the browser, a puzzle was solved (+6 rating) and a game was analysed (classes, accuracy, graph).
+- Arena headless:
+  - Free-for-all: the autopilot won 20–0. Bots scored kills on each other (e.g. 4/7, 3/3).
+  - With the Breacher class and no input, a bot won 15 kills by the time limit and the player placed 6th.
+  - Rounds on Depot: won 2–0. Crate landing still works.
+  - Air strafing reached 9.4 m/s against 6.4 m/s for sprinting.
+- Arena browser: Depot and Courtyard render, and the Breacher and Runner loadouts and the death screen with scoreboard show correctly.
+- Stack Rush: the Versus regression and T-spin double test pass. Sprint gives splits and the finesse total. Zen survives repeated top-outs (headless and in the browser).
+- Six Tries (browser): hard mode rejects a guess that breaks the rules, the share grid is correct, and the dictionary has 12,606 words.
+- Clicker (browser): a perfect test bake gives ×3, and selling a Brick Oven shows and pays 275 (25%).
+- Rare Finds (browser): a daily round records the streak. There are no duplicate answers across the 30 categories.
+- Frontier headless and browser: buildings, missiles and bot economy all work.
+- No new console errors on any page I tested.
 
 ## 3. Open items needing your review
-- **Not tested from `file://` in a real browser window.** The preview pane only shows static snapshots of file pages. Testing used a local server, but nothing in the code needs one. If the chess worker is blocked on `file://`, the engine falls back to the main thread, so the page may pause briefly while the computer thinks.
-- Sound volume levels and game difficulty (CPU speeds in Stack Rush, Frontier bots, chess levels) are first guesses and may need tuning after you play.
-- Six Tries still uses the ~770-word list.
-
+- The feel of air strafing and the new weapons needs a real mouse-and-keyboard playtest.
+- Puzzle ratings and the Frontier and Arena balance are first estimates.
+- The alliance test against a live bot was refused once. That can be the random refusal rule; it was not checked further.
+- The branch is committed but **not pushed**.

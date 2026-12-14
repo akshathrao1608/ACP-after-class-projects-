@@ -53,3 +53,29 @@ Assumptions and decisions:
 - Frontier: the win condition changed from "70% of the main continent" to "70% of all land", because boats now make islands reachable.
 - Clicker: prestige gives heirlooms = floor(cbrt(lifetime crumbs / 1e9)), each worth +2% production. Achievements add +1% each.
 - Six Tries' word list was not expanded. Hand-typing thousands of valid words risked adding errors, so I left it at about 770 words.
+
+---
+
+## Depth pass (v3): fuller games, still original
+
+The request was to match the depth of a reference site that builds original games around real genres. Names, art and looks stay original; features go much deeper.
+
+Assumptions and decisions:
+- **Chess puzzles** were generated offline with the site's own engine, using noisy self-play at depth 2 and checks at depth 3–4. A puzzle is kept only when one move is clearly best, or when it forces mate. 298 survived. A checker script confirmed every line is legal and every mate line ends in checkmate.
+- **Chess rating** uses Elo, with the computer levels rated 500–1900. K is 40 for your first 10 games (first 15 puzzles), then 24 for games and 20 for puzzles. A failed puzzle costs rating once, and you can then keep trying.
+- **Chess analysis**: about 0.26 s of engine time per position. Classes come from the drop in win chance: excellent < 2%, good < 5%, inaccuracy < 10%, mistake < 20%, blunder beyond that. Opening "book" moves come from the built-in openings table.
+- **Frontier** building costs grow 1.5× per copy you own. Missiles cost 400 gold and cost more as you build silos. Bots build silos only after 500 tiles and aim at the leader.
+- **Arena Rush**: air strafing follows the classic rule that air control only adds speed sideways to your motion. Speed is capped at 12 m/s. Holding jump on landing skips ground friction (bunny-hop). Free-for-all bots pick the nearest visible target and prefer whoever last shot them.
+- **Six Tries**: the accepted-guess list comes from `/usr/share/dict/web2` (public domain) plus plurals of its 4-letter words. Answers still come only from the curated list.
+- **Stack Rush finesse** counts extra presses against the fewest needed on an empty board, using taps, wall moves and three rotations. It does not account for soft drops or tucks.
+- **Zen mode**: a top-out clears the board and play continues.
+- **Clicker**: selling refunds 25%. The test kitchen gives ×3 production for a perfect bake and ×1.5 for a good one, for 60 s, with a 90 s cooldown.
+
+Bugs found and fixed:
+- The puzzle generator compared the evaluation with the wrong sign, so it found almost nothing until fixed.
+- Zen mode spawned two pieces after a normal lock, which could end the game. It now spawns once and is retested (60 board resets in a minute, no game over).
+- The Arena scoreboard could run off the bottom of short screens. It is now clamped into view.
+- Frontier hover crashed on neutral tiles after building hover text was added. Fixed.
+
+## Blockers
+- None.

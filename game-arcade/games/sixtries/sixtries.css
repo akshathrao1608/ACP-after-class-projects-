@@ -48,3 +48,8 @@
 
 .tile.bounce { animation: bounce .5s ease both; }
 @keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px); } 70% { transform: translateY(4px); } }
+.st-settings { display: flex; gap: 18px; flex-wrap: wrap; width: 100%; font-size: 13px; color: var(--muted); }
+.st-settings label { display: flex; gap: 6px; align-items: center; }
+body.contrast { --st-correct: #f5793a; --st-present: #85c0f9; }
+body.contrast .k-correct { color: #f5793a; } body.contrast .k-present { color: #85c0f9; }
+#shareBtn { margin-top: 10px; }

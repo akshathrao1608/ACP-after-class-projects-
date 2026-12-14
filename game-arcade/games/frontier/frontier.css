@@ -16,3 +16,10 @@
 .log { font-size: 12px; color: var(--muted); max-height: 130px; overflow-y: auto; border-top: 1px solid var(--line); padding-top: 8px; }
 .controls { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .controls label { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); }
+.tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.tool { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 8px; border: 1px solid var(--line); background: #1a1e38; color: var(--text); font: inherit; font-size: 11px; cursor: pointer; }
+.tool .ic { font-size: 18px; }
+.tool .cost { color: var(--accent); font-weight: 700; }
+.tool.poor { opacity: .5; }
+.tool.active { border-color: var(--accent); background: #3a3420; }
+.ally-btn { margin-left: 6px; font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); background: #262a45; color: var(--text); cursor: pointer; }

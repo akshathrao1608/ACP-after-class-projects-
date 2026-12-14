@@ -147,6 +147,17 @@
     $('recap').innerHTML = round.answers.map(a => `<li>${a.q}: <b>${a.hit ? cap(a.hit.display) : (a.raw ? escapeHtml(a.raw) : '-')}</b> <span>${a.hit ? TIER_GEMS[a.hit.tier] + ' +' + a.pts : '✖ 0'}</span></li>`).join('');
     const key = round.daily ? 'daily-' + todayKey() : 'random';
     store.best = Math.max(store.best || 0, round.score);
+    if (round.daily && store[key] === undefined) {
+      // Daily streak: consecutive calendar days with a finished daily.
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      const yKey = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
+      store.streak = store.lastDaily === yKey ? (store.streak || 0) + 1 : 1;
+      store.bestStreak = Math.max(store.bestStreak || 0, store.streak);
+      store.lastDaily = todayKey();
+      // Count gems found by tier for a collection total.
+      store.gems = store.gems || [0, 0, 0, 0];
+      round.answers.forEach(a => { if (a.hit) store.gems[a.hit.tier]++; });
+    }
     if (round.daily) store[key] = round.score;
     try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* ignore */ }
     updateBest();
@@ -154,12 +165,17 @@
 
   function shareText() {
     const gems = round.answers.map(a => (a.hit ? TIER_GEMS[a.hit.tier] : '✖')).join('');
-    return `Rare Finds ${round.daily ? todayKey() : '(random)'}: ${round.score}/${PER_ROUND * 100}\n${gems}`;
+    return `Rare Finds ${round.daily ? todayKey() : '(random)'}: ${round.score}/${PER_ROUND * 100}${round.daily && store.streak > 1 ? ` · ${store.streak}-day streak` : ''}\n${gems}`;
   }
 
   function updateBest() {
     const today = store['daily-' + todayKey()];
-    $('bestLine').textContent = (store.best ? `Best score: ${store.best}.` : '') + (today !== undefined ? ` Today's daily: ${today}.` : '');
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yKey = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
+    const live = store.lastDaily === todayKey() || store.lastDaily === yKey ? store.streak || 0 : 0;
+    const gems = store.gems ? ` Gems found in dailies: ${store.gems.map((n, i) => TIER_GEMS[i] + n).join(' ')}.` : '';
+    $('bestLine').textContent = (store.best ? `Best score: ${store.best}.` : '') + (today !== undefined ? ` Today's daily: ${today}.` : '') +
+      (live ? ` Daily streak: ${live} day${live > 1 ? 's' : ''} (best ${store.bestStreak}).` : '') + gems;
   }
 
   const cap = s => s.replace(/\b[a-z]/g, c => c.toUpperCase());

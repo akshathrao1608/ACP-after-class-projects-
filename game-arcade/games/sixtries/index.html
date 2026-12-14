@@ -20,7 +20,11 @@
         <button class="btn small" id="dailyBtn">Daily word</button>
         <button class="btn small" id="practiceBtn">Practice (random)</button>
       </div>
-      <p class="help">Guess the hidden five-letter word in six tries. After each guess, a tile turns <b class="k-correct">teal</b> if the letter is in the right spot, <b class="k-present">orange</b> if it's in the word but in the wrong spot, and grey if it's not in the word. Type on your keyboard or tap the keys below.</p>
+      <div class="st-settings">
+        <label><input type="checkbox" id="hardMode"> Hard mode: revealed hints must be used in later guesses</label>
+        <label><input type="checkbox" id="contrast"> High-contrast colours</label>
+      </div>
+      <p class="help">Guess the hidden five-letter word in six tries. After each guess, a tile turns <b class="k-correct">teal</b> if the letter is in the right spot, <b class="k-present">orange</b> if it's in the word but in the wrong spot, and grey if it's not in the word. Type on your keyboard or tap the keys below. About 12,000 words are accepted as guesses; answers are always common words.</p>
     </div>
 
     <div class="st-wrap">
@@ -35,6 +39,7 @@
   <script src="../../js/hidpi.js"></script>
   <script src="../../js/sfx.js"></script>
   <script src="words.js"></script>
+  <script src="guesses.js"></script>
   <script src="sixtries.js"></script>
 </body>
 </html>

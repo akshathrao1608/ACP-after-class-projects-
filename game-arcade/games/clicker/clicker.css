@@ -72,3 +72,15 @@
 .ach-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
 .ach { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: #1a1e38; font-size: 14px; opacity: .45; }
 .ach.got { opacity: 1; background: #3a3420; box-shadow: inset 0 0 0 1px #ffd166; }
+.news { padding: 10px 16px; margin-bottom: 14px; font-size: 14px; color: var(--muted); min-height: 20px; }
+.news.in { animation: newsIn .5s ease; }
+@keyframes newsIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.kitchen { width: 100%; margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 8px; }
+.k-head { display: flex; justify-content: space-between; font-size: 14px; }
+.k-head span { color: var(--accent); font-weight: 700; }
+.k-bar { position: relative; height: 16px; border-radius: 8px; background: linear-gradient(90deg, #f5e6c8, #d9a35b 60%, #5a2a12); overflow: hidden; }
+.k-zone { position: absolute; top: 0; bottom: 0; width: 18%; background: rgba(255,215,90,.55); box-shadow: inset 0 0 0 2px #ffd75a; }
+.k-zone::after { content: ''; position: absolute; left: 36%; width: 28%; top: 0; bottom: 0; background: rgba(255,255,255,.55); }
+.k-needle { position: absolute; top: -2px; bottom: -2px; width: 3px; background: #fff; box-shadow: 0 0 6px #000; transform: translateX(-1px); }
+.buildings.selling .building { outline: 1px dashed rgba(248,113,113,.6); }
+#sellToggle.active { background: #f87171; color: #200; }
