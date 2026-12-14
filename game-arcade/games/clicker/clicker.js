@@ -14,6 +14,9 @@
     { id: 'fleet',      name: 'Delivery Fleet',     icon: '🚚', base: 2e7,   cps: 7800,  desc: 'Brings biscuits to the hungry masses.' },
     { id: 'orbital',    name: 'Orbital Oven',       icon: '🛰️', base: 3.3e8, cps: 44000, desc: 'Bakes with raw sunlight, in orbit.' },
     { id: 'portal',     name: 'Dough Portal',       icon: '🌀', base: 5.1e9, cps: 260000, desc: 'Pulls dough from a sweeter dimension.' },
+    { id: 'lab',        name: 'Flavour Lab',        icon: '🧪', base: 7.5e10, cps: 1.6e6, desc: 'Synthesises crumbs from pure flavour.' },
+    { id: 'clock',      name: 'Time Oven',          icon: '⏳', base: 1e12,  cps: 1e7,   desc: 'Bakes tomorrow\'s biscuits today.' },
+    { id: 'galaxy',     name: 'Biscuit Galaxy',     icon: '🌌', base: 1.4e13, cps: 6.5e7, desc: 'A spiral arm made entirely of shortbread.' },
   ];
 
   // Upgrades are generated: each building doubles at 1/5/25/50/100 owned, plus click upgrades.
@@ -54,7 +57,7 @@
   function freshState() {
     const owned = {};
     BUILDINGS.forEach(b => (owned[b.id] = 0));
-    return { crumbs: 0, total: 0, clicks: 0, owned, upgrades: [], lastSave: Date.now(), started: Date.now(), goldens: 0 };
+    return { crumbs: 0, total: 0, clicks: 0, owned, upgrades: [], lastSave: Date.now(), started: Date.now(), goldens: 0, achievements: [], heirlooms: 0, lifetime: 0, rebakes: 0 };
   }
 
   function computeMods() {
@@ -67,11 +70,29 @@
   function baseCps() {
     let total = 0;
     BUILDINGS.forEach(b => { total += state.owned[b.id] * b.cps * mods.b[b.id]; });
-    return total * mods.all;
+    return total * mods.all * prestigeMult() * achMult();
   }
   const buffMult = () => (buff && performance.now() < buff.until ? buff.mult : 1);
   const cps = () => baseCps() * buffMult();
   const perClick = () => (mods.click + baseCps() * mods.clickPct) * (buff && buff.clickMult && performance.now() < buff.until ? buff.clickMult : 1);
+
+  // ---------- Prestige & achievements ----------
+  const prestigeMult = () => 1 + (state.heirlooms || 0) * 0.02;
+  const achMult = () => 1 + (state.achievements || []).length * 0.01;
+  // Heirloom recipes earned from everything baked across all runs (cube-root curve, so each one costs more).
+  const heirloomsFor = lifetime => Math.floor(Math.cbrt(lifetime / 1e9));
+  const ACH = [];
+  [1, 100, 1e4, 1e6, 1e8, 1e10, 1e12, 1e14].forEach(n => ACH.push({ id: 'bake-' + n, name: `Baked ${n.toLocaleString('en-US')} crumbs`, test: s => s.total >= n }));
+  [10, 100, 1000, 5000].forEach(n => ACH.push({ id: 'click-' + n, name: `${n.toLocaleString('en-US')} clicks`, test: s => s.clicks >= n }));
+  [1, 10, 50].forEach(n => ACH.push({ id: 'gold-' + n, name: `Caught ${n} golden crumb${n > 1 ? 's' : ''}`, test: s => s.goldens >= n }));
+  BUILDINGS.forEach(b => [1, 50, 100].forEach(n => ACH.push({ id: `own-${b.id}-${n}`, name: `${n} × ${b.name}`, test: s => s.owned[b.id] >= n })));
+  ACH.push({ id: 'rebake-1', name: 'Started over, wiser', test: s => s.rebakes >= 1 });
+  function checkAchievements() {
+    for (const a of ACH) if (!state.achievements.includes(a.id) && a.test(state)) {
+      state.achievements.push(a.id);
+      toast(`🏆 Achievement: ${a.name} (+1% production)`); Sfx.play('win');
+    }
+  }
 
   function priceOf(b, count = 1) {
     const owned = state.owned[b.id];
@@ -109,13 +130,27 @@
 
   biscuit.addEventListener('click', e => {
     const gain = perClick();
-    state.crumbs += gain; state.total += gain; state.clicks++;
+    state.crumbs += gain; state.total += gain; state.lifetime = (state.lifetime || 0) + gain; state.clicks++;
+    Sfx.play('pop');
     const r = wrap.getBoundingClientRect();
+    crumbBurst((e.clientX || r.left + r.width / 2) - r.left, (e.clientY || r.top + r.height / 2) - r.top);
     const x = (e.clientX || r.left + r.width / 2) - r.left - 10 + (Math.random() * 20 - 10);
     const y = (e.clientY || r.top + r.height / 2) - r.top - 20;
     floatText('+' + fmt(gain, 1), x, y);
     render();
   });
+
+  function crumbBurst(x, y) {
+    for (let i = 0; i < 4; i++) {
+      const p = document.createElement('span');
+      p.className = 'crumb-bit';
+      const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 50;
+      p.style.left = x + 'px'; p.style.top = y + 'px';
+      p.style.setProperty('--dx', Math.cos(a) * d + 'px'); p.style.setProperty('--dy', Math.sin(a) * d + 60 + 'px');
+      wrap.appendChild(p);
+      setTimeout(() => p.remove(), 800);
+    }
+  }
 
   // Building list is built once; prices/affordability are refreshed each frame.
   const buildingButtons = {};
@@ -140,6 +175,7 @@
     if (state.crumbs < cost) return;
     state.crumbs -= cost;
     state.owned[b.id] += buyAmount;
+    Sfx.play('buy');
     renderUpgrades();
     render();
   }
@@ -168,7 +204,7 @@
       btn.setAttribute('aria-label', `${u.name}: ${u.desc} Costs ${fmt(u.cost)}`);
       btn.addEventListener('click', () => {
         if (state.crumbs < u.cost) return;
-        state.crumbs -= u.cost; state.upgrades.push(u.id);
+        state.crumbs -= u.cost; state.upgrades.push(u.id); Sfx.play('coin');
         mods = computeMods(); hideTip(); renderUpgrades(); render();
         toast(`Upgrade bought: ${u.name}`);
       });
@@ -216,7 +252,12 @@
     if (buff && performance.now() < buff.until) {
       buffEl.textContent = `${buff.label} — ${Math.ceil((buff.until - performance.now()) / 1000)}s`;
     } else { buff = null; buffEl.textContent = ''; }
-    statsEl.innerHTML = `Baked all-time: ${fmt(state.total)} · Clicks: ${state.clicks.toLocaleString()} · Per click: ${fmt(perClick(), 1)}<br>Golden crumbs caught: ${state.goldens}`;
+    const pending = heirloomsFor(state.lifetime || 0) - (state.heirlooms || 0);
+    statsEl.innerHTML = `Baked this run: ${fmt(state.total)} · Clicks: ${state.clicks.toLocaleString()} · Per click: ${fmt(perClick(), 1)}<br>Golden crumbs caught: ${state.goldens} · Achievements: ${state.achievements.length}/${ACH.length} (+${state.achievements.length}%)<br>Heirloom recipes: ${state.heirlooms || 0} (+${(state.heirlooms || 0) * 2}% production)`;
+    const rb = $('rebakeBtn');
+    rb.disabled = pending < 1;
+    rb.textContent = pending >= 1 ? `Rebake (+${pending.toLocaleString('en-US')} heirloom${pending > 1 ? 's' : ''})` : `Rebake (next heirloom at ${fmt(Math.pow((state.heirlooms || 0) + 1, 3) * 1e9)} all-time)`;
+    renderAchievements();
   }
 
   // ---------- Golden crumb ----------
@@ -234,7 +275,7 @@
   golden.addEventListener('click', () => {
     clearTimeout(goldenHide);
     golden.classList.add('hidden');
-    state.goldens++;
+    state.goldens++; Sfx.play('power');
     const roll = Math.random();
     if (roll < 0.45) {
       buff = { mult: 7, until: performance.now() + 30000, label: 'Frenzy! Production ×7' };
@@ -289,9 +330,9 @@
     const dt = Math.min((now - last) / 1000, 1);
     last = now;
     const gain = cps() * dt;
-    state.crumbs += gain; state.total += gain;
+    state.crumbs += gain; state.total += gain; state.lifetime = (state.lifetime || 0) + gain;
     acc += dt;
-    if (acc > 0.1) { acc = 0; renderUpgrades(); render(); }
+    if (acc > 0.1) { acc = 0; checkAchievements(); renderUpgrades(); render(); }
     requestAnimationFrame(tick);
   }
   // Background tabs pause rAF; catch up using wall time when we return.
@@ -303,7 +344,28 @@
     }
   });
 
+  let achShown = -1;
+  function renderAchievements() {
+    if (achShown === state.achievements.length) return;
+    achShown = state.achievements.length;
+    $('achList').innerHTML = ACH.map(a => {
+      const got = state.achievements.includes(a.id);
+      return `<span class="ach ${got ? 'got' : ''}" title="${got ? a.name : 'Locked'}">${got ? '🏆' : '🔒'}</span>`;
+    }).join('');
+    $('achCount').textContent = `${state.achievements.length}/${ACH.length}`;
+  }
+  $('rebakeBtn').addEventListener('click', () => {
+    const pending = heirloomsFor(state.lifetime || 0) - (state.heirlooms || 0);
+    if (pending < 1) return;
+    if (!confirm(`Rebake? You'll start over with no crumbs, helpers or upgrades, but gain ${pending} heirloom recipe(s) for a permanent +${pending * 2}% production. Achievements are kept.`)) return;
+    const keep = { heirlooms: (state.heirlooms || 0) + pending, lifetime: state.lifetime, rebakes: (state.rebakes || 0) + 1, achievements: state.achievements, goldens: state.goldens, clicks: state.clicks };
+    state = Object.assign(freshState(), keep); mods = computeMods(); buff = null; visibleUpgradeIds = ''; achShown = -1;
+    Sfx.play('win'); toast(`Rebaked! Production is now +${keep.heirlooms * 2}% forever.`);
+    save(); renderUpgrades(); render();
+  });
+
   load();
+  if (!state.lifetime) state.lifetime = state.total;
   renderUpgrades();
   render();
   scheduleGolden();

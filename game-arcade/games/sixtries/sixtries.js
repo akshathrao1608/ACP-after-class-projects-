@@ -111,11 +111,11 @@
 
   function typeLetter(ch) {
     if (game.done || game.current.length >= LEN) return;
-    game.current += ch; updateCurrentRow();
+    game.current += ch; updateCurrentRow(); Sfx.play('key');
   }
   function backspace() {
     if (game.done) return;
-    game.current = game.current.slice(0, -1); updateCurrentRow();
+    game.current = game.current.slice(0, -1); updateCurrentRow(); Sfx.play('key');
   }
   function updateCurrentRow() {
     const row = boardEl.children[game.guesses.length];
@@ -129,8 +129,8 @@
   function submit() {
     if (game.done) return;
     const row = boardEl.children[game.guesses.length];
-    if (game.current.length < LEN) { shake(row); toast('Not enough letters'); return; }
-    if (!VALID.has(game.current)) { shake(row); toast('Not in word list'); return; }
+    if (game.current.length < LEN) { shake(row); Sfx.play('bad'); toast('Not enough letters'); return; }
+    if (!VALID.has(game.current)) { shake(row); Sfx.play('bad'); toast('Not in word list'); return; }
     const guess = game.current;
     game.guesses.push(guess); game.current = '';
     const res = score(guess, game.answer);
@@ -138,6 +138,7 @@
       t.style.animationDelay = (i * 0.18) + 's';
       t.textContent = guess[i];
       t.className = 'tile ' + res[i];
+      setTimeout(() => Sfx.play('flip'), i * 180 + 120);
     });
     setTimeout(colorKeyboard, LEN * 180);
     game.won = guess === game.answer;
@@ -166,6 +167,11 @@
 
   function endMessage() {
     const praise = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'];
+    if (game.won) {
+      Sfx.play('win');
+      const row = boardEl.children[game.guesses.length - 1];
+      [...row.children].forEach((t, i) => { t.style.animationDelay = (i * 0.09) + 's'; t.classList.add('bounce'); });
+    } else Sfx.play('lose');
     if (game.won) toast(praise[game.guesses.length - 1] + ' Solved in ' + game.guesses.length, 3500);
     else toast('The word was ' + game.answer.toUpperCase(), 5000);
     renderStats();

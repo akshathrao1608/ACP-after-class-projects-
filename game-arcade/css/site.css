@@ -108,3 +108,9 @@ select.btn { appearance: auto; }
   main { padding: 16px; }
   .site-header { padding: 10px 14px; }
 }
+
+.mute-btn {
+  background: transparent; border: 1px solid var(--line); color: var(--muted);
+  border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.mute-btn:hover { color: var(--text); border-color: var(--accent); }

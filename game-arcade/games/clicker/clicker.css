@@ -65,3 +65,10 @@
 .building.locked .name, .building.locked .desc { filter: blur(3px); }
 
 .tooltip { position: fixed; z-index: 200; max-width: 260px; background: #0b0e1a; border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; font-size: 13px; pointer-events: none; }
+.crumb-bit { position: absolute; width: 7px; height: 7px; border-radius: 2px; background: #c98a3e; pointer-events: none; animation: crumbFly .8s ease-out forwards; }
+@keyframes crumbFly { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+.ach-head { margin: 14px 0 6px; font-size: 15px; color: var(--muted); }
+.ach-head span { font-weight: 400; margin-left: 6px; }
+.ach-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
+.ach { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: #1a1e38; font-size: 14px; opacity: .45; }
+.ach.got { opacity: 1; background: #3a3420; box-shadow: inset 0 0 0 1px #ffd166; }

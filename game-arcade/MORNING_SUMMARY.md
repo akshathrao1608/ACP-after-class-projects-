@@ -1,51 +1,29 @@
-# Morning summary: Arcade Shelf
+# Morning summary: polish pass (v2)
 
-**To play:** open `game-arcade/index.html` in a browser. Nothing needs to be installed or run.
+Working folder: `/Users/akshathrao/Documents/game project` (a copy of the original arcade). This pass was then copied back into `game-arcade` and committed on branch `claude/game-arcade`.
 
-## 1. Completed changes and commits
-
-Branch `claude/game-arcade`, created from `claude/mac-optimizer-skill-faurqi`. Nothing has been pushed.
-
-| Commit | What |
-|---|---|
-| `1ad034e` | The whole site: home page with 9 game cards and SVG thumbnails, shared header/nav/back-link layout, and nine games with their own HTML/CSS/JS, plus README and log |
-| `aa16e2b` | Frontier pacing tuned (games last minutes, not seconds), read-only test hooks, and checks recorded in the log |
-
-These are the games:
-
-1. **Crumb Clicker** (idle clicker)
-2. **Frontier** (territory conquest)
-3. **Chess** (full rules, 3 AI levels or 2 players)
-4. **Six Tries** (daily 5-letter word)
-5. **Stack Rush** (falling blocks with hold, next queue, spins and 3 modes)
-6. **Arena Rush** (first-person arena shooter, best of 3 rounds)
-7. **Rare Finds** (7-prompt rarity trivia)
-8. **Brick Blitz** (brick breaker)
-9. **Serpent** (snake)
-
-**Important deviation from the brief:** the brief asked for games that look like Cookie Clicker, OpenFront, chess.com, Wordle, Tetr.io, Krunker.io and Krillion. I built original games in those genres with the requested mechanics, controls and win/lose rules, but with their own names and visuals. I didn't copy any of those products' names, branding or art. The README lists everything else I simplified.
+## 1. Completed changes
+- **All canvas games** are now sharp on HiDPI/Retina screens (`js/hidpi.js`) and have synthesized sound effects, with a site-wide mute button (`js/sfx.js`).
+- **Arena Rush**: a real 3D WebGL shooter with vertical look, jumping onto crates, sliding, aim down sights, two weapons (rifle and scoped sniper), headshots, cover, path-finding bots, minimap, kill feed and damage indicators.
+- **Chess**: a stronger engine (iterative deepening, quiescence, piece-square tables, killers, check extension) with 5 levels, running in a background worker. New interface: drag-and-drop, vector pieces, clocks with increments, eval bar, captured pieces with material count, opening names, hints, move review (click a move or use ←/→), resign, and a promotion picker.
+- **Stack Rush**: Versus CPU mode with garbage, attack tables and a garbage meter. Also added: 180° rotation, mini T-spins, all clears, a handling settings dialog (DAS/ARR/soft drop, ghost, grid, shake), line-clear flashes, action callouts, PPS/APM stats and personal bests.
+- **Frontier**: shaded-relief terrain with smooth coasts, crisp vector borders, soft territory fill, zoom (scroll wheel) and pan (drag or arrow keys), and boats for both you and the bots.
+- **Crumb Clicker**: 3 new buildings, 52 achievements, a prestige "Rebake" with heirloom bonuses, crumb particles and sounds.
+- **Serpent**: smooth interpolated movement, a rounded body, eyes and tongue, particles, screen shake and sounds.
+- **Brick Blitz**: glowing gradient bricks, ball trails, impact flashes, paddle squash, a starfield, power-up timers and sounds.
+- **Six Tries / Rare Finds**: sounds, plus a win-row bounce in Six Tries.
+- README, home-page card text and `OVERNIGHT_LOG.md` are updated.
 
 ## 2. Tests and checks run
-
-| Check | Result |
-|---|---|
-| `node --check` on all game scripts | Pass |
-| All local `href`/`src` links resolve | Pass |
-| Chess perft (start d3 = 8,902 and d4 = 197,281; Kiwipete d2 = 2,039 and d3 = 97,862; position 3 d4 = 43,238; position 4 d3 = 9,467) | All match the published reference counts |
-| Chess AI speed | Hard: 0.08–0.8 s per move |
-| Rare Finds answer matching (plurals, accents, typos, aliases, `C#`/`C++`) and duplicate check | Pass, 0 duplicates in 1,114 answers |
-| Browser run of every page via a local static server | No console errors; core interactions work (details in `OVERNIGHT_LOG.md`) |
-| Headless simulations: Arena autopilot, Brick Blitz autopilot, Serpent, Frontier | Arena: aiming wins 2–0. Brick: all 5 levels cleared. Serpent: wall death works. Frontier: human-paced bot won 1 of 3 games (4–9 min) |
+- Chess perft (start d4 = 197,281; Kiwipete d3 = 97,862; position 3 d4 = 43,238; position 4 d3 = 9,467) all match after the refactor. The engine finds mates in tactical tests. In the browser: the AI replies, drag-and-drop works, the opening is named and there are no console errors.
+- Arena: a headless autopilot wins 2–0, crate landing is at z = 0.50 and tall cover blocks movement. Browser screenshots show correct 3D rendering.
+- Stack Rush: a headless 2-minute Versus match exchanges garbage both ways. A T-spin double unit test is scored and labelled correctly. The browser shows no console errors.
+- Frontier: in 3 headless matches with a random-clicking player, 2 ended in defeat (as intended) and 1 was still running after 13 simulated minutes, and bots and players both launch boats. Browser screenshot checked.
+- Brick Blitz: the headless autopilot cleared levels 1–4 in its time limit (same as v1). Serpent: headless wall-death test passes.
+- Clicker, Six Tries, Rare Finds, Serpent, Brick Blitz and the home page load in the browser with no console errors. Clicks, guesses and launches behave correctly.
 
 ## 3. Open items needing your review
+- **Not tested from `file://` in a real browser window.** The preview pane only shows static snapshots of file pages. Testing used a local server, but nothing in the code needs one. If the chess worker is blocked on `file://`, the engine falls back to the main thread, so the page may pause briefly while the computer thinks.
+- Sound volume levels and game difficulty (CPU speeds in Stack Rush, Frontier bots, chess levels) are first guesses and may need tuning after you play.
+- Six Tries still uses the ~770-word list.
 
-- **Hands-on feel check.** I couldn't judge real-time feel because the browser pane throttles animation while hidden. Please try:
-  - Arena Rush: mouse sensitivity and bot difficulty.
-  - Stack Rush: auto-repeat timing, which is set to 130 ms delay and 20 ms repeat rate.
-- **Frontier balance.** Clicking very fast still wins in about a minute. That's acceptable as a skill reward, but you may want a cap on simultaneous attacks.
-- **The renamed and original-art approach** (see above): confirm it works for you.
-- **Content coverage.**
-  - Six Tries only knows about 770 words, so some real words are rejected.
-  - Rare Finds rarity tiers are my own estimates, and correct answers missing from the bank count as wrong.
-- **Leftover files.** `.claude/launch.json` (a test-only static server config) is uncommitted in the repo root. Keep it or delete it. The local test server on port 8765 is still running in the preview pane.
-- **Branch base.** The branch was cut from `claude/mac-optimizer-skill-faurqi`, so a PR to `main` would also include the earlier mac-optimizer commit unless you rebase onto `main`.

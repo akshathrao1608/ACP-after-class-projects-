@@ -17,24 +17,28 @@
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Arena Rush</h1>
       <p class="help">
-        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Mouse</kbd> aim (click the game to lock the pointer) · <kbd>Click</kbd> shoot (hold for auto fire) ·
-        <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>R</kbd> reload · <kbd>←</kbd><kbd>→</kbd> turn without a mouse · <kbd>Esc</kbd> pause.
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Mouse</kbd> look · <kbd>Left click</kbd> shoot · <kbd>Right click</kbd> aim down sights ·
+        <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump (you can land on crates) · <kbd>C</kbd> slide while sprinting · <kbd>R</kbd> reload ·
+        <kbd>1</kbd>/<kbd>2</kbd>/<kbd>Q</kbd>/scroll to switch weapon · <kbd>Esc</kbd> pause.
         Get <b>8 kills</b> to win a round before you die or the 2-minute clock runs out. The first side to win 2 rounds takes the match.
       </p>
     </div>
     <div class="arena-wrap" id="wrap">
-      <canvas id="view" width="640" height="400" aria-label="First-person arena"></canvas>
+      <canvas id="gl" aria-label="First-person 3D arena"></canvas>
+      <canvas id="hud" aria-hidden="true"></canvas>
       <div id="overlay" class="overlay">
         <div class="card">
           <h2 id="ovTitle">Arena Rush</h2>
-          <p id="ovText">Best of three rounds against arena bots.</p>
-          <label class="help sens">Mouse sensitivity <input id="sens" type="range" min="0.5" max="3" step="0.1" value="1.4"></label>
+          <p id="ovText">A best-of-three match against arena bots. Rifle for close range, sniper for picks.</p>
+          <label class="help sens">Mouse sensitivity <input id="sens" type="range" min="0.3" max="3" step="0.1" value="1.2"><span id="sensVal">1.2</span></label>
           <button class="btn primary" id="startBtn">Click to play</button>
         </div>
       </div>
     </div>
   </main>
   <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <script src="../../js/hidpi.js"></script>
+  <script src="../../js/sfx.js"></script>
   <script src="arena.js"></script>
 </body>
 </html>

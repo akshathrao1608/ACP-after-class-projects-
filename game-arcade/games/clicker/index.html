@@ -16,7 +16,7 @@
     <div class="game-head">
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Crumb Clicker</h1>
-      <p class="help">Click the biscuit to bake crumbs. Spend them on helpers that bake for you, and buy upgrades to multiply everything. Catch the golden crumb when it shows up. The game saves automatically, and helpers keep baking at half speed while you're away (up to 8 hours).</p>
+      <p class="help">Click the biscuit to bake crumbs. Spend them on helpers that bake for you, and buy upgrades to multiply everything. Catch the golden crumb when it shows up. Each achievement adds +1% production. Once you have baked a billion crumbs all-time you can <b>Rebake</b>: start over in exchange for heirloom recipes that permanently add +2% production each. The game saves automatically, and helpers keep baking at half speed while you're away (up to 8 hours).</p>
     </div>
 
     <div class="clicker-layout">
@@ -42,7 +42,10 @@
         <div class="row">
           <button class="btn small" id="saveBtn">Save now</button>
           <button class="btn small" id="resetBtn">Reset progress</button>
+          <button class="btn small primary" id="rebakeBtn" disabled>Rebake</button>
         </div>
+        <h3 class="ach-head">Achievements <span id="achCount"></span></h3>
+        <div id="achList" class="ach-list"></div>
       </section>
 
       <section class="panel shop">
@@ -62,6 +65,8 @@
   </main>
   <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
   <div class="toast" id="toast"></div>
+  <script src="../../js/hidpi.js"></script>
+  <script src="../../js/sfx.js"></script>
   <script src="clicker.js"></script>
 </body>
 </html>

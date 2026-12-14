@@ -15,7 +15,9 @@
   const POWER = { W: '#4ade80', M: '#5ad1ff', S: '#ffb547', '+': '#f87171' };
 
   const $ = id => document.getElementById(id);
-  const cv = $('game'), ctx = cv.getContext('2d'), overlay = $('overlay');
+  const cv = $('game'), ctx = HiDPI.setup(cv, W, H), overlay = $('overlay');
+  let shake = 0, flashes = [];
+  const stars = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.3 + 0.2, a: Math.random() }));
   let state = 'menu'; // menu | serve | play | paused | between | over
   let level, lives, score, bricks, balls, paddle, drops, particles, slowT, wideT, keys = {};
 
@@ -54,13 +56,14 @@
 
     const sp = speed();
     for (const b of balls) {
+      (b.trail = b.trail || []).push({ x: b.x, y: b.y }); if (b.trail.length > 10) b.trail.shift();
       // Sub-step to avoid tunnelling through bricks.
       const steps = Math.ceil(sp * dt / 4);
       for (let s = 0; s < steps; s++) stepBall(b, sp * dt / steps);
     }
     balls = balls.filter(b => b.y < H + 20);
     if (!balls.length) {
-      lives--;
+      lives--; Sfx.play('hurt'); shake = 12;
       if (lives <= 0) return gameOver(false);
       wideT = 0; slowT = 0; drops = [];
       serve();
@@ -72,19 +75,21 @@
     drops = drops.filter(d => d.y < H + 20);
     particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 400 * dt; p.t -= dt; });
     particles = particles.filter(p => p.t > 0);
+    flashes.forEach(f => (f.t -= dt)); flashes = flashes.filter(f => f.t > 0);
+    bricks.forEach(b => { if (b.flash) b.flash = Math.max(0, b.flash - dt * 6); });
     if (!bricks.some(b => b.kind !== 'gold')) levelClear();
   }
 
   function stepBall(b, dist) {
     b.x += b.vx * dist; b.y += b.vy * dist;
-    if (b.x < BALL_R) { b.x = BALL_R; b.vx = Math.abs(b.vx); }
-    if (b.x > W - BALL_R) { b.x = W - BALL_R; b.vx = -Math.abs(b.vx); }
-    if (b.y < BALL_R) { b.y = BALL_R; b.vy = Math.abs(b.vy); }
+    if (b.x < BALL_R) { b.x = BALL_R; b.vx = Math.abs(b.vx); Sfx.play('bounce'); }
+    if (b.x > W - BALL_R) { b.x = W - BALL_R; b.vx = -Math.abs(b.vx); Sfx.play('bounce'); }
+    if (b.y < BALL_R) { b.y = BALL_R; b.vy = Math.abs(b.vy); Sfx.play('bounce'); }
     // Paddle: bounce angle depends on where the ball hits.
     if (b.vy > 0 && b.y + BALL_R >= PADDLE_Y && b.y + BALL_R <= PADDLE_Y + 12 && Math.abs(b.x - paddle.x) <= paddle.w / 2 + BALL_R) {
       const rel = (b.x - paddle.x) / (paddle.w / 2);
       const ang = -Math.PI / 2 + rel * 1.05;
-      b.vx = Math.cos(ang); b.vy = Math.sin(ang); b.y = PADDLE_Y - BALL_R;
+      b.vx = Math.cos(ang); b.vy = Math.sin(ang); b.y = PADDLE_Y - BALL_R; Sfx.play('bounce'); paddle.squash = 1;
     }
     for (let i = 0; i < bricks.length; i++) {
       const br = bricks[i];
@@ -105,9 +110,10 @@
 
   function hitBrick(i) {
     const br = bricks[i];
-    if (br.kind === 'gold') return;
-    br.hp--;
-    if (br.hp > 0) { score += 20; return; }
+    if (br.kind === 'gold') { Sfx.play('tick'); br.flash = 1; return; }
+    br.hp--; br.flash = 1;
+    if (br.hp > 0) { score += 20; Sfx.play('tick'); return; }
+    Sfx.play('brick'); shake = Math.max(shake, 3); flashes.push({ x: br.x + BW / 2, y: br.y + BH / 2, t: 0.25, c: br.color || '#dfe3f5' });
     bricks.splice(i, 1);
     score += br.kind === 'silver' ? 80 : 50 + level * 10;
     for (let k = 0; k < 8; k++) particles.push({ x: br.x + BW / 2, y: br.y + BH / 2, vx: Math.random() * 240 - 120, vy: Math.random() * -180, t: 0.6, c: br.color || '#ccd' });
@@ -118,7 +124,7 @@
   }
 
   function applyPower(t) {
-    score += 100;
+    score += 100; Sfx.play('power');
     if (t === 'W') wideT = 15;
     if (t === 'S') slowT = 12;
     if (t === '+') lives = Math.min(9, lives + 1);
@@ -133,6 +139,7 @@
   }
 
   function levelClear() {
+    Sfx.play('win');
     score += 500 * (level + 1);
     if (level + 1 >= LEVELS.length) return gameOver(true);
     state = 'between';
@@ -147,33 +154,65 @@
   function showOverlay(t, txt, btn) { $('ovTitle').textContent = t; $('ovText').textContent = txt; $('startBtn').textContent = btn; overlay.classList.remove('hidden'); }
 
   // ---------- Render ----------
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
   function render() {
-    ctx.fillStyle = '#10132a'; ctx.fillRect(0, 0, W, H);
-    if (!bricks) return;
-    for (const b of bricks) {
-      ctx.fillStyle = b.kind === 'gold' ? '#d4a72c' : b.kind === 'silver' ? (b.hp === 2 ? '#c9cfe6' : '#8b91ab') : b.color;
-      ctx.fillRect(b.x + 1, b.y + 1, BW - 2, BH - 2);
-      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(b.x + 1, b.y + 1, BW - 2, 4);
-      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(b.x + 1, b.y + BH - 5, BW - 2, 4);
-    }
-    for (const p of particles) { ctx.globalAlpha = p.t / 0.6; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 4, 4); }
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#141838'); bg.addColorStop(1, '#0a0c1d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const now = performance.now() / 1000;
+    for (const st of stars) { ctx.globalAlpha = 0.3 + 0.3 * Math.sin(now * 1.5 + st.a * 9); ctx.fillStyle = '#cdd4ff'; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
-    ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (const d of drops) {
-      ctx.fillStyle = POWER[d.type];
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(d.x - 14, d.y - 8, 28, 16, 8) : ctx.rect(d.x - 14, d.y - 8, 28, 16); ctx.fill();
-      ctx.fillStyle = '#10132a'; ctx.fillText(d.type, d.x, d.y + 1);
+    if (!bricks) return;
+    ctx.save();
+    if (shake > 0) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake = Math.max(0, shake - 0.6); }
+    for (const b of bricks) {
+      const base = b.kind === 'gold' ? '#d4a72c' : b.kind === 'silver' ? (b.hp === 2 ? '#c9cfe6' : '#8b91ab') : b.color;
+      const g = ctx.createLinearGradient(0, b.y, 0, b.y + BH);
+      g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)');
+      ctx.shadowColor = base; ctx.shadowBlur = 8;
+      ctx.fillStyle = base; rr(b.x + 2, b.y + 2, BW - 4, BH - 4, 4); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = g; rr(b.x + 2, b.y + 2, BW - 4, BH - 4, 4); ctx.fill();
+      if (b.kind === 'gold') { ctx.strokeStyle = 'rgba(255,240,180,.8)'; ctx.lineWidth = 1; rr(b.x + 4, b.y + 4, BW - 8, BH - 8, 3); ctx.stroke(); }
+      if (b.kind === 'silver' && b.hp === 1) { ctx.strokeStyle = 'rgba(30,30,50,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.x + 14, b.y + 3); ctx.lineTo(b.x + 22, b.y + 10); ctx.lineTo(b.x + 18, b.y + 17); ctx.stroke(); }
+      if (b.flash) { ctx.fillStyle = `rgba(255,255,255,${b.flash * 0.7})`; rr(b.x + 2, b.y + 2, BW - 4, BH - 4, 4); ctx.fill(); }
     }
-    ctx.fillStyle = wideT > 0 ? '#4ade80' : '#e8ebf7';
-    ctx.fillRect(paddle.x - paddle.w / 2, PADDLE_Y, paddle.w, 10);
-    for (const b of balls) { ctx.fillStyle = slowT > 0 ? '#ffb547' : '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2); ctx.fill(); }
+    for (const f of flashes) { ctx.globalAlpha = f.t / 0.25 * 0.5; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 34 * (1 - f.t / 0.25) + 6, 0, Math.PI * 2); ctx.fill(); }
+    for (const p of particles) { ctx.globalAlpha = p.t / 0.6; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const d of drops) {
+      ctx.shadowColor = POWER[d.type]; ctx.shadowBlur = 12;
+      ctx.fillStyle = POWER[d.type]; rr(d.x - 15, d.y - 9, 30, 18, 9); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#10132a'; ctx.fillText(d.type, d.x, d.y + 1);
+    }
+    // Paddle with a slight squash after each hit
+    paddle.squash = Math.max(0, (paddle.squash || 0) - 0.08);
+    const pw = paddle.w * (1 + paddle.squash * 0.08), ph = 12 * (1 - paddle.squash * 0.25);
+    const pg = ctx.createLinearGradient(0, PADDLE_Y, 0, PADDLE_Y + ph);
+    pg.addColorStop(0, wideT > 0 ? '#a7f3c0' : '#ffffff'); pg.addColorStop(1, wideT > 0 ? '#22a35a' : '#8f98c4');
+    ctx.shadowColor = wideT > 0 ? '#4ade80' : '#9bb0ff'; ctx.shadowBlur = 14;
+    ctx.fillStyle = pg; rr(paddle.x - pw / 2, PADDLE_Y, pw, ph, 6); ctx.fill();
+    ctx.shadowBlur = 0;
+    for (const b of balls) {
+      const col = slowT > 0 ? '#ffb547' : '#ffffff';
+      (b.trail || []).forEach((t, k, arr) => { ctx.globalAlpha = (k / arr.length) * 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(t.x, t.y, BALL_R * (k / arr.length), 0, Math.PI * 2); ctx.fill(); });
+      ctx.globalAlpha = 1; ctx.shadowColor = col; ctx.shadowBlur = 16;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
     // HUD
-    ctx.textAlign = 'left'; ctx.fillStyle = '#e8ebf7'; ctx.font = 'bold 15px system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillStyle = '#e8ebf7'; ctx.font = '800 15px system-ui, sans-serif';
     ctx.fillText(`Score ${score.toLocaleString()}`, 12, 22);
     ctx.textAlign = 'center'; ctx.fillText(`Level ${level + 1} / ${LEVELS.length}`, W / 2, 22);
-    ctx.textAlign = 'right'; ctx.fillStyle = '#f87171'; ctx.fillText('♥'.repeat(lives), W - 12, 22);
-    if (state === 'serve') { ctx.textAlign = 'center'; ctx.fillStyle = '#9aa3c7'; ctx.fillText('Click or press Space to launch', W / 2, H / 2 + 60); }
-    if (state === 'paused') { ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 32px system-ui'; ctx.fillText('PAUSED', W / 2, H / 2); }
+    ctx.textAlign = 'right'; ctx.fillStyle = '#f87171'; ctx.fillText('♥'.repeat(Math.max(0, lives)), W - 12, 22);
+    let bx = 12;
+    ctx.font = '600 11px system-ui'; ctx.textAlign = 'left';
+    if (wideT > 0) { ctx.fillStyle = POWER.W; ctx.fillText(`WIDE ${wideT.toFixed(0)}s`, bx, 40); bx += 70; }
+    if (slowT > 0) { ctx.fillStyle = POWER.S; ctx.fillText(`SLOW ${slowT.toFixed(0)}s`, bx, 40); }
+    if (state === 'serve') { ctx.textAlign = 'center'; ctx.fillStyle = '#9aa3c7'; ctx.font = '600 15px system-ui'; ctx.fillText('Click or press Space to launch', W / 2, H / 2 + 60); }
+    if (state === 'paused') { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 32px system-ui'; ctx.fillText('PAUSED', W / 2, H / 2); }
   }
 
   // ---------- Input ----------

@@ -37,3 +37,19 @@ Running log of decisions, assumptions, checks and blockers while building the ga
 
 ## Blockers
 - None. A real-time, human feel check of Arena Rush and Stack Rush (mouse feel, auto-repeat timing) still needs a person: see MORNING_SUMMARY.
+
+---
+
+## Polish pass (v2), working copy in `Documents/game project`
+
+The request was to make every game "more sophisticated, less pixelated and more accurate to the real game". I made no carbon copies: names, artwork and exact looks stay original. Everything else got deeper mechanics and better presentation. This folder is not a git repository, so nothing here is committed. A backup of the v1 copy is in the session scratchpad.
+
+Assumptions and decisions:
+- Shared helpers `js/hidpi.js` (crisp canvases) and `js/sfx.js` (Web Audio sounds and a mute button) are loaded by every game page.
+- Arena Rush was rewritten in hand-written WebGL rather than with a library, so it still runs from `file://` with no downloads.
+- Chess: the engine became a factory function so the same code also runs in a Blob-URL Web Worker. If the browser refuses the worker, the move search falls back to the main thread.
+- Chess timing investigation: Level 5 sometimes appeared to take 25 s or more in Node tests. Instrumenting the search showed **0 ms of CPU time** during those gaps, so the OS paused the test process; it was not an engine bug. In normal runs, searches stop within about 5 ms of their 2.6 s budget.
+- Stack Rush: garbage uses one hole column per attack and goes into the stack only on a lock that clears no lines (common modern rule). Incoming garbage waits 0.5 s and can be cancelled by your own attacks.
+- Frontier: the win condition changed from "70% of the main continent" to "70% of all land", because boats now make islands reachable.
+- Clicker: prestige gives heirlooms = floor(cbrt(lifetime crumbs / 1e9)), each worth +2% production. Achievements add +1% each.
+- Six Tries' word list was not expanded. Hand-typing thousands of valid words risked adding errors, so I left it at about 770 words.

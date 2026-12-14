@@ -115,6 +115,7 @@
     round.answers.push({ q: q.q, raw, hit, pts });
     $('answer').disabled = true;
     $('answerForm').querySelector('button').disabled = true;
+    Sfx.play(!hit ? 'bad' : hit.tier >= 2 ? 'win' : 'good');
     const res = $('result');
     res.classList.remove('hidden', 'bad');
     if (hit) {

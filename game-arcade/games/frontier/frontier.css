@@ -1,7 +1,7 @@
 .fr-layout { display: grid; grid-template-columns: 1fr 280px; gap: 18px; align-items: start; }
 @media (max-width: 1000px) { .fr-layout { grid-template-columns: 1fr; } }
 .fr-map-wrap { position: relative; border-radius: 10px; overflow: hidden; border: 2px solid #3a4180; background: #13304f; }
-#map { display: block; width: 100%; height: auto; cursor: crosshair; }
+#map { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
 .fr-side { display: flex; flex-direction: column; gap: 12px; }
 .fr-side h3 { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
 .you { font-size: 15px; line-height: 1.6; }

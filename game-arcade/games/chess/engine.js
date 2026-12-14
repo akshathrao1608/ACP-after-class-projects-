@@ -1,6 +1,7 @@
-// Chess rules engine + simple alpha-beta computer opponent.
+// Chess rules engine + iterative-deepening alpha-beta computer opponent.
 // Board: array of 64, index 0 = a8 (top-left), 63 = h1. White pieces uppercase, black lowercase.
-window.ChessEngine = (() => {
+// Written as a factory so the same code can also run inside a Web Worker.
+function chessEngineFactory() {
   'use strict';
   const FILES = 'abcdefgh';
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
@@ -178,76 +179,143 @@ window.ChessEngine = (() => {
   }
 
   // ---------- Evaluation & search ----------
+  // Piece-square tables (white's view, a8..h1). Black uses the mirrored square.
+  const PST = {
+    P: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+    N: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+    B: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+    R: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+    Q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+    K: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
+    KE: [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50],
+  };
+
+  // Static evaluation in centipawns from white's point of view.
   function evaluate(b) {
-    let score = 0;
+    let score = 0, nonPawn = 0, queens = 0;
+    for (let i = 0; i < 64; i++) { const p = b[i]; if (p && 'NBRQ'.includes(typeOf(p))) { nonPawn += VAL[typeOf(p)]; if (typeOf(p) === 'Q') queens++; } }
+    const endgame = queens === 0 || nonPawn <= 2 * VAL.Q + 2 * VAL.N;
+    let wb = 0, bb = 0;
     for (let i = 0; i < 64; i++) {
       const p = b[i];
       if (!p) continue;
-      const t = typeOf(p), w = colorOf(p) === 'w', r = R(i), c = C(i);
-      const centre = 7 - (Math.abs(3.5 - r) + Math.abs(3.5 - c)); // 0..6
-      let v = VAL[t];
-      if (t === 'N') v += centre * 6 - (r === (w ? 7 : 0) ? 10 : 0);
-      else if (t === 'B') v += centre * 4;
-      else if (t === 'Q') v += centre * 2;
-      else if (t === 'P') { const adv = w ? 6 - r : r - 1; v += adv * adv * 2 + (c >= 2 && c <= 5 ? centre * 3 : 0); }
-      else if (t === 'R') { if (r === (w ? 1 : 6)) v += 20; }
-      else if (t === 'K') {
-        const pieces = b.filter(x => x && 'QRBN'.includes(typeOf(x))).length;
-        v += pieces > 6 ? (r === (w ? 7 : 0) && (c <= 2 || c >= 6) ? 30 : -centre * 4) : centre * 6;
-      }
+      const t = typeOf(p), w = colorOf(p) === 'w';
+      const idx = w ? i : (7 - R(i)) * 8 + C(i);
+      const table = t === 'K' ? (endgame ? PST.KE : PST.K) : PST[t];
+      const v = VAL[t] + table[idx];
+      if (t === 'B') { if (w) wb++; else bb++; }
       score += w ? v : -v;
     }
+    if (wb >= 2) score += 30;
+    if (bb >= 2) score -= 30;
     return score;
   }
 
   const MATE = 100000;
-  function orderMoves(moves) {
-    return moves.sort((a, b) => score(b) - score(a));
-    function score(m) { return (m.capture ? 10 * VAL[typeOf(m.capture)] + 50 : 0) + (m.promo ? VAL[m.promo] : 0); }
+  function moveScore(m, pv, killers) {
+    if (pv && m.from === pv.from && m.to === pv.to && m.promo === pv.promo) return 1e7;
+    if (m.capture) return 1e6 + 10 * VAL[typeOf(m.capture)] - (m.attackerVal || 0);
+    if (m.promo) return 9e5 + VAL[m.promo];
+    if (killers && killers.some(k => k && k.from === m.from && k.to === m.to)) return 8e5;
+    return 0;
+  }
+  function order(s, moves, pv, killers) {
+    for (const m of moves) m.attackerVal = VAL[typeOf(s.b[m.from])] / 10;
+    return moves.sort((a, b) => moveScore(b, pv, killers) - moveScore(a, pv, killers));
   }
 
-  function quiesce(s, alpha, beta, depth) {
-    const stand = evaluate(s.b) * (s.turn === 'w' ? 1 : -1);
-    if (depth === 0 || stand >= beta) return stand;
-    if (stand > alpha) alpha = stand;
-    const caps = orderMoves(pseudoMoves(s).filter(m => m.capture || m.promo));
-    for (const m of caps) {
-      const n = makeMove(s, m);
-      if (inCheck(n, s.turn)) continue;
-      const v = -quiesce(n, -beta, -alpha, depth - 1);
-      if (v >= beta) return v;
-      if (v > alpha) alpha = v;
+  // Search with a node/time budget. Throws 'timeout' to unwind when time is up.
+  function makeSearcher(deadline) {
+    let nodes = 0;
+    const killers = [];
+    const check = () => { if ((++nodes & 1023) === 0 && performance.now() > deadline) throw 'timeout'; };
+
+    function quiesce(s, alpha, beta, depth) {
+      check();
+      const stand = evaluate(s.b) * (s.turn === 'w' ? 1 : -1);
+      if (stand >= beta) return stand;
+      if (depth === 0) return stand;
+      if (stand > alpha) alpha = stand;
+      const caps = order(s, pseudoMoves(s).filter(m => m.capture || m.promo === 'Q'));
+      for (const m of caps) {
+        const n = makeMove(s, m);
+        if (inCheck(n, s.turn)) continue;
+        const v = -quiesce(n, -beta, -alpha, depth - 1);
+        if (v >= beta) return v;
+        if (v > alpha) alpha = v;
+      }
+      return alpha;
     }
-    return alpha;
+
+    function negamax(s, depth, alpha, beta, ply, useQ) {
+      check();
+      if (s.half >= 100) return 0;
+      const checked = inCheck(s, s.turn);
+      if (checked && ply < 12) depth++; // check extension
+      if (depth <= 0) return useQ ? quiesce(s, alpha, beta, 6) : evaluate(s.b) * (s.turn === 'w' ? 1 : -1);
+      const moves = legalMoves(s);
+      if (!moves.length) return checked ? -MATE + ply : 0;
+      let best = -Infinity;
+      for (const m of order(s, moves, null, killers[ply])) {
+        const v = -negamax(makeMove(s, m), depth - 1, -beta, -alpha, ply + 1, useQ);
+        if (v > best) best = v;
+        if (v > alpha) alpha = v;
+        if (alpha >= beta) {
+          if (!m.capture) { killers[ply] = killers[ply] || []; killers[ply].unshift(m); killers[ply].length = 2; }
+          break;
+        }
+      }
+      return best;
+    }
+    return { negamax, get nodes() { return nodes; } };
   }
 
-  function negamax(s, depth, alpha, beta, ply, useQ) {
+  // Levels 1-5. Returns { move, score (from side to move), depth }.
+  const LEVELS = {
+    1: { depth: 1, time: 300, noise: 160, q: false },
+    2: { depth: 2, time: 500, noise: 60, q: false },
+    3: { depth: 3, time: 900, noise: 18, q: true },
+    4: { depth: 4, time: 1600, noise: 6, q: true },
+    5: { depth: 7, time: 2600, noise: 0, q: true },
+  };
+  function search(s, level) {
+    const L = LEVELS[level] || LEVELS[3];
+    const deadline = performance.now() + L.time;
+    const S = makeSearcher(deadline);
+    const root = legalMoves(s);
+    if (!root.length) return null;
+    let best = root[0], bestScore = -Infinity, reached = 0, pv = null;
+    for (let depth = 1; depth <= L.depth; depth++) {
+      try {
+        let iterBest = null, iterScore = -Infinity, alpha = -Infinity;
+        for (const m of order(s, root.slice(), pv)) {
+          const noise = L.noise ? (Math.random() * 2 - 1) * L.noise : 0;
+          const v = -S.negamax(makeMove(s, m), depth - 1, -Infinity, -alpha + Math.abs(noise) + 1, 1, L.q) + noise;
+          if (v > iterScore) { iterScore = v; iterBest = m; }
+          if (v > alpha) alpha = v;
+        }
+        best = iterBest; bestScore = iterScore; reached = depth; pv = iterBest;
+        if (Math.abs(bestScore) > MATE - 100) break;
+      } catch (e) {
+        if (e !== 'timeout') throw e;
+        break;
+      }
+    }
+    return { move: best, score: bestScore, depth: reached };
+  }
+  function bestMove(s, level) { const r = search(s, level); return r && r.move; }
+
+  // Quick evaluation for the eval bar: shallow search, white's perspective.
+  function quickEval(s) {
     const moves = legalMoves(s);
-    if (!moves.length) return inCheck(s, s.turn) ? -MATE + ply : 0;
-    if (s.half >= 100) return 0;
-    if (depth === 0) return useQ ? quiesce(s, alpha, beta, 4) : evaluate(s.b) * (s.turn === 'w' ? 1 : -1);
-    let best = -Infinity;
-    for (const m of orderMoves(moves)) {
-      const v = -negamax(makeMove(s, m), depth - 1, -beta, -alpha, ply + 1, useQ);
-      if (v > best) best = v;
-      if (v > alpha) alpha = v;
-      if (alpha >= beta) break;
-    }
-    return best;
+    if (!moves.length) return inCheck(s, s.turn) ? (s.turn === 'w' ? -MATE : MATE) : 0;
+    const S = makeSearcher(performance.now() + 150);
+    let v;
+    try { v = S.negamax(s, 2, -Infinity, Infinity, 0, true); } catch (e) { v = evaluate(s.b) * (s.turn === 'w' ? 1 : -1); }
+    return s.turn === 'w' ? v : -v;
   }
 
-  // level: 1 easy, 2 medium, 3 hard
-  function bestMove(s, level) {
-    const depth = level === 1 ? 1 : level === 2 ? 2 : 3;
-    const noise = level === 1 ? 120 : level === 2 ? 25 : 4;
-    const moves = orderMoves(legalMoves(s));
-    let best = null, bestScore = -Infinity;
-    for (const m of moves) {
-      const v = -negamax(makeMove(s, m), depth - 1, -Infinity, Infinity, 1, level === 3) + (Math.random() * 2 - 1) * noise;
-      if (v > bestScore) { bestScore = v; best = m; }
-    }
-    return best;
-  }
+  return { newGame, legalMoves, makeMove, inCheck, toSAN, positionKey, insufficientMaterial, bestMove, search, quickEval, evaluate, MATE, colorOf, typeOf, sqName, R, C };
+}
+window.ChessEngine = chessEngineFactory();
 
-  return { newGame, legalMoves, makeMove, inCheck, toSAN, positionKey, insufficientMaterial, bestMove, colorOf, typeOf, sqName, R, C };
-})();
