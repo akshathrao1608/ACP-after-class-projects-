@@ -109,3 +109,9 @@ Bugs found and fixed:
 
 ## Blockers
 - None. One decision is open: whether to download a published open word list for Six Tries.
+
+### Follow-up: ENABLE word list (approved by you)
+- I downloaded `enable1.txt` (1.7 MB, 172,823 words, plain lowercase text) from `raw.githubusercontent.com/dolph/dictionary` into the scratchpad and checked that it contains only letters.
+- Six Tries now accepts its 8,636 five-letter words, plus web2's five-letter words and a few modern ones: 12,394 in all.
+- The rule-built forms from v4 were dropped. Checking them against ENABLE showed 7,526 that were mostly not real words (e.g. "aaing"), so the list is smaller but every word in it is real.
+- All 770 answers are accepted, and so is a set of common inflected words.
