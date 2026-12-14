@@ -1,0 +1,74 @@
+.clicker-layout { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.1fr); gap: 20px; }
+@media (max-width: 820px) { .clicker-layout { grid-template-columns: 1fr; } }
+
+.bake-area { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.counter { text-align: center; }
+.crumbs { font-size: 30px; font-weight: 800; }
+.cps { color: var(--muted); }
+.buff { min-height: 22px; color: var(--accent); font-weight: 700; }
+
+.biscuit-wrap { position: relative; width: 300px; height: 300px; display: flex; align-items: center; justify-content: center; }
+.biscuit {
+  position: relative; width: 240px; height: 240px; border-radius: 50%;
+  border: 6px solid #8a5322; cursor: pointer; padding: 0;
+  background: radial-gradient(circle at 38% 32%, #f8d08a 0%, #e0a253 45%, #b4712d 100%);
+  box-shadow: 0 0 60px rgba(255, 181, 71, .25), inset -10px -14px 30px rgba(90, 45, 10, .35);
+  transition: transform .06s ease;
+}
+.biscuit:hover { transform: scale(1.04); }
+.biscuit:active { transform: scale(.95); }
+.chip { position: absolute; width: 22px; height: 17px; border-radius: 45%; background: #5a3214; box-shadow: inset 2px 2px 3px rgba(255,255,255,.15); }
+
+.float-num {
+  position: absolute; pointer-events: none; font-weight: 800; color: #fff;
+  text-shadow: 0 2px 4px #000; animation: floatUp 1s ease-out forwards; z-index: 5;
+}
+@keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-70px); } }
+
+.golden {
+  position: absolute; width: 54px; height: 54px; border-radius: 50%; cursor: pointer; border: 3px solid #fff3b0;
+  background: radial-gradient(circle at 35% 30%, #fff7c2, #ffcf3a 55%, #c98a00);
+  box-shadow: 0 0 25px #ffd84a; animation: pulse 1s ease-in-out infinite; z-index: 6;
+}
+.golden.hidden { display: none; }
+@keyframes pulse { 50% { transform: scale(1.15) rotate(15deg); } }
+
+.stats { text-align: center; }
+
+.shop h2 { margin: 0 0 10px; font-size: 18px; }
+.shop-head { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.buy-amount .btn.active { border-color: var(--accent); color: var(--accent); }
+
+.upgrades { display: flex; flex-wrap: wrap; gap: 8px; min-height: 52px; }
+.upgrade {
+  width: 52px; height: 52px; border-radius: 10px; font-size: 24px; cursor: pointer;
+  background: var(--panel2); border: 2px solid #39407a; position: relative;
+}
+.upgrade.afford { border-color: var(--good); }
+.upgrade:disabled { opacity: .5; cursor: not-allowed; }
+.upgrades .empty { color: var(--muted); font-size: 14px; align-self: center; }
+
+.buildings { display: flex; flex-direction: column; gap: 8px; }
+.building {
+  display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center;
+  background: var(--panel2); border: 2px solid #39407a; border-radius: 10px; padding: 8px 12px;
+  cursor: pointer; text-align: left; color: var(--text); font: inherit;
+}
+.building:disabled { opacity: .5; cursor: not-allowed; }
+.building.afford { border-color: var(--good); }
+.building .icon { font-size: 28px; text-align: center; }
+.building .name { font-weight: 700; }
+.building .price { color: var(--accent); font-size: 14px; }
+.building .price.no { color: var(--bad); }
+.building .desc { color: var(--muted); font-size: 12px; }
+.building .owned { font-size: 28px; font-weight: 800; color: #6c74a8; }
+.building.locked .name, .building.locked .desc { filter: blur(3px); }
+
+.tooltip { position: fixed; z-index: 200; max-width: 260px; background: #0b0e1a; border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; font-size: 13px; pointer-events: none; }
+.crumb-bit { position: absolute; width: 7px; height: 7px; border-radius: 2px; background: #c98a3e; pointer-events: none; animation: crumbFly .8s ease-out forwards; }
+@keyframes crumbFly { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+.ach-head { margin: 14px 0 6px; font-size: 15px; color: var(--muted); }
+.ach-head span { font-weight: 400; margin-left: 6px; }
+.ach-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
+.ach { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: #1a1e38; font-size: 14px; opacity: .45; }
+.ach.got { opacity: 1; background: #3a3420; box-shadow: inset 0 0 0 1px #ffd166; }

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serpent · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="serpent.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Serpent</h1>
+      <p class="help">Steer with <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or swipe on a touch screen. Press <kbd>P</kbd> to pause. Eat apples to grow and score. The snake speeds up as it gets longer, and golden apples are worth 5 points but vanish quickly. Hitting a wall or your own tail ends the game.</p>
+    </div>
+    <div class="sp-wrap">
+      <div class="sp-hud"><span id="score">Score 0</span><span id="best">Best 0</span></div>
+      <div class="sp-board">
+        <canvas id="game" width="480" height="480" aria-label="Snake playfield"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="card">
+            <h2 id="ovTitle">Serpent</h2>
+            <p id="ovText">Eat, grow, survive.</p>
+            <label class="help">Walls <select id="wrap" class="btn"><option value="0">Solid walls</option><option value="1">Wrap around</option></select></label>
+            <p></p>
+            <button class="btn primary" id="startBtn">Start</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <script src="../../js/hidpi.js"></script>
+  <script src="../../js/sfx.js"></script>
+  <script src="serpent.js"></script>
+</body>
+</html>

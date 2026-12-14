@@ -1,0 +1,183 @@
+// Rare Finds — trivia where rarer correct answers score more
+(() => {
+  'use strict';
+  const BANK = window.RARE_FINDS_QUESTIONS;
+  const PER_ROUND = 7, SECONDS = 30;
+  const TIER_POINTS = [10, 40, 70, 100];
+  const TIER_NAMES = ['Common', 'Uncommon', 'Rare', 'Very rare'];
+  const TIER_GEMS = ['⚪', '🔵', '🟣', '🟡'];
+  const STORE = 'arcadeshelf.rarefinds.v1';
+
+  const $ = id => document.getElementById(id);
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { store = {}; }
+
+  // ---------- Answer matching ----------
+  function normalize(s) {
+    let t = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    t = t.replace(/&/g, ' and ').replace(/['’`]/g, '').replace(/[-_./,]/g, ' ');
+    t = t.replace(/[^a-z0-9+# ]/g, '').replace(/\s+/g, ' ').trim();
+    t = t.replace(/^(the|a|an) /, '');
+    return t;
+  }
+  const deplural = s => (s.length > 3 ? s.replace(/(es|s)$/, '') : s);
+
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 99;
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    return dp[a.length][b.length];
+  }
+
+  // Build a lookup of { form, display, tier } for a question.
+  function forms(question) {
+    const out = [];
+    question.tiers.forEach((list, tier) => list.forEach(entry => {
+      const parts = entry.split('|');
+      parts.forEach(p => out.push({ form: normalize(p), display: parts[0], tier }));
+    }));
+    return out;
+  }
+
+  function judge(question, raw) {
+    const guess = normalize(raw);
+    if (!guess) return null;
+    const all = forms(question);
+    let hit = all.find(f => f.form === guess) || all.find(f => deplural(f.form) === deplural(guess));
+    if (hit) return hit;
+    // Typo tolerance for longer answers.
+    let best = null, bestD = 99;
+    for (const f of all) {
+      const allowed = f.form.length >= 9 ? 2 : f.form.length >= 5 ? 1 : 0;
+      if (!allowed) continue;
+      const d = lev(guess, f.form);
+      if (d <= allowed && d < bestD) { bestD = d; best = f; }
+    }
+    return best;
+  }
+
+  // ---------- Round flow ----------
+  let round = null, timer = null, deadline = 0;
+
+  function seeded(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+  function pick(rand) {
+    const idx = BANK.map((_, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    return idx.slice(0, PER_ROUND).map(i => BANK[i]);
+  }
+
+  function start(daily) {
+    let rand = Math.random;
+    if (daily) {
+      const key = todayKey();
+      let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      rand = seeded(h);
+    }
+    round = { daily, qs: pick(rand), i: 0, score: 0, answers: [] };
+    show('play');
+    ask();
+  }
+
+  function show(id) { ['intro', 'play', 'summary'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+
+  function ask() {
+    const q = round.qs[round.i];
+    $('qNum').textContent = `Question ${round.i + 1} / ${PER_ROUND}`;
+    $('score').textContent = `Score ${round.score}`;
+    $('prompt').textContent = q.q;
+    $('answer').value = ''; $('answer').disabled = false;
+    $('answerForm').querySelector('button').disabled = false;
+    $('result').classList.add('hidden'); $('reveal').classList.add('hidden'); $('nextBtn').classList.add('hidden');
+    $('answer').focus();
+    deadline = performance.now() + SECONDS * 1000;
+    clearInterval(timer);
+    timer = setInterval(() => {
+      const left = Math.max(0, deadline - performance.now());
+      $('timerBar').style.width = (left / (SECONDS * 1000) * 100) + '%';
+      if (left <= 0) submit(true);
+    }, 100);
+  }
+
+  function submit(timeout) {
+    clearInterval(timer);
+    const q = round.qs[round.i];
+    const raw = timeout ? '' : $('answer').value;
+    const hit = raw ? judge(q, raw) : null;
+    const pts = hit ? TIER_POINTS[hit.tier] : 0;
+    round.score += pts;
+    round.answers.push({ q: q.q, raw, hit, pts });
+    $('answer').disabled = true;
+    $('answerForm').querySelector('button').disabled = true;
+    Sfx.play(!hit ? 'bad' : hit.tier >= 2 ? 'win' : 'good');
+    const res = $('result');
+    res.classList.remove('hidden', 'bad');
+    if (hit) {
+      res.innerHTML = `<span class="t${hit.tier}">${TIER_GEMS[hit.tier]} ${cap(hit.display)}: ${TIER_NAMES[hit.tier]}!</span><span class="pts">+${pts} points</span>`;
+    } else {
+      res.classList.add('bad');
+      res.innerHTML = timeout ? "Time's up!<span class=\"pts\">0 points</span>" : `"${escapeHtml(raw)}" isn't on our list.<span class="pts">0 points</span>`;
+    }
+    // Show a sample of accepted answers from each tier.
+    $('reveal').innerHTML = q.tiers.map((list, t) => {
+      const names = list.map(e => e.split('|')[0]);
+      const sample = names.slice(0, 6).map(n => (hit && hit.display === n ? `<span class="mine">${cap(n)}</span>` : cap(n)));
+      if (hit && hit.tier === t && names.indexOf(hit.display) >= 6) sample.push(`<span class="mine">${cap(hit.display)}</span>`);
+      const more = names.length - sample.length;
+      return `<div><b class="t${t}">${TIER_NAMES[t]} (${TIER_POINTS[t]})</b> ${sample.join(', ')}${more > 0 ? ` … +${more} more` : ''}</div>`;
+    }).join('');
+    $('reveal').classList.remove('hidden');
+    $('score').textContent = `Score ${round.score}`;
+    const next = $('nextBtn');
+    next.textContent = round.i + 1 < PER_ROUND ? 'Next question →' : 'See results';
+    next.classList.remove('hidden');
+    next.focus();
+  }
+
+  function finish() {
+    show('summary');
+    const max = PER_ROUND * 100;
+    $('finalScore').textContent = `You scored ${round.score} / ${max}`;
+    $('recap').innerHTML = round.answers.map(a => `<li>${a.q}: <b>${a.hit ? cap(a.hit.display) : (a.raw ? escapeHtml(a.raw) : '-')}</b> <span>${a.hit ? TIER_GEMS[a.hit.tier] + ' +' + a.pts : '✖ 0'}</span></li>`).join('');
+    const key = round.daily ? 'daily-' + todayKey() : 'random';
+    store.best = Math.max(store.best || 0, round.score);
+    if (round.daily) store[key] = round.score;
+    try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* ignore */ }
+    updateBest();
+  }
+
+  function shareText() {
+    const gems = round.answers.map(a => (a.hit ? TIER_GEMS[a.hit.tier] : '✖')).join('');
+    return `Rare Finds ${round.daily ? todayKey() : '(random)'}: ${round.score}/${PER_ROUND * 100}\n${gems}`;
+  }
+
+  function updateBest() {
+    const today = store['daily-' + todayKey()];
+    $('bestLine').textContent = (store.best ? `Best score: ${store.best}.` : '') + (today !== undefined ? ` Today's daily: ${today}.` : '');
+  }
+
+  const cap = s => s.replace(/\b[a-z]/g, c => c.toUpperCase());
+  const escapeHtml = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+
+  $('answerForm').addEventListener('submit', e => { e.preventDefault(); if (!$('answer').value.trim()) return; submit(false); });
+  $('nextBtn').addEventListener('click', () => { round.i++; if (round.i < PER_ROUND) ask(); else finish(); });
+  $('dailyBtn').addEventListener('click', () => start(true));
+  $('randomBtn').addEventListener('click', () => start(false));
+  $('againBtn').addEventListener('click', () => start(false));
+  $('copyBtn').addEventListener('click', () => {
+    const txt = shareText();
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Result copied'), () => toast(txt));
+    else toast(txt);
+  });
+
+  // Exposed for automated checks only.
+  window.__rareFinds = { judge, normalize };
+  updateBest();
+})();

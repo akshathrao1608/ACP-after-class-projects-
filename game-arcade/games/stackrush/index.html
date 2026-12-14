@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stack Rush · Arcade Shelf</title>
+  <link rel="stylesheet" href="../../css/site.css">
+  <link rel="stylesheet" href="stackrush.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main>
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Stack Rush</h1>
+      <p class="help">
+        <kbd>←</kbd><kbd>→</kbd> move · <kbd>↓</kbd> soft drop · <kbd>Space</kbd> hard drop ·
+        <kbd>↑</kbd>/<kbd>X</kbd> rotate right · <kbd>Z</kbd>/<kbd>Ctrl</kbd> rotate left · <kbd>A</kbd> rotate 180 ·
+        <kbd>C</kbd>/<kbd>Shift</kbd> hold · <kbd>Esc</kbd>/<kbd>P</kbd> pause · <kbd>R</kbd> restart.
+        In Versus, clearing lines sends garbage to the CPU, and spins, quads, combos and back-to-backs send more.
+      </p>
+    </div>
+
+    <div class="sr-layout">
+      <div class="sr-side">
+        <div class="panel mini"><div class="label">HOLD</div><canvas id="hold"></canvas></div>
+        <div class="panel stats" id="stats"></div>
+      </div>
+      <div class="sr-center">
+        <div class="sr-board-wrap" id="boardWrap">
+          <div class="garbage-meter"><div id="meter"></div></div>
+          <canvas id="board" aria-label="Your board"></canvas>
+          <div id="action" class="action"></div>
+          <div id="overlay" class="overlay">
+            <div class="card">
+              <h2 id="ovTitle">Stack Rush</h2>
+              <p id="ovText">Choose a mode.</p>
+              <div class="modes">
+                <button class="btn primary" data-mode="versus">Versus CPU</button>
+                <button class="btn primary" data-mode="sprint">Sprint 40L</button>
+                <button class="btn primary" data-mode="blitz">Blitz 2:00</button>
+                <button class="btn primary" data-mode="marathon">Marathon</button>
+              </div>
+              <label class="help cpu">CPU strength
+                <select id="cpuLevel" class="btn small">
+                  <option value="0.9">Easy (0.9 pieces/s)</option>
+                  <option value="1.6" selected>Medium (1.6 pieces/s)</option>
+                  <option value="2.4">Hard (2.4 pieces/s)</option>
+                  <option value="3.4">Brutal (3.4 pieces/s)</option>
+                </select>
+              </label>
+              <button class="btn small" id="settingsBtn">⚙ Handling settings</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sr-side">
+        <div class="panel mini"><div class="label">NEXT</div><canvas id="next"></canvas></div>
+        <div class="panel best" id="best"></div>
+      </div>
+      <div class="sr-cpu hidden" id="cpuCol">
+        <div class="cpu-title">CPU <span id="cpuStats"></span></div>
+        <div class="sr-board-wrap cpu-wrap">
+          <div class="garbage-meter"><div id="cpuMeter"></div></div>
+          <canvas id="cpuBoard" aria-label="CPU board"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="settings" class="settings">
+      <form method="dialog">
+        <h2>Handling</h2>
+        <label>DAS (delay before auto-shift) <output id="dasOut"></output><input type="range" id="das" min="40" max="300" step="5"></label>
+        <label>ARR (auto-repeat rate, 0 = instant) <output id="arrOut"></output><input type="range" id="arr" min="0" max="80" step="1"></label>
+        <label>Soft drop speed <output id="sdfOut"></output><input type="range" id="sdf" min="5" max="41" step="1"></label>
+        <label class="check"><input type="checkbox" id="ghost"> Show ghost piece</label>
+        <label class="check"><input type="checkbox" id="grid"> Show grid</label>
+        <label class="check"><input type="checkbox" id="shake"> Screen shake</label>
+        <div class="row"><button class="btn primary" value="ok">Done</button><button class="btn" id="resetSettings" type="button">Reset to defaults</button></div>
+      </form>
+    </dialog>
+  </main>
+  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <script src="../../js/hidpi.js"></script>
+  <script src="../../js/sfx.js"></script>
+  <script src="stackrush.js"></script>
+</body>
+</html>
