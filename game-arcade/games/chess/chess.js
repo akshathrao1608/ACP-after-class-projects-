@@ -4,7 +4,21 @@
   const E = window.ChessEngine;
   const $ = id => document.getElementById(id);
   const boardEl = $('board'), statusEl = $('status'), movesEl = $('moves'), promoEl = $('promo'), resultEl = $('result');
-  const LEVEL_NAMES = ['', 'Beginner', 'Casual', 'Club', 'Advanced', 'Expert'];
+  // Computer opponents. Ratings are estimates on this site's own scale, not official Elo.
+  const BOTS = [
+    { id: 'pip',    name: 'Pip',        rating: 250,  color: '#8fb8de', blurb: 'Just learned how the knight moves.', cfg: { depth: 1, time: 250, noise: 220, q: false, blunder: 0.35, blunderSize: 900, style: { push: 25 } } },
+    { id: 'mabel',  name: 'Mabel',      rating: 450,  color: '#e2a06b', blurb: 'Grabs anything that isn\'t nailed down.', cfg: { depth: 1, time: 300, noise: 140, q: false, blunder: 0.25, blunderSize: 700, style: { capture: 70, queen: 40 } } },
+    { id: 'theo',   name: 'Theo',       rating: 650,  color: '#9ccf8f', blurb: 'Moves fast and hopes for the best.', cfg: { depth: 2, time: 400, noise: 90, q: false, blunder: 0.18, blunderSize: 500 } },
+    { id: 'rosa',   name: 'Rosa',       rating: 850,  color: '#d98ca6', blurb: 'Castles early and plays it safe.', cfg: { depth: 2, time: 600, noise: 50, q: true, blunder: 0.12, blunderSize: 400, style: { castle: 70, push: -6 } } },
+    { id: 'dax',    name: 'Dax',        rating: 1050, color: '#d4604f', blurb: 'All-out attack, every single game.', cfg: { depth: 3, time: 800, noise: 35, q: true, blunder: 0.08, blunderSize: 300, style: { check: 35, king: 8, capture: 15 } } },
+    { id: 'ines',   name: 'Ines',       rating: 1250, color: '#6f9fd8', blurb: 'A solid club player. Few gifts.', cfg: { depth: 3, time: 1000, noise: 18, q: true, blunder: 0.04, blunderSize: 250 } },
+    { id: 'bruno',  name: 'Bruno',      rating: 1450, color: '#a88d63', blurb: 'Trades pieces and grinds out endgames.', cfg: { depth: 4, time: 1300, noise: 10, q: true, blunder: 0.02, blunderSize: 200, style: { capture: 18 } } },
+    { id: 'kaito',  name: 'Kaito',      rating: 1650, color: '#b07ad6', blurb: 'A sharp tactician who loves checks.', cfg: { depth: 5, time: 1800, noise: 5, q: true, style: { check: 12, king: 3 } } },
+    { id: 'vera',   name: 'Vera',       rating: 1850, color: '#5fb3a3', blurb: 'Positional, patient and precise.', cfg: { depth: 6, time: 2300, noise: 2, q: true } },
+    { id: 'warden', name: 'The Warden', rating: 2050, color: '#2c2f36', blurb: 'The full engine at full strength.', cfg: { depth: 8, time: 3000, noise: 0, q: true } },
+  ];
+  const botOf = () => BOTS[settings.bot] || BOTS[5];
+  const initials = n => n.replace(/^The /, '').slice(0, 2);
   const OPENINGS = [
     ['e4 e5 Nf3 Nc6 Bb5', 'Spanish Game'], ['e4 e5 Nf3 Nc6 Bc4', 'Italian Game'], ['e4 e5 Nf3 Nc6 d4', 'Scotch Game'],
     ['e4 e5 Nf3 Nf6', 'Petrov Defence'], ['e4 e5 f4', "King's Gambit"], ['e4 e5 Nc3', 'Vienna Game'], ['e4 e5 Nf3 d6', 'Philidor Defence'],
@@ -20,7 +34,7 @@
   let settings = { mode: 'ai', level: 3, human: 'w' };
   let clock = null, clockTimer = null, thinking = false, reqId = 0;
   let app = 'play', puzzle = null, analysis = null, rated = false;
-  const LEVEL_RATING = [0, 500, 850, 1200, 1550, 1900];
+
   const PROFILE_KEY = 'arcadeshelf.chess.profile';
   let profile = { rating: 1200, games: 0, w: 0, l: 0, d: 0, puzzle: 1200, puzzles: 0, streak: 0, solved: [] };
   try { Object.assign(profile, JSON.parse(localStorage.getItem(PROFILE_KEY)) || {}); } catch (e) { /* ignore */ }
@@ -62,7 +76,7 @@
   function newGame() {
     reqId++;
     const color = $('color').value;
-    settings = { mode: $('mode').value, level: +$('level').value, human: color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color };
+    settings = { mode: $('mode').value, bot: selectedBot, human: color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color };
     live = E.newGame();
     history = []; positions = { [E.positionKey(live)]: 1 };
     selected = -1; over = null; view = null; lastMove = null; hintSqs = null; thinking = false; analysis = null; rated = false;
@@ -105,11 +119,13 @@
     let ratingLine = '';
     if (settings.mode === 'ai' && !rated && history.length >= 2) {
       rated = true;
-      const opp = LEVEL_RATING[settings.level], before = profile.rating;
+      const opp = botOf().rating, before = profile.rating;
+      const rec = (profile.vs = profile.vs || {})[botOf().id] = profile.vs[botOf().id] || { w: 0, l: 0, d: 0 };
+      if (youWon) rec.w++; else if (youLost) rec.l++; else rec.d++;
       const score = youWon ? 1 : youLost ? 0 : 0.5;
       profile.rating = Math.max(100, elo(before, opp, score, profile.games < 10 ? 40 : 24));
       profile.games++; if (youWon) profile.w++; else if (youLost) profile.l++; else profile.d++;
-      saveProfile(); renderProfile();
+      saveProfile(); renderProfile(); renderBots();
       const d = profile.rating - before;
       ratingLine = `<p class="rating-change">Rating ${before} → <b>${profile.rating}</b> (${d >= 0 ? '+' : ''}${d})</p>`;
     }
@@ -159,7 +175,7 @@
     thinking = true; renderStatus();
     const my = ++reqId;
     const started = performance.now();
-    ask('search', live, settings.level).then(r => {
+    ask('search', live, botOf().cfg).then(r => {
       if (my !== reqId) return;
       // Small minimum delay so instant replies don't feel robotic.
       const wait = Math.max(0, 350 - (performance.now() - started));
@@ -261,7 +277,7 @@
       const taken = Object.keys(start).flatMap(t => Array(Math.max(0, start[t] - (count[opp][t] || 0))).fill(t))
         .map(t => `<i class="cap">${ChessPieces.svg(t, opp)}</i>`).join('');
       const adv = (col === 'w' ? diff : -diff) > 0 ? `<span class="adv">+${Math.abs(diff)}</span>` : '';
-      const name = app === 'puzzle' ? (puzzle && col === puzzle.side ? 'You' : 'Opponent') : settings.mode === 'ai' ? (col === settings.human ? 'You' : `Computer · ${LEVEL_NAMES[settings.level]}`) : (col === 'w' ? 'White' : 'Black');
+      const name = app === 'puzzle' ? (puzzle && col === puzzle.side ? 'You' : 'Opponent') : settings.mode === 'ai' ? (col === settings.human ? 'You' : `${botOf().name} (${botOf().rating})`) : (col === 'w' ? 'White' : 'Black');
       const active = !over && live.turn === col;
       const clk = clock && app === 'play' ? `<span class="clock ${active ? 'active' : ''} ${clock[col] < 20000 ? 'low' : ''}">${fmtClock(clock[col])}</span>` : '';
       return `<div class="who"><span class="avatar ${col}"></span><b>${name}</b><span class="captured">${taken}${adv}</span></div>${clk}`;
@@ -614,9 +630,29 @@
   });
   $('flip').addEventListener('click', () => { flipped = !flipped; render(); });
   $('newGame').addEventListener('click', newGame);
+  let selectedBot = 5;
+  try { const v = +localStorage.getItem('arcadeshelf.chess.bot'); if (v >= 0 && v < BOTS.length && localStorage.getItem('arcadeshelf.chess.bot') !== null) selectedBot = v; } catch (e) { /* ignore */ }
+  function renderBots() {
+    $('botList').innerHTML = BOTS.map((b, i) => {
+      const r = profile.vs && profile.vs[b.id];
+      return `<button class="bot ${i === selectedBot ? 'on' : ''}" data-i="${i}" title="${b.blurb}">
+        <span class="av" style="background:${b.color}">${initials(b.name)}</span>
+        <span class="bn">${b.name}<small>${b.rating}</small></span>
+        ${r ? `<span class="rec">${r.w}–${r.l}–${r.d}</span>` : ''}</button>`;
+    }).join('');
+    const b = BOTS[selectedBot];
+    $('botBlurb').innerHTML = `<b>${b.name}</b> · about ${b.rating} · ${b.blurb}`;
+  }
+  $('botList').addEventListener('click', e => {
+    const btn = e.target.closest('.bot'); if (!btn) return;
+    selectedBot = +btn.dataset.i;
+    try { localStorage.setItem('arcadeshelf.chess.bot', selectedBot); } catch (err) { /* ignore */ }
+    renderBots();
+  });
+  renderBots();
   $('mode').addEventListener('change', () => {
     const ai = $('mode').value === 'ai';
-    $('levelWrap').style.display = ai ? '' : 'none';
+    $('botPicker').style.display = ai ? '' : 'none';
     $('colorWrap').style.display = ai ? '' : 'none';
     $('autoFlipWrap').style.display = ai ? 'none' : '';
   });

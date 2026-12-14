@@ -4,10 +4,21 @@
   const W = 120, H = 75, N = W * H, CELL = 8, TICK = 100;
   const WATER = -2, NEUTRAL = -1;
   const TERRAIN_COST = [1, 1.6, 2.6]; // plains, hills, mountains
-  const WIN_SHARE = 0.7;
+  let WIN_SHARE = 0.65;
   const BOT_NAMES = ['Northreach', 'Ashvale', 'Corvan', 'Duskmoor', 'Emberfall', 'Highmark', 'Ironwood', 'Saltmere', 'Thornby', 'Wyndale'];
   const BOT_COLORS = [[242, 102, 95], [242, 193, 78], [65, 201, 160], [166, 108, 255], [255, 140, 200], [255, 160, 70], [130, 220, 90], [90, 200, 230]];
-  const HUMAN_COLOR = [78, 161, 255];
+  const SWATCHES = [[78, 161, 255], [232, 196, 82], [222, 104, 84], [96, 196, 124], [160, 118, 230], [235, 132, 186], [240, 150, 70], [84, 200, 200], [236, 236, 226], [150, 110, 80]];
+  const BAND_NAMES = ['Red Hand', 'Grey Riders', 'Salt Wolves', 'Ash Clan', 'Iron Crows', 'Mire Folk', 'Stone Sons', 'Hollow Men', 'Dusk Band', 'Reed Raiders', 'Black Fen', 'Bone Hill', 'Cinder Host', 'Frost Kin', 'Hill Sworn', 'Lantern Guild', 'Moss Riders', 'Night Oars', 'Old Oaks', 'Pale Spears', 'Rust Lords', 'Silt Kings', 'Thorn Watch', 'Wild Hunt'];
+  const MORE_NAMES = ['Valemont', 'Kestrel', 'Oakhurst', 'Brightwater'];
+  // Match settings, chosen in the setup menu.
+  const S = { name: 'You', color: 0, map: 'continents', start: 'pick', nations: 5, bands: 8, skill: 1, win: 0.65 };
+  const MAPS = {
+    continents: { name: 'Continents', blurb: 'A large main continent with islands offshore.', sea: 0.42 },
+    pangaea:    { name: 'Pangaea', blurb: 'One huge landmass. Pure land war, few boats.', sea: 0.34 },
+    archipelago:{ name: 'Archipelago', blurb: 'Dozens of islands. Ports and boats decide it.', sea: 0.56 },
+    inland:     { name: 'Inland Sea', blurb: 'A ring of land around a central sea.', sea: 0.4 },
+    twin:       { name: 'Twin Shores', blurb: 'Two continents split by a narrow strait.', sea: 0.42 },
+  };
 
   const $ = id => document.getElementById(id);
   const VW = W * CELL, VH = H * CELL; // logical canvas size
@@ -51,17 +62,23 @@
   }
 
   function generateMap() {
+    makeNoise.hf = S.map === 'archipelago' ? makeNoise(23, 15) : null;
     const octaves = [[4, 1], [8, 0.5], [16, 0.25], [32, 0.12]].map(([f, amp]) => ({ n: makeNoise(f + 1, Math.ceil(f * H / W) + 1), f, amp }));
     elev = new Float32Array(N);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let v = 0;
       for (const o of octaves) v += o.n(x / W * o.f, y / H * o.f * H / W) * o.amp;
-      const dx = (x / W - 0.5) * 2, dy = (y / H - 0.5) * 2;
-      v -= Math.pow(Math.max(Math.abs(dx), Math.abs(dy)), 3) * 0.7; // sink the edges into ocean
+      const dx = (x / W - 0.5) * 2, dy = (y / H - 0.5) * 2, r = Math.hypot(dx, dy);
+      const type = S.map;
+      if (type === 'pangaea') v -= Math.pow(r, 2.4) * 0.9;
+      else if (type === 'archipelago') v += (makeNoise.hf ? makeNoise.hf(x / W * 22, y / H * 14) : 0) * 0.35 - Math.pow(Math.max(Math.abs(dx), Math.abs(dy)), 4) * 0.5;
+      else if (type === 'inland') v -= Math.pow(Math.max(Math.abs(dx), Math.abs(dy)), 3) * 0.6 + Math.max(0, 0.55 - r) * 1.6;
+      else if (type === 'twin') v -= Math.pow(Math.max(Math.abs(dx), Math.abs(dy)), 3) * 0.6 + Math.exp(-Math.pow(dx * 7, 2)) * 0.55;
+      else v -= Math.pow(Math.max(Math.abs(dx), Math.abs(dy)), 3) * 0.7; // sink the edges into ocean
       elev[y * W + x] = v;
     }
     const sorted = Array.from(elev).sort((a, b) => a - b);
-    const sea = sorted[Math.floor(N * 0.42)];
+    const sea = sorted[Math.floor(N * MAPS[S.map].sea)];
     owner = new Int16Array(N); terr = new Uint8Array(N);
     const landVals = [];
     for (let i = 0; i < N; i++) { owner[i] = elev[i] > sea ? NEUTRAL : WATER; if (owner[i] === NEUTRAL) landVals.push(elev[i]); }
@@ -69,8 +86,8 @@
     const hill = landVals[Math.floor(landVals.length * 0.68)], mount = landVals[Math.floor(landVals.length * 0.9)];
     for (let i = 0; i < N; i++) if (owner[i] === NEUTRAL) terr[i] = elev[i] > mount ? 2 : elev[i] > hill ? 1 : 0;
 
-    // Largest connected landmass is the playable continent.
-    const comp = new Int32Array(N).fill(-1);
+    // Every landmass of 70+ tiles is playable (you can start there); smaller islets are reached by boat.
+    const comp = new Int32Array(N).fill(-1), sizes = [];
     let best = -1, bestSize = 0, id = 0;
     for (let i = 0; i < N; i++) {
       if (owner[i] !== NEUTRAL || comp[i] >= 0) continue;
@@ -79,13 +96,17 @@
         const c = stack.pop(); size++;
         for (const nb of neighbors(c)) if (owner[nb] === NEUTRAL && comp[nb] < 0) { comp[nb] = id; stack.push(nb); }
       }
+      sizes[id] = size;
       if (size > bestSize) { bestSize = size; best = id; }
       id++;
     }
-    mainLand = new Uint8Array(N);
-    for (let i = 0; i < N; i++) mainLand[i] = comp[i] === best ? 1 : 0;
-    mainCount = bestSize;
-    if (mainCount < N * 0.3) return generateMap(); // too fragmented, try again
+    const big = S.map === 'archipelago' || S.map === 'twin' ? 70 : bestSize;
+    mainLand = new Uint8Array(N); mainCount = 0;
+    for (let i = 0; i < N; i++) if (comp[i] >= 0 && sizes[comp[i]] >= big) { mainLand[i] = 1; mainCount++; }
+    generateMap.tries = (generateMap.tries || 0) + 1;
+    if (mainCount < N * (S.map === 'archipelago' ? 0.22 : 0.3) && generateMap.tries < 12) return generateMap(); // too fragmented, try again
+    generateMap.tries = 0;
+    generateMap.fresh = true;
     seaLevel = sea; hillLevel = hill; mountLevel = mount; maxElev = sorted[N - 1];
     landCount = 0; for (let i = 0; i < N; i++) if (owner[i] === NEUTRAL) landCount++;
     buildTerrain(); dirty = true; boats = [];
@@ -111,13 +132,20 @@
   }
 
   function setupPlayers() {
-    players = [{ name: 'You', color: HUMAN_COLOR, troops: 600, tiles: 0, alive: true, human: true, gold: 100, allies: {}, lastHit: {} }];
+    players = [{ name: S.name, color: SWATCHES[S.color], troops: 600, tiles: 0, alive: true, human: true, gold: 100, allies: {}, lastHit: {} }];
     buildings = []; missiles = []; blasts = []; tool = null;
-    const count = +$('botCount').value, skill = +$('botSkill').value;
-    const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
-    for (let b = 0; b < count; b++) {
-      players.push({ name: names[b], color: BOT_COLORS[b % BOT_COLORS.length], troops: 600, tiles: 0, alive: true, human: false,
-        skill: skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3, gold: 100, allies: {}, lastHit: {} });
+    const names = BOT_NAMES.concat(MORE_NAMES).sort(() => Math.random() - 0.5);
+    const cols = SWATCHES.filter((_, k) => k !== S.color).concat(BOT_COLORS);
+    for (let b = 0; b < S.nations; b++) {
+      players.push({ name: names[b % names.length], color: cols[b % cols.length].map(c => Math.min(255, c + (b >= cols.length ? 30 : 0))), troops: 600, tiles: 0, alive: true, human: false,
+        skill: S.skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3, gold: 100, allies: {}, lastHit: {}, favour: 0 });
+    }
+    // Warbands: small, weak tribes that grab land early and get swallowed later.
+    const bands = BAND_NAMES.slice().sort(() => Math.random() - 0.5);
+    for (let b = 0; b < S.bands; b++) {
+      const g = 95 + Math.floor(Math.random() * 50);
+      players.push({ name: bands[b % bands.length], color: [g + 25, g + 10, g - 10], troops: 250, tiles: 0, alive: true, human: false, band: true,
+        skill: 0.55, nextAI: 1000 + Math.random() * 3000, greed: 1, gold: 0, allies: {}, lastHit: {}, favour: 0 });
     }
   }
 
@@ -132,12 +160,14 @@
         const d = Math.min(...taken.map(o => Math.hypot(o % W - t % W, ((o / W) | 0) - ((t / W) | 0))));
         if (d > bestDist) { bestDist = d; bestTile = t; }
       }
-      if (bestTile >= 0) { claim(b, bestTile, 3); taken.push(bestTile); }
+      if (bestTile >= 0) { claim(b, bestTile, players[b].band ? 2 : 3); taken.push(bestTile); }
     }
   }
 
   // ---------- Simulation ----------
-  const maxTroops = p => 1500 + p.tiles * 70 + countOf(players.indexOf(p), 'city') * 2500;
+  const maxTroops = p => (p.band ? 600 + p.tiles * 25 : 1500 + p.tiles * 70 + countOf(players.indexOf(p), 'city') * 2500);
+  // Troops regrow fastest at about 40% of your cap, so sitting on a full army wastes growth.
+  const growthCurve = r => Math.max(0.12, r * Math.pow(Math.max(0, 1 - r), 1.5) / 0.1859);
   function tick() {
     if (paused || phase !== 'play') return;
     elapsed += TICK; lastTickAt = performance.now();
@@ -146,8 +176,8 @@
       const max = maxTroops(p);
       const pi = players.indexOf(p);
       const rate = (1.5 + Math.pow(p.tiles, 0.85) * 0.12) * (p.human ? 1 : p.skill) * (1 + 0.2 * countOf(pi, 'city'));
-      p.gold += (0.5 + p.tiles * 0.004 + countOf(pi, 'port') * 1.5 + countOf(pi, 'city') * 0.5) * TICK / 1000 * (p.human ? 1 : p.skill);
-      p.troops = Math.min(max, p.troops + rate * Math.max(0.05, 1 - p.troops / max) * 1.4);
+      if (!p.band) p.gold += (0.5 + p.tiles * 0.004 + countOf(pi, 'port') * 1.5 + countOf(pi, 'city') * 0.5) * TICK / 1000 * (p.human ? 1 : p.skill);
+      p.troops = Math.min(max, p.troops + rate * growthCurve(p.troops / max) * 1.1);
     }
     computeDefence();
     attacks = attacks.filter(stepAttack);
@@ -163,6 +193,7 @@
     for (let b = 1; b < players.length; b++) {
       const p = players[b];
       if (!p.alive) continue;
+      if (p.favour) p.favour *= 0.996;
       p.nextAI -= TICK;
       if (p.nextAI <= 0) { botThink(b); p.nextAI = (700 + Math.random() * 1300) / p.skill; }
     }
@@ -231,9 +262,10 @@
     const max = maxTroops(p);
     if (p.troops < 120 || p.troops < max * 0.12) return;
     const border = borderInfo(b);
-    if (!border.size || (!border.has(NEUTRAL) && Math.random() < 0.12)) { botBoat(b); if (!border.size) return; }
+    if (!p.band && (!border.size || (!border.has(NEUTRAL) && Math.random() < 0.12))) { botBoat(b); if (!border.size) return; }
+    if (!border.size) return;
     const hasNeutral = border.has(NEUTRAL);
-    botEconomy(b);
+    if (!p.band) botEconomy(b);
     const rivals = [...border.keys()].filter(k => k >= 0 && !allied(b, k));
     if (hasNeutral && (Math.random() < p.greed || !rivals.length)) {
       launch(b, NEUTRAL, p.troops * (0.4 + Math.random() * 0.3));
@@ -243,10 +275,11 @@
     let target = -1, bestScore = Infinity;
     for (const r of rivals) {
       const R = players[r];
-      const score = R.troops / Math.max(1, R.tiles) * (R.human ? 0.9 : 1) + Math.random() * 3;
+      const score = R.troops / Math.max(1, R.tiles) * (R.human ? 1.2 - 0.3 * S.skill : R.band ? 0.5 : 1) - (p.favour && R.human ? -p.favour * 0.02 : 0) + Math.random() * 3;
       if (score < bestScore) { bestScore = score; target = r; }
     }
     if (target < 0) return;
+    if (players[target].human && p.favour > 0 && Math.random() < Math.min(0.8, p.favour / 400)) return; // a recent gift buys some peace
     const T = players[target];
     const send = p.troops * (0.45 + Math.random() * 0.25);
     if (send > T.troops * 0.55 / p.skill || p.troops > max * 0.9) launch(b, target, send);
@@ -257,13 +290,14 @@
     const me = players[0];
     if (!me.alive || me.tiles <= 0) return finish(false, 'Your last territory has fallen.');
     const botsAlive = players.slice(1).some(p => p.alive);
+    if (!players.slice(1).some(p => p.alive && !p.band)) return finish(true, 'Every rival nation has been eliminated.');
     if (!botsAlive) return finish(true, 'Every rival has been eliminated.');
     if (me.tiles >= landCount * WIN_SHARE) return finish(true, `You control ${Math.round(me.tiles / landCount * 100)}% of the land.`);
   }
   function finish(won, why) {
     phase = 'over';
     const mins = Math.floor(elapsed / 60000), secs = Math.floor(elapsed / 1000) % 60;
-    showOverlay(won ? 'Victory!' : 'Defeated', `${why} Time: ${mins}m ${secs}s.`, 'New map');
+    showOverlay(won ? 'Victory!' : 'Defeated', `${why} Time: ${mins}m ${secs}s.`, 'Back to setup');
   }
 
   // ---------- Boats ----------
@@ -426,7 +460,8 @@
     if (!bot.alive) return;
     if (allied(0, b)) { delete me.allies[b]; delete bot.allies[0]; log(`You broke your alliance with ${bot.name}.`); bot.lastHit[0] = elapsed; renderSide(); return; }
     const recentlyAttacked = bot.lastHit[0] && elapsed - bot.lastHit[0] < 30000;
-    const accepts = !recentlyAttacked && (bot.tiles < me.tiles * 1.3 || Math.random() < 0.25) && Math.random() < 0.8;
+    const accepts = !recentlyAttacked && (bot.tiles < me.tiles * 1.3 || Math.random() < 0.25 + (bot.favour || 0) / 600) && Math.random() < 0.8 + (bot.favour || 0) / 1000;
+    if (bot.band) { log(`${bot.name} is a warband. Warbands don't make treaties.`); return; }
     if (bot.declinedAt && elapsed - bot.declinedAt < 20000) { log(`${bot.name} won't consider another offer yet.`); return; }
     if (accepts) {
       const until = elapsed + 150000;
@@ -436,6 +471,56 @@
     } else { bot.declinedAt = elapsed; log(`${bot.name} refused your alliance.`); Sfx.play('bad'); }
     renderSide();
   }
+
+  function sendGift(b, kind) {
+    const me = players[0], bot = players[b];
+    if (!bot || !bot.alive || b === 0) return;
+    if (kind === 'troops') {
+      const n = Math.floor(me.troops * 0.25);
+      if (n < 50) { log('You need at least 200 troops to send a quarter as a gift.'); return; }
+      me.troops -= n; bot.troops = Math.min(maxTroops(bot), bot.troops + n); bot.favour = (bot.favour || 0) + n / 5;
+      log(`You sent ${fmt(n)} troops to ${bot.name}. They look on you more kindly.`);
+    } else {
+      if (me.gold < 100) { log('A gold gift costs 100 gold.'); return; }
+      me.gold -= 100; bot.gold += 100; bot.favour = (bot.favour || 0) + 60;
+      log(`You sent 100 gold to ${bot.name}.`);
+    }
+    delete bot.lastHit[0];
+    Sfx.play('coin'); renderSide();
+  }
+
+  // ---------- Right-click menu ----------
+  const menuEl = $('ctxMenu');
+  function closeMenu() { menuEl.classList.add('hidden'); }
+  function openMenu(e, t) {
+    if (phase !== 'play' || t < 0) return;
+    const o = owner[t], me = players[0], items = [];
+    const add = (label, sub, fn, ok = true) => items.push({ label, sub, fn, ok });
+    if (o === 0) {
+      for (const type of ['city', 'port', 'defence', 'silo']) {
+        const why = canBuild(0, type, t);
+        add(`Build ${BUILD[type].name.toLowerCase()}`, why || `${costOf(0, type)} gold`, () => { const err = placeBuilding(0, type, t); log(err || `${BUILD[type].name} built.`); Sfx.play(err ? 'bad' : 'buy'); }, !why);
+      }
+    } else if (o !== WATER) {
+      const name = o === NEUTRAL ? 'wild land' : players[o].name;
+      add(`Attack ${name}`, `${$('ratio').value}% of troops`, () => handleClick(e, true), !(o >= 0 && allied(0, o)));
+      if (o >= 0) {
+        const p = players[o];
+        if (!p.band) add(allied(0, o) ? 'Break alliance' : 'Propose alliance', allied(0, o) ? 'They will remember it' : '2½ minutes of peace', () => proposeAlliance(o));
+        add('Gift troops', '25% of your army', () => sendGift(o, 'troops'));
+        if (!p.band) add('Gift gold', '100 gold', () => sendGift(o, 'gold'), me.gold >= 100);
+      }
+    }
+    if (o !== 0 && o !== WATER) add('Missile strike', countOf(0, 'silo') ? `${MISSILE_COST} gold` : 'Needs a silo', () => { const err = fireMissile(0, t); log(err || 'Missile away!'); Sfx.play(err ? 'bad' : 'attack'); }, !!countOf(0, 'silo') && me.gold >= MISSILE_COST);
+    if (!items.length) return;
+    menuEl.innerHTML = items.map((it, k) => `<button data-k="${k}" ${it.ok ? '' : 'disabled'}><b>${it.label}</b><span>${it.sub}</span></button>`).join('');
+    menuEl.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { closeMenu(); items[+btn.dataset.k].fn(); renderSide(); }));
+    const wrap = cv.parentElement.getBoundingClientRect();
+    menuEl.classList.remove('hidden');
+    const x = Math.min(e.clientX - wrap.left, wrap.width - menuEl.offsetWidth - 6), y = Math.min(e.clientY - wrap.top, wrap.height - menuEl.offsetHeight - 6);
+    menuEl.style.left = x + 'px'; menuEl.style.top = y + 'px';
+  }
+  document.addEventListener('pointerdown', e => { if (!menuEl.contains(e.target)) closeMenu(); });
 
   // ---------- Camera ----------
   const cam = { z: 1, x: 0, y: 0 };
@@ -469,7 +554,7 @@
     hoverTile = tileAt(e); renderHover();
     if (!press) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
-    if (!press.panning && Math.hypot(dx, dy) > 6) press.panning = true;
+    if (Math.hypot(dx, dy) > 6) { press.panning = true; press.moved = true; }
     if (press.panning) {
       const r = cv.getBoundingClientRect(), k = VW / r.width / cam.z;
       cam.x = press.cx - dx * k; cam.y = press.cy - dy * k; clampCam();
@@ -478,25 +563,31 @@
   });
   cv.addEventListener('pointerup', e => {
     const p = press; press = null; cv.style.cursor = '';
+    if (p && !p.moved && e.button === 2) { openMenu(e, tileAt(e)); return; }
     if (p && !p.panning && e.button === 0) handleClick(e);
   });
   cv.addEventListener('mouseleave', () => { hoverTile = -1; renderHover(); });
 
-  function handleClick(e) {
+  function startAt(t) {
+    claim(0, t, 3);
+    spawnBots();
+    phase = 'play';
+    Sfx.play('power');
+    log('The race for land begins!');
+    const cx = t % W * CELL, cy = ((t / W) | 0) * CELL;
+    cam.z = 2; cam.x = cx - VW / 4; cam.y = cy - VH / 4; clampCam();
+    dirty = true; renderSide();
+  }
+  function handleClick(e, fromMenu) {
     const t = tileAt(e);
     if (t < 0) return;
     if (phase === 'pick') {
-      if (owner[t] !== NEUTRAL || !mainLand[t]) { log('Pick a spot on the main continent.'); return; }
-      claim(0, t, 3);
-      spawnBots();
-      phase = 'play';
-      Sfx.play('power');
-      log('The race for land begins!');
-      dirty = true; renderSide();
+      if (owner[t] !== NEUTRAL || !mainLand[t]) { log('Pick a spot on one of the large landmasses (not the darkened islets).'); return; }
+      startAt(t);
       return;
     }
     if (phase !== 'play' || paused) return;
-    if (tool) {
+    if (tool && !fromMenu) {
       const err = tool === 'missile' ? fireMissile(0, t) : placeBuilding(0, tool, t);
       if (err) { log(err); Sfx.play('bad'); }
       else { log(tool === 'missile' ? 'Missile away!' : `${BUILD[tool].name} built.`); if (!(window.event && window.event.shiftKey)) setTool(null); }
@@ -522,14 +613,53 @@
   }
   $('ratio').addEventListener('input', e => { $('ratioLabel').textContent = e.target.value + '%'; });
   $('pauseBtn').addEventListener('click', () => { paused = !paused; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; });
-  $('restartBtn').addEventListener('click', () => { phase = 'setup'; showOverlay('Frontier', 'Set up a match, then click the map to choose where you start.', 'New map'); });
-  $('startBtn').addEventListener('click', () => {
-    generateMap(); setupPlayers(); attacks = []; elapsed = 0; paused = false; $('pauseBtn').textContent = 'Pause';
+  // ---------- Setup menu ----------
+  const menu = $('setupMenu');
+  function openSetup() {
+    phase = 'setup'; closeMenu();
+    menu.classList.remove('hidden'); $('overlay').classList.add('hidden');
+    document.querySelector('.fr-layout').classList.add('in-setup');
     cam.z = 1; cam.x = cam.y = 0;
+    generateMap(); players = []; attacks = []; boats = []; buildings = []; missiles = []; dirty = true;
+  }
+  $('restartBtn').addEventListener('click', openSetup);
+  $('overlayBtn').addEventListener('click', openSetup);
+  try { Object.assign(S, JSON.parse(localStorage.getItem('arcadeshelf.frontier.setup')) || {}); } catch (e) { /* ignore */ }
+  $('playerName').value = S.name === 'You' ? '' : S.name;
+  $('swatches').innerHTML = SWATCHES.map((c, k) => `<button class="swatch" data-k="${k}" style="background:rgb(${c})" aria-label="Colour ${k + 1}"></button>`).join('');
+  $('mapCards').innerHTML = Object.entries(MAPS).map(([id, m]) => `<button class="map-card" data-map="${id}"><b>${m.name}</b><span>${m.blurb}</span></button>`).join('');
+  function syncMenu() {
+    document.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', +b.dataset.k === S.color));
+    document.querySelectorAll('.map-card').forEach(b => b.classList.toggle('on', b.dataset.map === S.map));
+    document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[g.dataset.key]) === b.dataset.v)));
+  }
+  syncMenu();
+  menu.addEventListener('click', e => {
+    const sw = e.target.closest('.swatch'), mc = e.target.closest('.map-card'), sg = e.target.closest('.seg button');
+    if (sw) S.color = +sw.dataset.k;
+    if (mc && mc.dataset.map !== S.map) { S.map = mc.dataset.map; generateMap(); dirty = true; }
+    if (sg) { const key = sg.parentElement.dataset.key; S[key] = key === 'start' ? sg.dataset.v : +sg.dataset.v; }
+    syncMenu();
+  });
+  $('playerName').addEventListener('input', e => { S.name = e.target.value.trim().slice(0, 18) || 'You'; });
+  $('rerollBtn').addEventListener('click', () => { generateMap(); dirty = true; });
+  $('startBtn').addEventListener('click', () => {
+    try { localStorage.setItem('arcadeshelf.frontier.setup', JSON.stringify(S)); } catch (e) { /* ignore */ }
+    WIN_SHARE = S.win;
+    if (!generateMap.fresh) generateMap();
+    generateMap.fresh = false;
+    setupPlayers(); attacks = []; boats = []; elapsed = 0; paused = false; $('pauseBtn').textContent = 'Pause';
     $('log').innerHTML = '';
-    phase = 'pick';
-    $('overlay').classList.add('hidden');
-    log('Click anywhere on the main continent to place your capital.');
+    menu.classList.add('hidden');
+    document.querySelector('.fr-layout').classList.remove('in-setup');
+    if (S.start === 'random') {
+      let t = -1;
+      for (let k = 0; k < 2000 && t < 0; k++) { const c = Math.floor(Math.random() * N); if (mainLand[c] && owner[c] === NEUTRAL && terr[c] < 2) t = c; }
+      startAt(t);
+    } else {
+      phase = 'pick';
+      log('Click a spot on one of the large landmasses to found your realm.');
+    }
     renderSide();
   });
   document.addEventListener('keydown', e => {
@@ -559,7 +689,8 @@
   $('board').addEventListener('pointerdown', e => { const btn = e.target.closest('[data-ally]'); if (btn) proposeAlliance(+btn.dataset.ally); });
 
   function showOverlay(title, text, btn) {
-    $('ovTitle').textContent = title; $('ovText').textContent = text; $('startBtn').textContent = btn;
+    btn = btn || 'New game';
+    $('ovTitle').textContent = title; $('ovText').textContent = text; $('overlayBtn').textContent = btn;
     $('overlay').classList.remove('hidden');
   }
   function log(msg) {
@@ -752,7 +883,8 @@
     });
     $('you').innerHTML = `Gold: <b>${fmt(me.gold)}</b> (+${(0.5 + me.tiles * 0.004 + countOf(0, 'port') * 1.5 + countOf(0, 'city') * 0.5).toFixed(1)}/s)<br>Troops: <b>${fmt(me.troops)}</b> / ${fmt(maxTroops(me))}<br>Territory: <b>${me.tiles}</b> tiles (${(me.tiles / landCount * 100).toFixed(1)}%)<br>Troops attacking: ${fmt(outgoing)} · boats at sea: ${boats.filter(b => b.a === 0).length}/${MAX_BOATS}<br>Goal: ${Math.round(WIN_SHARE * 100)}% of all land`;
     const order = players.map((p, i) => ({ p, i })).sort((a, b) => b.p.tiles - a.p.tiles);
-    $('board').innerHTML = order.map(({ p, i }) => `<li class="${p.alive ? '' : 'dead'} ${i === 0 ? 'me' : ''}"><span class="sw" style="background:rgb(${p.color})"></span>${p.name}${allied(0, i) ? ' 🤝' : ''}: ${(p.tiles / landCount * 100).toFixed(1)}% · ${fmt(p.troops)}${i && p.alive && phase === 'play' ? `<button class="ally-btn" data-ally="${i}">${allied(0, i) ? 'Break' : 'Ally'}</button>` : ''}</li>`).join('');
+    const shown = order.filter(({ p, i }) => i === 0 || !p.band || p.alive).slice(0, 14);
+    $('board').innerHTML = shown.map(({ p, i }) => `<li class="${p.alive ? '' : 'dead'} ${i === 0 ? 'me' : ''}"><span class="sw" style="background:rgb(${p.color})"></span>${p.name}${allied(0, i) ? ' 🤝' : ''}: ${(p.tiles / landCount * 100).toFixed(1)}% · ${fmt(p.troops)}${i && p.alive && !p.band && phase === 'play' ? `<button class="ally-btn" data-ally="${i}">${allied(0, i) ? 'Break' : 'Ally'}</button>` : ''}</li>`).join('');
   }
 
   function renderHover() {
@@ -768,10 +900,10 @@
   }
 
   // Read-only hooks for automated checks.
-  window.__frontier = { get players() { return players; }, get buildings() { return buildings; }, get missiles() { return missiles; }, placeBuilding, fireMissile, proposeAlliance, allied, get boats() { return boats; }, get phase() { return phase; }, cam, sendBoat, get owner() { return owner; }, W, H };
+  window.__frontier = { S, openMenu, sendGift, get WIN_SHARE() { return WIN_SHARE; }, get players() { return players; }, get buildings() { return buildings; }, get missiles() { return missiles; }, placeBuilding, fireMissile, proposeAlliance, allied, get boats() { return boats; }, get phase() { return phase; }, cam, sendBoat, get owner() { return owner; }, W, H };
 
-  // Show a map behind the setup dialog.
-  generateMap();
+  // Show a live map behind the setup menu.
+  openSetup();
   tickTimer = setInterval(tick, TICK);
   (function frame() { render(); requestAnimationFrame(frame); })();
 })();

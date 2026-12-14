@@ -3,63 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Arcade Shelf · Browser Games</title>
-  <link rel="stylesheet" href="css/site.css">
+  <title>Arcade Shelf</title>
+  <meta name="description" content="Nine original browser games: chess with puzzles and analysis, a real-time territory war, a 3D arena shooter, a block stacker, a word puzzle, a rarity trivia game, an idle clicker, a brick breaker and a snake game. They run offline with nothing to install.">
+  <link rel="stylesheet" href="css/site.css?v=3">
 </head>
-<body>
+<body class="home">
   <header class="site-header">
-    <a class="brand" href="index.html">Arcade<span>Shelf</span></a>
+    <a class="brand" href="index.html">Arcade Shelf</a>
     <nav class="site-nav" aria-label="Main">
-      <a class="active" href="index.html">All games</a>
+      <a class="active" href="#games">Games</a>
+      <a href="#about">About</a>
     </nav>
   </header>
 
-  <main>
-    <section class="hero">
-      <h1>Pick a game, play instantly.</h1>
-      <p>Nine browser games, each built around a well-loved genre. You don't need to install or sign up for anything, and they all work offline. Progress and best scores are saved in your browser.</p>
-    </section>
+  <section class="shelf-band" aria-labelledby="title">
+    <div class="shelf-copy">
+      <h1 id="title">Arcade Shelf</h1>
+      <p>Nine original games you can play right here. Take one off the shelf: there are no accounts and nothing to install, and everything works offline.</p>
+    </div>
+    <nav class="shelf" aria-label="Pick a game">
+      <div class="boxes" id="boxes"></div>
+      <div class="plank"></div>
+    </nav>
+  </section>
 
-    <section class="game-grid" aria-label="Games">
-      <a class="game-card" href="games/clicker/index.html">
-        <img src="assets/thumbs/clicker.svg" alt="A giant biscuit with crumbs flying off it">
-        <div class="body"><span class="tag">Idle clicker</span><h2>Crumb Clicker</h2><p>Hire bakers, catch golden crumbs, time perfect test bakes, and rebake for heirlooms.</p></div>
-      </a>
-      <a class="game-card" href="games/frontier/index.html">
-        <img src="assets/thumbs/frontier.svg" alt="A coloured map divided into territories">
-        <div class="body"><span class="tag">Territory conquest</span><h2>Frontier</h2><p>Expand, build cities and ports, sail, form alliances, and launch missiles.</p></div>
-      </a>
-      <a class="game-card" href="games/chess/index.html">
-        <img src="assets/thumbs/chess.svg" alt="A chess board with a king and knight">
-        <div class="body"><span class="tag">Board game</span><h2>Chess</h2><p>Play rated games, solve 298 puzzles, and review games with full move analysis.</p></div>
-      </a>
-      <a class="game-card" href="games/sixtries/index.html">
-        <img src="assets/thumbs/sixtries.svg" alt="Letter tiles coloured teal and orange">
-        <div class="body"><span class="tag">Word puzzle</span><h2>Six Tries</h2><p>Guess today's five-letter word in six tries. Hard mode and shareable results.</p></div>
-      </a>
-      <a class="game-card" href="games/stackrush/index.html">
-        <img src="assets/thumbs/stackrush.svg" alt="Falling coloured blocks stacking up">
-        <div class="body"><span class="tag">Block puzzle</span><h2>Stack Rush</h2><p>Sprint, Blitz, Zen, or battle a CPU with garbage, spins and finesse stats.</p></div>
-      </a>
-      <a class="game-card" href="games/arena/index.html">
-        <img src="assets/thumbs/arena.svg" alt="First-person view down a corridor with a crosshair">
-        <div class="body"><span class="tag">Arena shooter</span><h2>Arena Rush</h2><p>3D free-for-all on three maps with four classes, bunny-hopping and air-strafing.</p></div>
-      </a>
-      <a class="game-card" href="games/rarefinds/index.html">
-        <img src="assets/thumbs/rarefinds.svg" alt="A question mark surrounded by gems">
-        <div class="body"><span class="tag">Trivia</span><h2>Rare Finds</h2><p>30 categories, and rarer correct answers score more. Keep a daily streak.</p></div>
-      </a>
-      <a class="game-card" href="games/brickblitz/index.html">
-        <img src="assets/thumbs/brickblitz.svg" alt="A ball bouncing toward rows of bricks">
-        <div class="body"><span class="tag">Brick breaker</span><h2>Brick Blitz</h2><p>Bounce the ball, smash every brick, and grab power-ups.</p></div>
-      </a>
-      <a class="game-card" href="games/serpent/index.html">
-        <img src="assets/thumbs/serpent.svg" alt="A green snake chasing an apple on a grid">
-        <div class="body"><span class="tag">Classic arcade</span><h2>Serpent</h2><p>Eat, grow, and don't bite your own tail.</p></div>
-      </a>
-    </section>
+  <main id="games">
+    <h2 class="section-title">All games</h2>
+    <div class="game-list" id="list"></div>
   </main>
 
-  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
+  <section id="about" class="about-band">
+    <div>
+      <h2>About this shelf</h2>
+      <p>Every game here is original: the names, art and rules are our own, built around well-loved genres. Each one is a single page of plain HTML, CSS and JavaScript, with no libraries, trackers or downloads.</p>
+    </div>
+    <div>
+      <h2>Your progress</h2>
+      <p>Ratings, best scores, streaks and saves stay in this browser's local storage. Clearing your browser data resets them. Sound can be switched off from the header of any game.</p>
+    </div>
+  </section>
+
+  <footer class="site-footer">Arcade Shelf · nine original games in plain HTML, CSS and JavaScript</footer>
+
+  <script>
+  {
+    const games = [
+      { id: 'chess', name: 'Chess', genre: 'Board game', colour: '#e8dcc2', ink: '#1d1915', h: 92, text: 'Ten computer opponents from about 250 to 2050, 298 puzzles, and full game analysis with an accuracy score.' },
+      { id: 'frontier', name: 'Frontier', genre: 'Real-time strategy', colour: '#3f6f9a', ink: '#f3ede3', h: 100, text: 'Found a realm and spread across five kinds of map. Build cities, ports and silos, sail, make alliances and send gifts.' },
+      { id: 'arena', name: 'Arena Rush', genre: '3D shooter', colour: '#c8452f', ink: '#fff4ec', h: 86, text: 'Free-for-all on three maps with four classes and five bot difficulty levels. Air-strafe and bunny-hop.' },
+      { id: 'stackrush', name: 'Stack Rush', genre: 'Block puzzle', colour: '#7650c9', ink: '#f6f1ff', h: 96, text: 'Sprint, Blitz, Zen and Versus CPU, with spins, combos, garbage, split times and finesse stats.' },
+      { id: 'sixtries', name: 'Six Tries', genre: 'Word puzzle', colour: '#2c8a7e', ink: '#effaf7', h: 80, text: 'A daily five-letter word in six tries. Hard mode, a shareable grid and about 18,500 accepted words.' },
+      { id: 'rarefinds', name: 'Rare Finds', genre: 'Trivia', colour: '#352d5e', ink: '#ffd98a', h: 90, text: 'Seven categories and 56 prompts. Rarer correct answers dig deeper and score more.' },
+      { id: 'clicker', name: 'Crumb Clicker', genre: 'Idle game', colour: '#d28a3c', ink: '#241405', h: 84, text: 'Bake crumbs, hire helpers, catch golden crumbs, time a perfect test bake and rebake for heirlooms.' },
+      { id: 'brickblitz', name: 'Brick Blitz', genre: 'Brick breaker', colour: '#e2b33d', ink: '#241a03', h: 76, text: 'Five levels of bricks, armoured and unbreakable blocks, and power-ups.' },
+      { id: 'serpent', name: 'Serpent', genre: 'Arcade', colour: '#4f8f45', ink: '#f2fbea', h: 72, text: 'Eat, grow and speed up without biting your own tail.' },
+    ];
+    const url = g => `games/${g.id}/index.html`;
+    document.getElementById('boxes').innerHTML = games.map((g, i) =>
+      `<a class="box${i === 4 ? ' lean' : ''}" href="${url(g)}" style="--c:${g.colour};--ink:${g.ink};--h:${g.h}%" aria-label="${g.name}, ${g.genre}"><span>${g.name}</span></a>`).join('');
+    document.getElementById('list').innerHTML = games.map(g =>
+      `<a class="game-row" href="${url(g)}">
+        <img src="assets/thumbs/${g.id}.svg" alt="" loading="lazy">
+        <div><h3>${g.name}</h3><p class="genre">${g.genre}</p><p>${g.text}</p></div>
+      </a>`).join('');
+  }
+  </script>
 </body>
 </html>

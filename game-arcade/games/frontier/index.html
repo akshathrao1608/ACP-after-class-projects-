@@ -4,32 +4,51 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Frontier · Arcade Shelf</title>
-  <link rel="stylesheet" href="../../css/site.css">
-  <link rel="stylesheet" href="frontier.css">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="frontier.css?v=3">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
     <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
   </header>
   <main>
     <div class="game-head">
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Frontier</h1>
-      <p class="help">Pick a starting spot, then click unclaimed land (the uncoloured green and brown areas) or a rival's land next to your border to send troops at it. The slider (or the <kbd>[</kbd> and <kbd>]</kbd> keys) sets how much of your army goes. Troops regrow over time, and bigger empires grow faster. Mountains cost more to take than plains. Click land across water to send a boat (up to 3 at sea). Scroll to zoom; drag or use the arrow keys to pan; <kbd>Space</kbd> pauses. You earn gold over time: spend it on cities, ports, defence posts and missile silos (keys <kbd>1</kbd>–<kbd>4</kbd>, then click your land), or fire missiles (<kbd>5</kbd>). Use <b>Ally</b> in the leaderboard to offer a rival a truce. You win by holding <b>70% of the land</b> or wiping out every rival. You lose if your territory hits zero.</p>
+      <p class="help">Set up a match in the panel on the map, then grow your realm. Left-click to attack, right-click for actions, scroll to zoom, drag to pan, <kbd>[</kbd>/<kbd>]</kbd> change the attack share and <kbd>Space</kbd> pauses.</p>
     </div>
     <div class="fr-layout">
       <div class="fr-map-wrap">
         <canvas id="map" width="960" height="600" aria-label="Territory map"></canvas>
-        <div id="overlay" class="overlay">
+        <div id="ctxMenu" class="ctx-menu hidden" role="menu"></div>
+        <div id="setupMenu" class="fr-menu">
+          <div class="fr-menu-head">
+            <p class="eyebrow">Real-time conquest</p>
+            <h2>Frontier</h2>
+            <p class="lede">Found a realm from a single spot and pour your armies across a living map. Build cities and ports, ship troops to far coasts, buy peace with gifts or break it with missiles. The first to hold the land wins.</p>
+          </div>
+          <label class="fr-field"><span>Your name</span><input id="playerName" type="text" maxlength="18" placeholder="Name your realm" autocomplete="off"></label>
+          <div class="fr-field"><span>Colour</span><div id="swatches" class="swatches"></div></div>
+          <div class="fr-field col"><span>Map <button class="linkish" id="rerollBtn" type="button">New layout</button></span><div id="mapCards" class="map-cards"></div></div>
+          <div class="fr-field"><span>Start</span><div class="seg" data-key="start"><button data-v="pick">Pick a spot</button><button data-v="random">Random</button></div></div>
+          <div class="fr-field"><span>Rival nations</span><div class="seg" data-key="nations"><button data-v="3">3</button><button data-v="5">5</button><button data-v="8">8</button><button data-v="12">12</button></div></div>
+          <div class="fr-field"><span>Warbands</span><div class="seg" data-key="bands"><button data-v="0">None</button><button data-v="8">8</button><button data-v="16">16</button><button data-v="24">24</button></div></div>
+          <div class="fr-field"><span>Difficulty</span><div class="seg" data-key="skill"><button data-v="0.75">Easy</button><button data-v="1">Normal</button><button data-v="1.35">Hard</button></div></div>
+          <div class="fr-field"><span>Win at</span><div class="seg" data-key="win"><button data-v="0.5">50% of land</button><button data-v="0.65">65%</button><button data-v="0.8">80%</button></div></div>
+          <ul class="fr-rules">
+            <li><b>Left-click</b> wild land or a neighbour to attack with the share set by the slider. Click land across water to send a boat.</li>
+            <li><b>Right-click</b> any tile for buildings, alliances, gifts and missile strikes. Keys <kbd>1</kbd>–<kbd>5</kbd> pick a building or the missile.</li>
+            <li>Troops regrow fastest at about 40% of your cap, so don't sit on a full army.</li>
+            <li>Cities raise your cap, ports earn gold and boats, defence posts hold a front, and silos end arguments.</li>
+          </ul>
+          <button class="btn primary fr-go" id="startBtn">Found your realm</button>
+        </div>
+        <div id="overlay" class="overlay hidden">
           <div class="card">
             <h2 id="ovTitle">Frontier</h2>
-            <p id="ovText">Set up a match, then click the map to choose where you start.</p>
-            <div class="controls" id="setup">
-              <label>Rivals <select id="botCount" class="btn"><option>3</option><option selected>5</option><option>7</option></select></label>
-              <label>Rival skill <select id="botSkill" class="btn"><option value="0.7">Relaxed</option><option value="1" selected>Normal</option><option value="1.35">Ruthless</option></select></label>
-            </div>
-            <button class="btn primary" id="startBtn">New map</button>
+            <p id="ovText"></p>
+            <button class="btn primary" id="overlayBtn">Back to setup</button>
           </div>
         </div>
       </div>
@@ -47,7 +66,7 @@
         </label>
         <div class="row">
           <button class="btn small" id="pauseBtn">Pause</button>
-          <button class="btn small" id="restartBtn">New game</button>
+          <button class="btn small" id="restartBtn">Setup</button>
         </div>
         <div id="hover" class="hover help"></div>
         <h3>Leaderboard</h3>
@@ -56,9 +75,9 @@
       </aside>
     </div>
   </main>
-  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
-  <script src="../../js/hidpi.js"></script>
-  <script src="../../js/sfx.js"></script>
-  <script src="frontier.js"></script>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · nine original games in plain HTML, CSS and JavaScript · progress is saved in this browser</footer>
+  <script src="../../js/hidpi.js?v=3"></script>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="frontier.js?v=3"></script>
 </body>
 </html>

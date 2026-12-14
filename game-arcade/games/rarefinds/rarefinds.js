@@ -6,6 +6,10 @@
   const TIER_POINTS = [10, 40, 70, 100];
   const TIER_NAMES = ['Common', 'Uncommon', 'Rare', 'Very rare'];
   const TIER_GEMS = ['⚪', '🔵', '🟣', '🟡'];
+  const LAYERS = ['Topsoil', 'Clay', 'Bedrock', 'Crystal vein'];
+  const DEPTH = [120, 480, 1250, 3000]; // metres dug for each tier
+  const CATS = window.RARE_FINDS_CATEGORIES || [{ id: 'mixed', name: 'Mixed bag' }];
+  let category = 'mixed';
   const STORE = 'arcadeshelf.rarefinds.v1';
 
   const $ = id => document.getElementById(id);
@@ -67,10 +71,11 @@
     return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   }
   function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
-  function pick(rand) {
-    const idx = BANK.map((_, i) => i);
+  function pick(rand, cat) {
+    const pool = cat && cat !== 'mixed' ? BANK.filter(q => q.cat === cat) : BANK;
+    const idx = pool.map((_, i) => i);
     for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-    return idx.slice(0, PER_ROUND).map(i => BANK[i]);
+    return idx.slice(0, PER_ROUND).map(i => pool[i]);
   }
 
   function start(daily) {
@@ -80,7 +85,7 @@
       let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
       rand = seeded(h);
     }
-    round = { daily, qs: pick(rand), i: 0, score: 0, answers: [] };
+    round = { daily, cat: daily ? 'mixed' : category, qs: pick(rand, daily ? 'mixed' : category), i: 0, score: 0, answers: [], depth: 0 };
     show('play');
     ask();
   }
@@ -88,6 +93,7 @@
   function show(id) { ['intro', 'play', 'summary'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 
   function ask() {
+    $('dig').classList.add('hidden');
     const q = round.qs[round.i];
     $('qNum').textContent = `Question ${round.i + 1} / ${PER_ROUND}`;
     $('score').textContent = `Score ${round.score}`;
@@ -115,7 +121,8 @@
     round.answers.push({ q: q.q, raw, hit, pts });
     $('answer').disabled = true;
     $('answerForm').querySelector('button').disabled = true;
-    Sfx.play(!hit ? 'bad' : hit.tier >= 2 ? 'win' : 'good');
+    round.depth += hit ? DEPTH[hit.tier] : 0;
+    dig(hit);
     const res = $('result');
     res.classList.remove('hidden', 'bad');
     if (hit) {
@@ -132,18 +139,59 @@
       const more = names.length - sample.length;
       return `<div><b class="t${t}">${TIER_NAMES[t]} (${TIER_POINTS[t]})</b> ${sample.join(', ')}${more > 0 ? ` … +${more} more` : ''}</div>`;
     }).join('');
-    $('reveal').classList.remove('hidden');
-    $('score').textContent = `Score ${round.score}`;
+    res.classList.add('hidden');
     const next = $('nextBtn');
     next.textContent = round.i + 1 < PER_ROUND ? 'Next question →' : 'See results';
-    next.classList.remove('hidden');
-    next.focus();
+    clearTimeout(submit.t);
+    submit.t = setTimeout(() => {
+      res.classList.remove('hidden'); $('reveal').classList.remove('hidden');
+      $('score').textContent = `Score ${round.score}`;
+      next.classList.remove('hidden'); next.focus();
+    }, reduceMotion ? 0 : 1250);
+  }
+
+  // Dig animation: the drill bores down through the layers to the depth of your answer's tier.
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function dig(hit) {
+    const el = $('dig'), drill = $('drill'), gem = $('gem'), depthEl = $('depthNum');
+    el.classList.remove('hidden', 'struck', 'dry');
+    el.querySelectorAll('.layer').forEach(l => l.classList.remove('lit'));
+    gem.className = 'gem';
+    const tier = hit ? hit.tier : 3;
+    const target = hit ? (tier + 0.5) / 4 : 1;
+    drill.style.transition = 'none'; drill.style.height = '0%';
+    void drill.offsetWidth;
+    const dur = reduceMotion ? 0 : 950;
+    drill.style.transition = `height ${dur}ms cubic-bezier(.5,.05,.6,1)`;
+    drill.style.height = (target * 100) + '%';
+    const goal = hit ? DEPTH[tier] : 0, t0 = performance.now();
+    Sfx.play('click');
+    (function count() {
+      const k = Math.min(1, (performance.now() - t0) / Math.max(1, dur));
+      depthEl.textContent = Math.round((hit ? goal : 3200) * k * k).toLocaleString('en-US') + ' m';
+      if (k < 1) requestAnimationFrame(count);
+    })();
+    setTimeout(() => {
+      if (hit) {
+        el.classList.add('struck');
+        el.querySelectorAll('.layer')[tier].classList.add('lit');
+        gem.style.top = (target * 100) + '%';
+        gem.className = `gem t${tier} pop`;
+        gem.textContent = '';
+        Sfx.play(tier >= 2 ? 'win' : 'good');
+      } else {
+        el.classList.add('dry'); depthEl.textContent = 'Dry hole';
+        Sfx.play('bad');
+      }
+    }, dur);
   }
 
   function finish() {
     show('summary');
     const max = PER_ROUND * 100;
     $('finalScore').textContent = `You scored ${round.score} / ${max}`;
+    $('finalDepth').textContent = `You dug ${round.depth.toLocaleString('en-US')} m · ${CATS.find(c => c.id === round.cat).name}`;
+    store.deepest = Math.max(store.deepest || 0, round.depth);
     $('recap').innerHTML = round.answers.map(a => `<li>${a.q}: <b>${a.hit ? cap(a.hit.display) : (a.raw ? escapeHtml(a.raw) : '-')}</b> <span>${a.hit ? TIER_GEMS[a.hit.tier] + ' +' + a.pts : '✖ 0'}</span></li>`).join('');
     const key = round.daily ? 'daily-' + todayKey() : 'random';
     store.best = Math.max(store.best || 0, round.score);
@@ -165,7 +213,7 @@
 
   function shareText() {
     const gems = round.answers.map(a => (a.hit ? TIER_GEMS[a.hit.tier] : '✖')).join('');
-    return `Rare Finds ${round.daily ? todayKey() : '(random)'}: ${round.score}/${PER_ROUND * 100}${round.daily && store.streak > 1 ? ` · ${store.streak}-day streak` : ''}\n${gems}`;
+    return `Rare Finds ${round.daily ? todayKey() : `(${CATS.find(c => c.id === round.cat).name})`}: ${round.score}/${PER_ROUND * 100}${round.daily && store.streak > 1 ? ` · ${store.streak}-day streak` : ''}\n${gems}`;
   }
 
   function updateBest() {
@@ -186,7 +234,12 @@
   $('nextBtn').addEventListener('click', () => { round.i++; if (round.i < PER_ROUND) ask(); else finish(); });
   $('dailyBtn').addEventListener('click', () => start(true));
   $('randomBtn').addEventListener('click', () => start(false));
+  $('cats').innerHTML = CATS.map(c => `<button class="cat" data-c="${c.id}">${c.name}<small>${c.id === 'mixed' ? BANK.length : BANK.filter(q => q.cat === c.id).length} prompts</small></button>`).join('');
+  const syncCats = () => { document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b.dataset.c === category)); $('randomBtn').textContent = category === 'mixed' ? 'Random round' : `Play ${CATS.find(c => c.id === category).name}`; };
+  $('cats').addEventListener('click', e => { const b = e.target.closest('.cat'); if (b) { category = b.dataset.c; syncCats(); } });
+  syncCats();
   $('againBtn').addEventListener('click', () => start(false));
+  $('menuBtn').addEventListener('click', () => show('intro'));
   $('copyBtn').addEventListener('click', () => {
     const txt = shareText();
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Result copied'), () => toast(txt));
@@ -194,6 +247,6 @@
   });
 
   // Exposed for automated checks only.
-  window.__rareFinds = { judge, normalize };
+  window.__rareFinds = { judge, normalize, get round() { return round; } };
   updateBest();
 })();

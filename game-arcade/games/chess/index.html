@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chess · Arcade Shelf</title>
-  <link rel="stylesheet" href="../../css/site.css">
-  <link rel="stylesheet" href="chess.css">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="chess.css?v=3">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="../../index.html">Arcade<span>Shelf</span></a>
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
     <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
   </header>
   <main>
@@ -49,20 +49,16 @@
         </div>
         <div id="playPanel">
         <div class="rating-line">Your rating vs computer: <b id="myRating">1200</b> <span class="muted" id="myRecord"></span></div>
+        <div id="botPicker" class="bot-picker">
+          <div class="bp-head">Opponent <span class="muted">· ratings are estimates</span></div>
+          <div id="botList" class="bot-list"></div>
+          <div id="botBlurb" class="bot-blurb"></div>
+        </div>
         <div class="controls">
           <label>Mode
             <select id="mode" class="btn">
               <option value="ai">vs Computer</option>
               <option value="pvp">Two players (same device)</option>
-            </select>
-          </label>
-          <label id="levelWrap">Computer
-            <select id="level" class="btn">
-              <option value="1">1 · Beginner</option>
-              <option value="2">2 · Casual</option>
-              <option value="3" selected>3 · Club</option>
-              <option value="4">4 · Advanced</option>
-              <option value="5">5 · Expert</option>
             </select>
           </label>
           <label id="colorWrap">Play as
@@ -109,12 +105,12 @@
       </aside>
     </div>
   </main>
-  <footer class="site-footer">Arcade Shelf · original browser games · plain HTML, CSS &amp; JavaScript</footer>
-  <script src="../../js/hidpi.js"></script>
-  <script src="../../js/sfx.js"></script>
-  <script src="engine.js"></script>
-  <script src="pieces.js"></script>
-  <script src="puzzles.js"></script>
-  <script src="chess.js"></script>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · nine original games in plain HTML, CSS and JavaScript · progress is saved in this browser</footer>
+  <script src="../../js/hidpi.js?v=3"></script>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="engine.js?v=3"></script>
+  <script src="pieces.js?v=3"></script>
+  <script src="puzzles.js?v=3"></script>
+  <script src="chess.js?v=3"></script>
 </body>
 </html>

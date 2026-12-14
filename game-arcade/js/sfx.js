@@ -95,7 +95,7 @@ window.Sfx = (() => {
     muted = m;
     try { localStorage.setItem(KEY, m ? '1' : '0'); } catch (e) { /* ignore */ }
     const b = document.getElementById('muteBtn');
-    if (b) { b.textContent = m ? '🔇 Sound off' : '🔊 Sound on'; b.setAttribute('aria-pressed', String(m)); }
+    if (b) { b.textContent = m ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(m)); }
   }
 
   // Inject the mute toggle into the header nav.

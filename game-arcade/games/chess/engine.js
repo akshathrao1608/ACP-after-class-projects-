@@ -286,23 +286,48 @@ function chessEngineFactory() {
     const root = legalMoves(s);
     if (!root.length) return null;
     let best = root[0], bestScore = -Infinity, reached = 0, pv = null;
+    let lastScores = null;
     for (let depth = 1; depth <= L.depth; depth++) {
       try {
         let iterBest = null, iterScore = -Infinity, alpha = -Infinity;
+        const scores = new Map();
         for (const m of order(s, root.slice(), pv)) {
           const noise = L.noise ? (Math.random() * 2 - 1) * L.noise : 0;
-          const v = -S.negamax(makeMove(s, m), depth - 1, -Infinity, -alpha + Math.abs(noise) + 1, 1, L.q) + noise;
+          const bonus = L.style ? styleBonus(s, m, L.style) : 0;
+          const v = -S.negamax(makeMove(s, m), depth - 1, -Infinity, -alpha + Math.abs(noise) + bonus + 1, 1, L.q) + noise + bonus;
+          scores.set(m, v);
           if (v > iterScore) { iterScore = v; iterBest = m; }
           if (v > alpha) alpha = v;
         }
-        best = iterBest; bestScore = iterScore; reached = depth; pv = iterBest;
+        best = iterBest; bestScore = iterScore; reached = depth; pv = iterBest; lastScores = scores;
         if (Math.abs(bestScore) > MATE - 100) break;
       } catch (e) {
         if (e !== 'timeout') throw e;
         break;
       }
     }
+    // Weaker personalities sometimes play a clearly worse (but not suicidal) move.
+    if (L.blunder && lastScores && Math.random() < L.blunder && Math.abs(bestScore) < MATE - 100) {
+      const worse = [...lastScores].filter(([, v]) => v < bestScore - 60 && v > bestScore - (L.blunderSize || 350) && v > -MATE + 100);
+      if (worse.length) { const [m, v] = worse[Math.floor(Math.random() * worse.length)]; best = m; bestScore = v; }
+    }
     return { move: best, score: bestScore, depth: reached };
+  }
+  // Playing-style nudges at the root, in centipawns. style: { capture, check, push, queen, castle, king }
+  function styleBonus(s, m, st) {
+    let v = 0;
+    const p = typeOf(s.b[m.from]);
+    if (m.capture) v += st.capture || 0;
+    if (m.castle) v += st.castle || 0;
+    if (p === 'P') v += st.push || 0;
+    if (p === 'Q' && s.full < 12) v += st.queen || 0;
+    if (st.check && inCheck(makeMove(s, m), s.turn === 'w' ? 'b' : 'w')) v += st.check;
+    if (st.king) {
+      // Moving pieces towards the enemy king.
+      const ek = s.b.findIndex(x => x === (s.turn === 'w' ? 'k' : 'K'));
+      if (ek >= 0) { const d = q => Math.max(Math.abs((q >> 3) - (ek >> 3)), Math.abs((q & 7) - (ek & 7))); v += (d(m.from) - d(m.to)) * st.king; }
+    }
+    return v;
   }
   function bestMove(s, level) { const r = search(s, level); return r && r.move; }
 

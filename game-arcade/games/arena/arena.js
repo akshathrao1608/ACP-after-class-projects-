@@ -26,6 +26,15 @@
     { name: 'Breacher', primary: 3, speed: 0.95, hp: 125, desc: 'Shotgun + pistol. 125 health, brutal up close.' },
   ];
   const BASE_FOV = 78;
+  // Bot difficulty, chosen with the slider on the start screen.
+  const DIFFICULTY = [
+    { name: 'Recruit',   react: 0.85, fire: 1.0,  acc: 0.7,  dmg: 5,  speed: 2.1, hp: 85,  track: 0.5,  strafe: 1.6, focus: 1.0,  bots: 3 },
+    { name: 'Regular',   react: 0.6,  fire: 0.72, acc: 1.0,  dmg: 7,  speed: 2.5, hp: 100, track: 0.6,  strafe: 1.2, focus: 0.9,  bots: 4 },
+    { name: 'Veteran',   react: 0.34, fire: 0.44, acc: 1.35, dmg: 10, speed: 2.9, hp: 105, track: 0.75, strafe: 0.9, focus: 0.68, bots: 4 },
+    { name: 'Elite',     react: 0.22, fire: 0.34, acc: 1.6,  dmg: 13, speed: 3.3, hp: 120, track: 0.85, strafe: 0.7, focus: 0.55, bots: 5 },
+    { name: 'Nightmare', react: 0.16, fire: 0.28, acc: 1.8,  dmg: 15, speed: 3.7, hp: 130, track: 0.9,  strafe: 0.5, focus: 0.45, bots: 5 },
+  ];
+  let diff = DIFFICULTY[2];
 
   // Maps: '1' wall (tall), '3' cover block, '2' crate (jumpable), '.' floor
   const MAPS = [
@@ -273,7 +282,7 @@
     const pool = cands.length ? cands : OPEN;
     const [x, y] = pool[Math.floor(Math.random() * pool.length)];
     enemies.push({
-      x, y, hp: 100, cd: 1 + Math.random(), strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, face: 0,
+      x, y, hp: diff.hp, maxHp: diff.hp, seen: 0, cd: 1 + Math.random(), strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, face: 0,
       name: 'Bot ' + BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)],
       color: BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)], flash: 0, hurt: 0, walk: Math.random() * 6, moving: false,
       kills: 0, deaths: 0, dead: 0, target: null,
@@ -447,7 +456,7 @@
     flowTimer -= dt; if (flowTimer <= 0) computeFlow();
     updateEnemies(dt);
     if (mode !== 'playing') return;
-    if (matchType === 'rounds' && enemies.length < MAX_ENEMIES) { spawnTimer -= dt; if (spawnTimer <= 0) { spawnEnemy(); spawnTimer = 1.6; } }
+    if (matchType === 'rounds' && enemies.length < diff.bots) { spawnTimer -= dt; if (spawnTimer <= 0) { spawnEnemy(); spawnTimer = 1.6; } }
     tickEffects(dt);
   }
   function tickEffects(dt) {
@@ -533,7 +542,7 @@
   function respawnBot(e) {
     const others = [[P.x, P.y], ...enemies.filter(o => o !== e && !o.dead).map(o => [o.x, o.y])];
     const sp = farthestOpen(others, 4)[Math.floor(Math.random() * 4)];
-    Object.assign(e, { x: sp[0], y: sp[1], hp: 100, dead: 0, cd: 1 + Math.random(), target: null });
+    Object.assign(e, { x: sp[0], y: sp[1], hp: diff.hp, dead: 0, seen: 0, cd: 1 + Math.random(), target: null });
   }
   function endFFA(reason) {
     if (mode !== 'playing') return;
@@ -557,31 +566,36 @@
       let tgt = null, tdist = Infinity, teye = 0;
       const consider = (o, ox, oy, oeye) => {
         const d = Math.hypot(ox - e.x, oy - e.y);
-        const bias = o === e.target ? 0.6 : 1; // keep fighting whoever shot us
+        // Keep fighting whoever shot us; harder bots also go for the player first.
+        const bias = (o === e.target ? 0.6 : 1) * (o === P ? diff.focus : 1);
         if (d * bias < tdist && d < 16 && los(e.x, 0.85, e.y, ox, oeye, oy)) { tgt = o; tdist = d * bias; teye = oeye; }
       };
       if (P.dead <= 0) consider(P, P.x, P.y, peye);
       if (matchType === 'ffa') for (const o of enemies) if (o !== e && !o.dead) consider(o, o.x, o.y, 0.85);
       if (e.target && e.target.dead) e.target = null;
+      // Reaction time: a bot must see the same target for a moment before it can shoot.
+      if (tgt !== e.lastTgt) { e.lastTgt = tgt; e.seen = 0; }
+      if (tgt) e.seen += dt;
       let mx = 0, my = 0;
       if (tgt) {
         const tx = tgt === P ? P.x : tgt.x, ty = tgt === P ? P.y : tgt.y;
         const dx = tx - e.x, dy = ty - e.y, dist = Math.hypot(dx, dy);
         e.face = Math.atan2(dx, dy);
         e.strafeT -= dt;
-        if (e.strafeT <= 0) { e.strafe *= -1; e.strafeT = 0.5 + Math.random() * 1.2; }
+        if (e.strafeT <= 0) { e.strafe *= -1; e.strafeT = diff.strafe * (0.4 + Math.random() * 0.9); }
         const nx = dx / dist, ny = dy / dist;
         const approach = dist > 5 ? 0.7 : dist < 2.5 ? -0.5 : 0;
         mx = -ny * e.strafe * 0.8 + nx * approach; my = nx * e.strafe * 0.8 + ny * approach;
         e.cd -= dt;
-        if (e.cd <= 0) {
-          e.cd = 0.7 + Math.random() * 0.6; e.flash = 0.07;
+        if (e.cd <= 0 && e.seen >= diff.react) {
+          e.cd = diff.fire * (0.8 + Math.random() * 0.5); e.flash = 0.07;
           const near = Math.hypot(P.x - e.x, P.y - e.y);
           if (near < 9) Sfx.play('enemyShot');
           if (tgt === P) {
-            const chance = Math.max(0.1, 0.7 - dist * 0.04) * (pMoving ? 0.6 : 1) * (P.z > 0.05 ? 0.7 : 1) * (P.slide > 0 ? 0.5 : 1) * (Math.hypot(P.vx, P.vy) > 7 ? 0.7 : 1);
+            const evade = (pMoving ? diff.track : 1) * (P.z > 0.05 ? 0.55 + diff.track * 0.35 : 1) * (P.slide > 0 ? 0.5 : 1) * (Math.hypot(P.vx, P.vy) > 7 ? 0.55 + diff.track * 0.3 : 1);
+            const chance = Math.min(0.95, Math.max(0.08, 0.62 - dist * 0.035) * diff.acc * evade);
             if (Math.random() < chance) {
-              const dmg = 7 + Math.floor(Math.random() * 5);
+              const dmg = diff.dmg + Math.floor(Math.random() * 4) + (Math.random() < 0.08 * diff.acc ? diff.dmg : 0); // occasional headshot
               P.hp -= dmg; P.lastHurt = performance.now() / 1000; damageFlash = 0.6;
               dmgDirs.push({ ang: Math.atan2(e.y - P.y, e.x - P.x), t: 1.2 });
               Sfx.play('hurt');
@@ -595,7 +609,7 @@
               }
             }
           } else if (Math.random() < Math.max(0.15, 0.65 - dist * 0.04)) {
-            damageBot(tgt, 8 + Math.floor(Math.random() * 6), e, false, 'rifle');
+            damageBot(tgt, diff.dmg + Math.floor(Math.random() * 5), e, false, 'rifle');
             if (mode !== 'playing') return;
           }
         }
@@ -612,7 +626,7 @@
         e.cd = Math.max(e.cd, 0.45);
       }
       for (const o of enemies) if (o !== e && !o.dead) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 0.7 && d > 0) { mx += (e.x - o.x) / d; my += (e.y - o.y) / d; } }
-      e.moving = tryMove(e, mx * 2.4 * dt, my * 2.4 * dt, 0.25, 0) && (mx || my);
+      e.moving = tryMove(e, mx * diff.speed * dt, my * diff.speed * dt, 0.25, 0) && (mx || my);
       if (e.moving) e.walk += dt * 10;
     }
   }
@@ -950,6 +964,11 @@
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'playing') pause(); });
   window.addEventListener('blur', () => { if (mode === 'playing') pause(); });
+  const diffEl = $('diff');
+  try { const d = localStorage.getItem('arcadeshelf.arena.diff'); if (d) diffEl.value = d; } catch (e) { /* ignore */ }
+  const showDiff = () => { diff = DIFFICULTY[Math.round(+diffEl.value) - 1] || DIFFICULTY[2]; $('diffVal').textContent = diff.name; };
+  showDiff();
+  diffEl.addEventListener('input', () => { showDiff(); try { localStorage.setItem('arcadeshelf.arena.diff', diffEl.value); } catch (e) { /* ignore */ } });
   $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensVal').textContent = sens.toFixed(1); });
   function lockPointer() { try { const r = glc.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) { /* keyboard look still works */ } }
   function pause() {

@@ -15,7 +15,7 @@
 .captured .cap { display: inline-block; width: 18px; height: 18px; margin-right: -6px; }
 .captured .cap svg { width: 100%; height: 100%; }
 .captured .adv { font-size: 12px; color: var(--muted); margin-left: 10px; }
-.clock { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 20px; background: #262a45; color: #9aa3c7; padding: 4px 12px; border-radius: 6px; min-width: 86px; text-align: right; }
+.clock { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 20px; background: #2a251f; color: #aaa196; padding: 4px 12px; border-radius: 6px; min-width: 86px; text-align: right; }
 .clock.active { background: #f2f0ea; color: #1b1d26; }
 .clock.low.active { background: #f87171; color: #fff; }
 
@@ -65,24 +65,24 @@
 .controls select { min-width: 180px; }
 .nav-row { display: flex; gap: 6px; }
 .nav-row .btn { flex: 1; }
-.moves { margin: 0; padding: 0 0 0 34px; max-height: 300px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: #12152a; border-radius: 8px; padding-top: 6px; padding-bottom: 6px; }
+.moves { margin: 0; padding: 0 0 0 34px; max-height: 300px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: #17130f; border-radius: 8px; padding-top: 6px; padding-bottom: 6px; }
 .moves li { padding: 2px 0; color: var(--muted); }
 .moves .mv { display: inline-block; min-width: 76px; padding: 1px 6px; border-radius: 4px; cursor: pointer; color: var(--text); }
-.moves .mv:hover { background: #262a45; }
-.moves .mv.cur { background: #3a4180; }
-.tabs { display: flex; gap: 4px; background: #12152a; padding: 4px; border-radius: 10px; }
+.moves .mv:hover { background: #2a251f; }
+.moves .mv.cur { background: #4a4238; }
+.tabs { display: flex; gap: 4px; background: #17130f; padding: 4px; border-radius: 10px; }
 .tab { flex: 1; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 700; padding: 8px; border-radius: 8px; cursor: pointer; }
-.tab.active { background: #3a4180; color: var(--text); }
+.tab.active { background: #4a4238; color: var(--text); }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
 .rating-line { font-size: 14px; color: var(--muted); }
 .rating-line b { color: var(--accent); font-size: 16px; }
 .check-line { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
 .puzzle-panel { display: flex; flex-direction: column; gap: 10px; }
-.pz-card { display: flex; gap: 8px; background: #12152a; border-radius: 10px; padding: 10px; }
+.pz-card { display: flex; gap: 8px; background: #17130f; border-radius: 10px; padding: 10px; }
 .pz-card div { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .pz-card b { font-size: 17px; }
-.pz-feedback { min-height: 44px; padding: 10px 12px; border-radius: 10px; background: #12152a; font-weight: 700; }
+.pz-feedback { min-height: 44px; padding: 10px 12px; border-radius: 10px; background: #17130f; font-weight: 700; }
 .pz-feedback.good { background: #1d4a33; color: #8ff0b6; }
 .pz-feedback.bad { background: #4d1f27; color: #ffb3b3; }
 .analysis { display: flex; flex-direction: column; gap: 8px; }
@@ -99,3 +99,13 @@
 .dot-inaccuracy { fill: #f2c94c; } .dot-mistake { fill: #f2994a; } .dot-blunder { fill: #eb5757; }
 .rating-change { color: var(--text); }
 .rating-change b { color: var(--accent); }
+.bot-picker { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.bp-head { font-size: 13px; font-weight: 700; }
+.bot-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+.bot { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.bot.on { border-color: var(--accent); background: rgba(255,255,255,.08); }
+.bot .av { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+.bot .bn { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; line-height: 1.15; }
+.bot .bn small { font-weight: 500; color: var(--muted); font-size: 11px; }
+.bot .rec { margin-left: auto; font-size: 10.5px; color: var(--muted); }
+.bot-blurb { font-size: 12.5px; color: var(--muted); min-height: 18px; }

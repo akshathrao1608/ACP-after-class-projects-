@@ -3,184 +3,356 @@
 // "a|b|c" means the answer is shown as "a" and also accepted as "b" or "c".
 // Tier placement is a hand-made estimate of how often people would give each answer.
 window.RARE_FINDS_QUESTIONS = [
-  { q: 'Name a living reptile', tiers: [
+  { cat: 'nature', q: 'Name a living reptile', tiers: [
     ['snake', 'lizard', 'turtle', 'crocodile|croc', 'alligator|gator'],
     ['iguana', 'gecko', 'chameleon', 'tortoise', 'python', 'cobra', 'rattlesnake', 'komodo dragon|komodo', 'boa constrictor|boa', 'sea turtle'],
     ['gila monster', 'anaconda', 'monitor lizard|monitor', 'gharial|gavial', 'caiman', 'bearded dragon', 'skink', 'king cobra', 'black mamba|mamba', 'viper', 'anole', 'leatherback turtle|leatherback', 'box turtle', 'snapping turtle', 'saltwater crocodile|saltie'],
     ['tuatara', 'thorny devil', 'basilisk|basilisk lizard|jesus lizard', 'amphisbaenian|worm lizard', 'slow worm|slowworm', 'frilled lizard|frill necked lizard', 'inland taipan|taipan', 'horned lizard|horned toad', 'matamata|mata mata', 'galapagos tortoise|giant tortoise', 'tegu', 'uromastyx', 'glass lizard', 'blind snake', 'sidewinder', 'boomslang', 'gaboon viper', 'marine iguana', 'chuckwalla'],
   ] },
-  { q: 'Name a country in Africa', tiers: [
+  { cat: 'geo', q: 'Name a country in Africa', tiers: [
     ['egypt', 'nigeria', 'south africa', 'kenya', 'morocco', 'ethiopia'],
     ['ghana', 'algeria', 'tanzania', 'uganda', 'sudan', 'somalia', 'libya', 'tunisia', 'zimbabwe', 'senegal', 'madagascar', 'democratic republic of the congo|drc|congo|dr congo|republic of the congo', 'rwanda', 'cameroon', 'angola'],
     ['mali', 'niger', 'chad', 'zambia', 'namibia', 'botswana', 'mozambique', 'ivory coast|cote divoire', 'malawi', 'liberia', 'sierra leone', 'guinea', 'burkina faso', 'mauritania', 'eritrea', 'south sudan', 'gabon', 'benin', 'togo', 'burundi', 'lesotho'],
     ['eswatini|swaziland', 'djibouti', 'comoros', 'cape verde|cabo verde', 'sao tome and principe|sao tome', 'seychelles', 'mauritius', 'equatorial guinea', 'guinea bissau', 'gambia', 'central african republic', 'western sahara'],
   ] },
-  { q: 'Name a planet, dwarf planet or moon in our solar system', tiers: [
+  { cat: 'nature', q: 'Name a planet, dwarf planet or moon in our solar system', tiers: [
     ['earth', 'mars', 'jupiter', 'saturn', 'moon|luna', 'venus', 'mercury'],
     ['neptune', 'uranus', 'pluto', 'titan', 'europa'],
     ['io', 'ganymede', 'callisto', 'ceres', 'phobos', 'deimos', 'enceladus', 'triton', 'eris'],
     ['makemake', 'haumea', 'charon', 'miranda', 'titania', 'oberon', 'rhea', 'iapetus', 'dione', 'tethys', 'mimas', 'hyperion', 'nereid', 'proteus', 'ariel', 'umbriel', 'amalthea', 'phoebe', 'sedna'],
   ] },
-  { q: 'Name a chemical element', tiers: [
+  { cat: 'nature', q: 'Name a chemical element', tiers: [
     ['oxygen', 'hydrogen', 'carbon', 'gold', 'iron', 'helium', 'nitrogen'],
     ['silver', 'copper', 'sodium', 'calcium', 'neon', 'uranium', 'lead', 'aluminium|aluminum', 'zinc', 'chlorine', 'potassium', 'platinum', 'mercury', 'sulfur|sulphur', 'lithium'],
     ['magnesium', 'titanium', 'tin', 'nickel', 'iodine', 'argon', 'cobalt', 'plutonium', 'silicon', 'phosphorus', 'fluorine', 'chromium', 'tungsten', 'radium', 'radon', 'boron', 'krypton', 'xenon', 'manganese', 'caesium|cesium', 'bromine'],
     ['beryllium', 'scandium', 'vanadium', 'gallium', 'germanium', 'arsenic', 'selenium', 'rubidium', 'strontium', 'yttrium', 'zirconium', 'niobium', 'molybdenum', 'technetium', 'ruthenium', 'rhodium', 'palladium', 'cadmium', 'indium', 'antimony', 'tellurium', 'barium', 'lanthanum', 'cerium', 'praseodymium', 'neodymium', 'promethium', 'samarium', 'europium', 'gadolinium', 'terbium', 'dysprosium', 'holmium', 'erbium', 'thulium', 'ytterbium', 'lutetium', 'hafnium', 'tantalum', 'rhenium', 'osmium', 'iridium', 'thallium', 'bismuth', 'polonium', 'astatine', 'francium', 'actinium', 'thorium', 'protactinium', 'neptunium', 'americium', 'curium', 'berkelium', 'californium', 'einsteinium', 'fermium', 'mendelevium', 'nobelium', 'lawrencium', 'rutherfordium', 'dubnium', 'seaborgium', 'bohrium', 'hassium', 'meitnerium', 'darmstadtium', 'roentgenium', 'copernicium', 'nihonium', 'flerovium', 'moscovium', 'livermorium', 'tennessine', 'oganesson'],
   ] },
-  { q: 'Name a breed of dog', tiers: [
+  { cat: 'nature', q: 'Name a breed of dog', tiers: [
     ['labrador retriever|labrador|lab', 'golden retriever', 'german shepherd', 'poodle', 'bulldog', 'beagle', 'chihuahua'],
     ['siberian husky|husky', 'pug', 'rottweiler', 'dachshund|sausage dog', 'boxer', 'dobermann|doberman|doberman pinscher', 'corgi|welsh corgi', 'great dane', 'yorkshire terrier|yorkie', 'shih tzu', 'border collie', 'pit bull|pitbull|american pit bull terrier'],
     ['dalmatian', 'greyhound', 'saint bernard|st bernard', 'bloodhound', 'maltese', 'pomeranian', 'cocker spaniel', 'collie|rough collie', 'akita', 'shiba inu|shiba', 'samoyed', 'mastiff', 'australian shepherd', 'jack russell terrier|jack russell', 'french bulldog|frenchie', 'bernese mountain dog', 'whippet', 'basset hound', 'schnauzer', 'newfoundland'],
     ['basenji', 'vizsla', 'weimaraner', 'xoloitzcuintli|xolo', 'komondor', 'puli', 'borzoi', 'saluki', 'affenpinscher', 'bichon frise|bichon', 'papillon', 'keeshond', 'shar pei', 'chow chow|chow', 'leonberger', 'kuvasz', 'lagotto romagnolo', 'otterhound', 'pharaoh hound', 'rhodesian ridgeback', 'bedlington terrier', 'dogo argentino', 'cane corso', 'tibetan mastiff', 'irish wolfhound', 'afghan hound', 'havanese', 'coton de tulear'],
   ] },
-  { q: 'Name a fruit', tiers: [
+  { cat: 'food', q: 'Name a fruit', tiers: [
     ['apple', 'banana', 'orange', 'strawberry', 'grape', 'mango', 'watermelon'],
     ['pineapple', 'peach', 'pear', 'cherry', 'blueberry', 'kiwi|kiwifruit', 'lemon', 'raspberry', 'plum', 'coconut', 'lime', 'cantaloupe|melon'],
     ['pomegranate', 'papaya', 'apricot', 'fig', 'grapefruit', 'nectarine', 'blackberry', 'cranberry', 'guava', 'passion fruit', 'honeydew', 'tangerine', 'clementine', 'avocado', 'tomato', 'date', 'persimmon', 'lychee|litchi'],
     ['durian', 'rambutan', 'mangosteen', 'jackfruit', 'dragon fruit|pitaya', 'starfruit|carambola', 'kumquat', 'quince', 'gooseberry', 'elderberry', 'loquat', 'tamarind', 'soursop|guanabana', 'feijoa', 'salak|snake fruit', 'cherimoya', 'longan', 'jabuticaba', 'yuzu', 'ugli fruit', 'mulberry', 'boysenberry', 'physalis', 'medlar', 'pawpaw', 'acai'],
   ] },
-  { q: 'Name a musical instrument', tiers: [
+  { cat: 'arts', q: 'Name a musical instrument', tiers: [
     ['piano', 'guitar', 'drums|drum', 'violin', 'flute', 'trumpet', 'saxophone|sax'],
     ['cello', 'clarinet', 'harp', 'bass guitar|bass', 'ukulele', 'trombone', 'keyboard', 'harmonica', 'tuba', 'xylophone', 'banjo', 'accordion', 'organ'],
     ['oboe', 'bassoon', 'french horn|horn', 'viola', 'double bass|contrabass|upright bass', 'mandolin', 'tambourine', 'triangle', 'bagpipes|bagpipe', 'piccolo', 'timpani', 'cymbals|cymbal', 'synthesizer|synth', 'recorder', 'sitar', 'marimba', 'glockenspiel'],
     ['theremin', 'didgeridoo', 'hurdy gurdy', 'lute', 'harpsichord', 'celesta', 'dulcimer', 'zither', 'koto', 'shamisen', 'erhu', 'bouzouki', 'balalaika', 'oud', 'kalimba|thumb piano', 'tabla', 'djembe', 'steelpan|steel drum|steel pan', 'ocarina', 'euphonium', 'sousaphone', 'cor anglais|english horn', 'contrabassoon', 'vibraphone', 'castanets', 'cajon', 'bodhran', 'mbira', 'duduk', 'kora', 'handpan|hang drum'],
   ] },
-  { q: 'Name a US state', tiers: [
+  { cat: 'geo', q: 'Name a US state', tiers: [
     ['california', 'texas', 'new york', 'florida', 'alaska', 'hawaii'],
     ['washington', 'ohio', 'georgia', 'illinois', 'michigan', 'arizona', 'colorado', 'nevada', 'pennsylvania', 'massachusetts', 'oregon', 'utah', 'virginia', 'new jersey', 'north carolina', 'tennessee'],
     ['louisiana', 'minnesota', 'wisconsin', 'missouri', 'kentucky', 'alabama', 'maryland', 'indiana', 'south carolina', 'oklahoma', 'connecticut', 'iowa', 'kansas', 'new mexico', 'mississippi', 'maine', 'montana', 'arkansas'],
     ['idaho', 'nebraska', 'wyoming', 'vermont', 'new hampshire', 'rhode island', 'delaware', 'west virginia', 'north dakota', 'south dakota'],
   ] },
-  { q: 'Name a bone in the human body', tiers: [
+  { cat: 'nature', q: 'Name a bone in the human body', tiers: [
     ['skull', 'femur|thigh bone', 'rib|ribs', 'spine'],
     ['tibia|shin bone|shinbone', 'fibula', 'humerus', 'pelvis', 'mandible|jaw|jawbone', 'clavicle|collarbone', 'patella|kneecap', 'radius', 'ulna', 'sternum|breastbone', 'vertebra|vertebrae'],
     ['scapula|shoulder blade', 'sacrum', 'coccyx|tailbone', 'cranium', 'phalanges|phalanx', 'metacarpals|metacarpal', 'metatarsals|metatarsal', 'ilium|hip bone|hipbone', 'maxilla', 'stapes|stirrup', 'hyoid', 'carpals|carpal', 'tarsals|tarsal', 'calcaneus|heel bone'],
     ['incus|anvil', 'malleus|hammer', 'ischium', 'pubis', 'sphenoid', 'ethmoid', 'vomer', 'zygomatic|cheekbone', 'lacrimal', 'palatine', 'temporal bone|temporal', 'parietal', 'occipital', 'frontal bone|frontal', 'talus', 'navicular', 'cuboid', 'cuneiform', 'scaphoid', 'lunate', 'triquetrum', 'pisiform', 'trapezium', 'trapezoid', 'capitate', 'hamate', 'atlas', 'axis', 'nasal bone', 'sesamoid'],
   ] },
-  { q: 'Name a programming language', tiers: [
+  { cat: 'gk', q: 'Name a programming language', tiers: [
     ['python', 'javascript|js', 'java', 'c', 'c++|cpp', 'c#|csharp|c sharp'],
     ['ruby', 'php', 'swift', 'go|golang', 'rust', 'typescript', 'sql', 'kotlin', 'r', 'scratch'],
     ['perl', 'scala', 'haskell', 'lua', 'matlab', 'dart', 'assembly', 'fortran', 'cobol', 'visual basic|vb', 'objective c', 'julia', 'bash|shell', 'pascal', 'lisp', 'elixir'],
     ['erlang', 'clojure', 'f#|fsharp', 'ocaml', 'prolog', 'ada', 'smalltalk', 'zig', 'nim', 'crystal', 'elm', 'racket', 'scheme', 'forth', 'apl', 'groovy', 'delphi', 'haxe', 'd', 'simula', 'algol', 'basic', 'logo', 'coffeescript', 'solidity', 'vhdl', 'verilog', 'abap', 'raku'],
   ] },
-  { q: 'Name a play by William Shakespeare', tiers: [
+  { cat: 'arts', q: 'Name a play by William Shakespeare', tiers: [
     ['romeo and juliet', 'hamlet', 'macbeth'],
     ['othello', 'king lear', 'a midsummer nights dream', 'the tempest', 'julius caesar', 'much ado about nothing', 'twelfth night', 'the merchant of venice'],
     ['the taming of the shrew', 'as you like it', 'richard iii|richard the third|richard 3', 'henry v|henry the fifth|henry 5', 'antony and cleopatra', 'the winters tale', 'coriolanus', 'titus andronicus'],
     ['cymbeline', 'pericles', 'timon of athens', 'troilus and cressida', 'measure for measure', 'alls well that ends well', 'loves labours lost|loves labors lost', 'the two gentlemen of verona', 'the comedy of errors', 'the merry wives of windsor', 'king john', 'richard ii|richard the second|richard 2', 'henry iv|henry the fourth|henry 4', 'henry vi|henry the sixth|henry 6', 'henry viii|henry the eighth|henry 8', 'the two noble kinsmen'],
   ] },
-  { q: 'Name a marine mammal', tiers: [
+  { cat: 'nature', q: 'Name a marine mammal', tiers: [
     ['whale', 'dolphin', 'seal'],
     ['orca|killer whale', 'sea lion', 'walrus', 'blue whale', 'humpback whale|humpback', 'sea otter|otter', 'manatee|sea cow'],
     ['narwhal', 'beluga|beluga whale', 'porpoise', 'sperm whale', 'dugong', 'polar bear', 'elephant seal', 'fur seal', 'grey whale|gray whale'],
     ['vaquita', 'minke whale|minke', 'bowhead whale|bowhead', 'right whale', 'fin whale', 'sei whale', 'pilot whale', 'beaked whale', 'leopard seal', 'harp seal', 'monk seal', 'weddell seal', 'hooded seal', 'steller sea lion', 'river dolphin', 'bottlenose dolphin'],
   ] },
-  { q: 'Name a capital city in Europe', tiers: [
+  { cat: 'geo', q: 'Name a capital city in Europe', tiers: [
     ['london', 'paris', 'rome', 'berlin', 'madrid'],
     ['amsterdam', 'vienna', 'athens', 'dublin', 'lisbon', 'moscow', 'brussels', 'prague', 'stockholm', 'oslo', 'copenhagen', 'warsaw'],
     ['budapest', 'helsinki', 'bern', 'edinburgh', 'cardiff', 'kyiv|kiev', 'bucharest', 'belgrade', 'zagreb', 'reykjavik', 'sofia', 'minsk'],
     ['vilnius', 'riga', 'tallinn', 'ljubljana', 'bratislava', 'sarajevo', 'skopje', 'podgorica', 'tirana', 'chisinau', 'valletta', 'luxembourg', 'monaco', 'vaduz', 'andorra la vella', 'san marino', 'vatican city', 'nicosia', 'belfast'],
   ] },
-  { q: 'Name a vegetable', tiers: [
+  { cat: 'food', q: 'Name a vegetable', tiers: [
     ['carrot', 'broccoli', 'potato', 'lettuce', 'onion', 'tomato', 'corn|sweetcorn'],
     ['cucumber', 'spinach', 'peas|pea', 'cauliflower', 'celery', 'bell pepper|pepper', 'cabbage', 'green beans|green bean', 'zucchini|courgette', 'mushroom'],
     ['asparagus', 'kale', 'eggplant|aubergine', 'sweet potato', 'beetroot|beet', 'radish', 'brussels sprouts|brussels sprout', 'garlic', 'leek', 'pumpkin', 'squash', 'artichoke', 'turnip'],
     ['kohlrabi', 'parsnip', 'rutabaga|swede', 'okra', 'bok choy|pak choi', 'swiss chard|chard', 'fennel', 'jicama', 'celeriac', 'salsify', 'watercress', 'endive', 'radicchio', 'arugula|rocket', 'collard greens|collards', 'daikon', 'taro', 'cassava|yuca', 'yam', 'shallot', 'scallion|spring onion|green onion', 'edamame', 'bamboo shoots', 'lotus root', 'romanesco'],
   ] },
-  { q: 'Name a god or goddess from Greek mythology', tiers: [
+  { cat: 'history', q: 'Name a god or goddess from Greek mythology', tiers: [
     ['zeus', 'poseidon', 'hades', 'athena', 'aphrodite'],
     ['apollo', 'ares', 'hermes', 'hera', 'artemis', 'dionysus'],
     ['hephaestus', 'demeter', 'persephone', 'nike', 'eros', 'hestia', 'gaia', 'kronos|cronus'],
     ['nemesis', 'hecate', 'iris', 'hypnos', 'thanatos', 'pan', 'tyche', 'morpheus', 'helios', 'selene', 'eos', 'nyx', 'uranus|ouranos', 'rhea', 'themis', 'asclepius', 'hebe', 'eris', 'ananke', 'chaos', 'tartarus', 'erebus', 'aether', 'hemera', 'pontus', 'triton', 'aeolus', 'boreas', 'zephyrus'],
   ] },
-  { q: 'Name a sport played with a ball', tiers: [
+  { cat: 'sport', q: 'Name a sport played with a ball', tiers: [
     ['soccer|football', 'basketball', 'baseball', 'tennis', 'golf', 'volleyball'],
     ['american football', 'rugby', 'cricket', 'field hockey', 'table tennis|ping pong', 'bowling', 'softball', 'handball', 'water polo', 'dodgeball', 'lacrosse'],
     ['squash', 'polo', 'racquetball', 'netball', 'billiards|pool|snooker', 'kickball', 'pickleball', 'croquet', 'bocce', 'beach volleyball'],
     ['jai alai', 'sepak takraw', 'hurling', 'gaelic football', 'australian rules football|aussie rules|afl', 'korfball', 'pesapallo', 'rounders', 'petanque', 'futsal', 'goalball', 'teqball', 'padel', 'fives', 'shinty', 'canoe polo', 'tchoukball', 'bandy'],
   ] },
-  { q: 'Name a type of cheese', tiers: [
+  { cat: 'food', q: 'Name a type of cheese', tiers: [
     ['cheddar', 'mozzarella', 'parmesan|parmigiano reggiano', 'swiss'],
     ['brie', 'gouda', 'feta', 'blue cheese|blue', 'cream cheese', 'american', 'provolone', 'colby', 'monterey jack|jack', 'ricotta', 'cottage cheese'],
     ['camembert', 'gruyere', 'manchego', 'havarti', 'edam', 'stilton', 'gorgonzola', 'roquefort', 'mascarpone', 'halloumi', 'pecorino|pecorino romano', 'emmental|emmentaler', 'muenster|munster', 'pepper jack', 'goat cheese|chevre', 'paneer', 'burrata'],
     ['taleggio', 'comte', 'raclette', 'limburger', 'reblochon', 'epoisses', 'asiago', 'fontina', 'jarlsberg', 'wensleydale', 'red leicester', 'double gloucester', 'caerphilly', 'brunost|gjetost', 'queso fresco', 'cotija', 'oaxaca', 'port salut', 'boursin', 'leerdammer', 'mimolette', 'tomme', 'scamorza', 'kasseri', 'labneh', 'quark', 'cambozola'],
   ] },
-  { q: 'Name a bird that cannot fly', tiers: [
+  { cat: 'nature', q: 'Name a bird that cannot fly', tiers: [
     ['penguin', 'ostrich', 'emu'],
     ['kiwi', 'dodo', 'cassowary'],
     ['rhea', 'kakapo', 'emperor penguin', 'takahe', 'weka', 'king penguin', 'moa', 'great auk'],
     ['flightless cormorant|galapagos cormorant', 'steamer duck', 'inaccessible island rail', 'elephant bird', 'kagu', 'adelie penguin', 'gentoo penguin', 'rockhopper penguin', 'chinstrap penguin', 'little penguin|fairy penguin|little blue penguin', 'galapagos penguin', 'magellanic penguin', 'macaroni penguin', 'humboldt penguin', 'african penguin', 'lord howe woodhen', 'titicaca grebe', 'auckland teal'],
   ] },
-  { q: 'Name a currency in use today', tiers: [
+  { cat: 'gk', q: 'Name a currency in use today', tiers: [
     ['dollar|us dollar', 'euro', 'pound|pound sterling|british pound', 'yen'],
     ['peso', 'rupee', 'yuan|renminbi', 'swiss franc|franc', 'canadian dollar', 'australian dollar', 'ruble|rouble', 'won'],
     ['real', 'rand', 'lira', 'krona', 'krone', 'dirham', 'riyal|rial', 'shekel', 'baht', 'ringgit', 'rupiah', 'zloty', 'forint', 'dinar', 'naira'],
     ['kwacha', 'kwanza', 'lempira', 'quetzal', 'colon', 'cordoba', 'guarani', 'boliviano', 'sol', 'lari', 'dram', 'manat', 'som', 'tenge', 'tugrik', 'kip', 'kyat', 'taka', 'ngultrum', 'rufiyaa', 'pula', 'loti', 'lilangeni', 'dalasi', 'leone', 'cedi', 'birr', 'nakfa', 'ariary', 'ouguiya', 'leu', 'lev', 'denar', 'hryvnia', 'convertible mark', 'dong', 'afghani', 'paanga', 'tala', 'vatu', 'kina', 'gourde'],
   ] },
-  { q: 'Name a famous painter', tiers: [
+  { cat: 'arts', q: 'Name a famous painter', tiers: [
     ['vincent van gogh|van gogh', 'pablo picasso|picasso', 'leonardo da vinci|da vinci|leonardo', 'claude monet|monet', 'michelangelo'],
     ['rembrandt', 'frida kahlo|kahlo', 'salvador dali|dali', 'andy warhol|warhol', 'bob ross', 'raphael', 'johannes vermeer|vermeer'],
     ['henri matisse|matisse', 'pierre auguste renoir|renoir', 'paul cezanne|cezanne', 'edvard munch|munch', 'jackson pollock|pollock', 'georgia okeeffe|okeeffe', 'gustav klimt|klimt', 'edgar degas|degas', 'sandro botticelli|botticelli', 'caravaggio', 'francisco goya|goya', 'hokusai|katsushika hokusai', 'rene magritte|magritte', 'jmw turner|turner'],
     ['el greco', 'titian', 'diego velazquez|velazquez', 'pieter bruegel|bruegel|brueghel', 'hieronymus bosch|bosch', 'jan van eyck|van eyck', 'albrecht durer|durer', 'paul gauguin|gauguin', 'georges seurat|seurat', 'henri de toulouse lautrec|toulouse lautrec', 'wassily kandinsky|kandinsky', 'piet mondrian|mondrian', 'mark rothko|rothko', 'jean michel basquiat|basquiat', 'edward hopper|hopper', 'james mcneill whistler|whistler', 'john singer sargent|sargent', 'john constable|constable', 'caspar david friedrich', 'artemisia gentileschi|gentileschi', 'berthe morisot|morisot', 'mary cassatt|cassatt', 'egon schiele|schiele', 'amedeo modigliani|modigliani', 'marc chagall|chagall', 'joan miro|miro', 'david hockney|hockney', 'roy lichtenstein|lichtenstein', 'yayoi kusama|kusama', 'diego rivera|rivera', 'andrew wyeth|wyeth', 'norman rockwell|rockwell', 'hiroshige|utagawa hiroshige'],
   ] },
-  { q: 'Name an ocean or sea', tiers: [
+  { cat: 'geo', q: 'Name an ocean or sea', tiers: [
     ['pacific ocean|pacific', 'atlantic ocean|atlantic', 'indian ocean|indian', 'arctic ocean|arctic', 'mediterranean sea|mediterranean'],
     ['southern ocean|antarctic ocean|southern', 'caribbean sea|caribbean', 'red sea', 'black sea', 'dead sea', 'north sea', 'baltic sea|baltic', 'caspian sea|caspian'],
     ['arabian sea', 'south china sea', 'bering sea', 'aegean sea|aegean', 'adriatic sea|adriatic', 'coral sea', 'sea of japan|east sea', 'tasman sea|tasman', 'yellow sea', 'irish sea', 'ionian sea', 'barents sea', 'sargasso sea|sargasso', 'east china sea', 'philippine sea'],
     ['weddell sea', 'ross sea', 'labrador sea', 'sea of okhotsk|okhotsk', 'tyrrhenian sea|tyrrhenian', 'ligurian sea', 'sea of azov|azov', 'kara sea', 'laptev sea', 'beaufort sea', 'celebes sea|sulawesi sea', 'sulu sea', 'java sea', 'banda sea', 'andaman sea', 'sea of marmara|marmara', 'salish sea', 'alboran sea', 'white sea', 'norwegian sea', 'greenland sea', 'chukchi sea', 'arafura sea', 'timor sea', 'scotia sea', 'balearic sea'],
   ] },
-  { q: 'Name a type of tree', tiers: [
+  { cat: 'nature', q: 'Name a type of tree', tiers: [
     ['oak', 'pine', 'maple', 'palm', 'birch', 'apple'],
     ['willow', 'elm', 'cedar', 'spruce', 'fir', 'redwood', 'ash', 'cherry', 'beech', 'sycamore', 'cypress', 'poplar', 'christmas tree'],
     ['sequoia', 'baobab', 'magnolia', 'aspen', 'eucalyptus|gum tree', 'chestnut', 'walnut', 'hickory', 'larch', 'yew', 'hemlock', 'juniper', 'mahogany', 'teak', 'banyan', 'olive', 'acacia', 'dogwood', 'alder', 'linden|lime tree', 'hawthorn', 'rowan|mountain ash', 'bamboo', 'jacaranda', 'cottonwood'],
     ['ginkgo|ginkgo biloba|maidenhair tree', 'dragon blood tree|dragons blood tree', 'monkey puzzle|monkey puzzle tree', 'bristlecone pine|bristlecone', 'wollemi pine|wollemi', 'hornbeam', 'sassafras', 'tupelo|black gum', 'catalpa', 'mangrove', 'quaking aspen', 'kapok|ceiba', 'jarrah', 'ironwood', 'paulownia', 'osage orange', 'boxelder|box elder', 'sweetgum|sweet gum', 'tamarack', 'metasequoia|dawn redwood', 'cork oak', 'yggdrasil'],
   ] },
-  { q: 'Name a constellation', tiers: [
+  { cat: 'nature', q: 'Name a constellation', tiers: [
     ['orion', 'big dipper|ursa major|great bear|plough|plow', 'little dipper|ursa minor|little bear'],
     ['cassiopeia', 'leo', 'scorpius|scorpio', 'taurus', 'gemini', 'cancer', 'virgo', 'libra', 'sagittarius', 'capricornus|capricorn', 'aquarius', 'pisces', 'aries', 'southern cross|crux'],
     ['andromeda', 'pegasus', 'perseus', 'draco', 'cygnus', 'lyra', 'aquila', 'hercules', 'canis major', 'canis minor', 'ophiuchus', 'centaurus', 'bootes', 'auriga', 'cepheus', 'corona borealis', 'hydra', 'phoenix', 'monoceros', 'lupus'],
     ['camelopardalis', 'microscopium', 'fornax', 'sculptor', 'reticulum', 'pyxis', 'antlia', 'horologium', 'telescopium', 'norma', 'octans', 'mensa', 'chamaeleon', 'volans', 'pictor', 'caelum', 'vulpecula', 'lacerta', 'lynx', 'leo minor', 'sextans', 'coma berenices', 'delphinus', 'equuleus', 'sagitta', 'triangulum', 'musca', 'apus', 'tucana', 'indus', 'grus', 'pavo', 'eridanus', 'carina', 'puppis', 'vela', 'columba', 'lepus', 'corvus', 'crater', 'serpens', 'scutum', 'ara', 'circinus', 'dorado', 'hydrus', 'piscis austrinus', 'cetus', 'canes venatici', 'corona australis'],
   ] },
-  { q: 'Name a dinosaur or other prehistoric reptile', tiers: [
+  { cat: 'nature', q: 'Name a dinosaur or other prehistoric reptile', tiers: [
     ['tyrannosaurus rex|t rex|tyrannosaurus|trex', 'triceratops', 'velociraptor|raptor', 'stegosaurus', 'brachiosaurus'],
     ['pterodactyl|pterodactylus', 'spinosaurus', 'diplodocus', 'ankylosaurus', 'brontosaurus', 'allosaurus', 'parasaurolophus', 'apatosaurus', 'pteranodon', 'mosasaurus'],
     ['iguanodon', 'pachycephalosaurus', 'dilophosaurus', 'gallimimus', 'compsognathus', 'carnotaurus', 'giganotosaurus', 'archaeopteryx', 'plesiosaurus|plesiosaur', 'deinonychus', 'argentinosaurus', 'utahraptor', 'baryonyx', 'quetzalcoatlus', 'ichthyosaurus|ichthyosaur', 'oviraptor', 'protoceratops', 'maiasaura', 'troodon', 'therizinosaurus'],
     ['dimetrodon', 'microraptor', 'amargasaurus', 'kentrosaurus', 'styracosaurus', 'edmontosaurus', 'corythosaurus', 'lambeosaurus', 'coelophysis', 'herrerasaurus', 'eoraptor', 'suchomimus', 'carcharodontosaurus', 'majungasaurus', 'nodosaurus', 'psittacosaurus', 'sauropelta', 'liopleurodon', 'elasmosaurus', 'kronosaurus', 'nothosaurus', 'yutyrannus', 'sinosauropteryx', 'albertosaurus', 'gorgosaurus', 'daspletosaurus', 'tarbosaurus', 'dreadnoughtus', 'patagotitan', 'mamenchisaurus', 'nigersaurus', 'irritator', 'concavenator', 'deinocheirus', 'pachyrhinosaurus', 'einiosaurus', 'minmi', 'muttaburrasaurus', 'australovenator', 'rhamphorhynchus', 'dsungaripterus', 'hatzegopteryx', 'sarcosuchus', 'deinosuchus', 'postosuchus'],
   ] },
-  { q: 'Name a spice or herb', tiers: [
+  { cat: 'food', q: 'Name a spice or herb', tiers: [
     ['salt', 'pepper|black pepper', 'cinnamon', 'basil', 'oregano', 'garlic'],
     ['paprika', 'cumin', 'turmeric', 'ginger', 'rosemary', 'thyme', 'parsley', 'mint', 'chili|chilli|chili powder|cayenne', 'nutmeg', 'vanilla', 'curry powder', 'dill', 'cilantro|coriander', 'sage'],
     ['cardamom', 'cloves|clove', 'saffron', 'bay leaf|bay leaves|bay', 'allspice', 'star anise', 'fennel', 'chives', 'tarragon', 'marjoram', 'mustard seed|mustard', 'sesame', 'lemongrass', 'garam masala', 'za atar|zaatar', 'mace', 'smoked paprika'],
     ['sumac', 'fenugreek', 'asafoetida|asafetida|hing', 'nigella|nigella seed|kalonji', 'grains of paradise', 'annatto|achiote', 'galangal', 'juniper berry|juniper berries', 'long pepper', 'sichuan pepper|szechuan pepper', 'ajwain|carom', 'mahleb|mahlab', 'amchur|mango powder', 'epazote', 'lovage', 'chervil', 'borage', 'savory', 'shiso|perilla', 'wasabi', 'horseradish', 'caraway', 'anise', 'pink peppercorn', 'kaffir lime leaf|makrut lime leaf', 'curry leaf|curry leaves', 'black cardamom', 'urfa biber', 'aleppo pepper', 'berbere', 'ras el hanout', 'five spice', 'herbes de provence'],
   ] },
-  { q: 'Name a language spoken today', tiers: [
+  { cat: 'geo', q: 'Name a language spoken today', tiers: [
     ['english', 'spanish', 'french', 'chinese|mandarin', 'german'],
     ['japanese', 'italian', 'portuguese', 'russian', 'arabic', 'hindi', 'korean', 'dutch', 'greek', 'swedish', 'polish', 'turkish', 'hebrew'],
     ['bengali', 'urdu', 'punjabi', 'cantonese', 'vietnamese', 'thai', 'indonesian', 'malay', 'swahili', 'persian|farsi', 'tagalog|filipino', 'tamil', 'telugu', 'norwegian', 'danish', 'finnish', 'czech', 'hungarian', 'romanian', 'ukrainian', 'irish|gaelic', 'welsh', 'latin'],
     ['amharic', 'yoruba', 'igbo', 'hausa', 'zulu', 'xhosa', 'afrikaans', 'icelandic', 'basque|euskara', 'catalan', 'estonian', 'latvian', 'lithuanian', 'maltese', 'albanian', 'armenian', 'georgian', 'kazakh', 'uzbek', 'mongolian', 'tibetan', 'burmese', 'khmer', 'lao', 'nepali', 'sinhala', 'malayalam', 'kannada', 'marathi', 'gujarati', 'quechua', 'guarani', 'nahuatl', 'navajo', 'cherokee', 'inuktitut', 'maori', 'hawaiian', 'samoan', 'tongan', 'esperanto', 'scottish gaelic', 'breton', 'faroese', 'sami', 'yiddish', 'kurdish', 'pashto', 'somali', 'tigrinya', 'wolof', 'malagasy', 'tok pisin'],
   ] },
-  { q: 'Name an insect', tiers: [
+  { cat: 'nature', q: 'Name an insect', tiers: [
     ['ant', 'bee', 'butterfly', 'fly|housefly', 'mosquito', 'beetle'],
     ['ladybug|ladybird', 'grasshopper', 'cockroach|roach', 'dragonfly', 'wasp', 'moth', 'cricket', 'termite', 'flea', 'firefly|lightning bug', 'bumblebee', 'hornet'],
     ['praying mantis|mantis', 'stick insect|walking stick', 'cicada', 'locust', 'earwig', 'aphid', 'louse|lice', 'silverfish', 'stink bug', 'weevil', 'dung beetle', 'damselfly', 'gnat', 'horsefly', 'monarch butterfly|monarch', 'bed bug|bedbug', 'stag beetle', 'mayfly'],
     ['leaf insect', 'water strider|pond skater', 'antlion', 'lacewing', 'caddisfly', 'stonefly', 'scorpionfly', 'katydid', 'mole cricket', 'thrips', 'springtail', 'treehopper', 'leafhopper', 'boatman|water boatman', 'goliath beetle', 'hercules beetle', 'atlas moth', 'luna moth', 'bombardier beetle', 'tarantula hawk', 'velvet ant', 'botfly', 'tsetse fly', 'dobsonfly', 'snakefly', 'webspinner', 'silkworm moth|silk moth', 'cochineal', 'giant weta|weta', 'jewel beetle', 'rhinoceros beetle', 'assassin bug', 'kissing bug'],
   ] },
-  { q: 'Name a gemstone or mineral', tiers: [
+  { cat: 'nature', q: 'Name a gemstone or mineral', tiers: [
     ['diamond', 'ruby', 'emerald', 'sapphire', 'gold'],
     ['amethyst', 'pearl', 'opal', 'topaz', 'jade', 'quartz', 'garnet', 'turquoise', 'silver', 'crystal'],
     ['aquamarine', 'onyx', 'peridot', 'citrine', 'tanzanite', 'lapis lazuli|lapis', 'moonstone', 'obsidian', 'tourmaline', 'amber', 'jasper', 'agate', 'malachite', 'mica', 'feldspar', 'calcite', 'graphite', 'pyrite|fools gold', 'talc', 'gypsum'],
     ['alexandrite', 'spinel', 'zircon', 'beryl', 'chrysoberyl', 'kunzite', 'morganite', 'iolite', 'labradorite', 'rhodochrosite', 'sodalite', 'fluorite', 'hematite', 'magnetite', 'azurite', 'chalcedony', 'carnelian', 'bloodstone', 'sunstone', 'benitoite', 'painite', 'taaffeite', 'jadeite', 'nephrite', 'apatite', 'corundum', 'cinnabar', 'galena', 'halite', 'dolomite', 'olivine', 'serpentine', 'kyanite', 'andalusite', 'larimar', 'charoite', 'tsavorite', 'demantoid', 'red beryl|bixbite', 'grandidierite'],
   ] },
-  { q: 'Name a pasta shape', tiers: [
+  { cat: 'food', q: 'Name a pasta shape', tiers: [
     ['spaghetti', 'penne', 'macaroni', 'lasagna|lasagne', 'ravioli'],
     ['fettuccine|fettucine', 'linguine', 'rigatoni', 'fusilli', 'farfalle|bow tie|bowtie', 'tortellini', 'rotini', 'ziti', 'shells|conchiglie', 'angel hair|capellini'],
     ['orzo', 'gnocchi', 'tagliatelle', 'pappardelle', 'cannelloni', 'manicotti', 'orecchiette', 'bucatini', 'vermicelli', 'ditalini', 'gemelli', 'cavatappi', 'radiatori', 'campanelle', 'tortelloni', 'stelline', 'paccheri', 'acini di pepe'],
     ['strozzapreti', 'trofie', 'casarecce', 'mafaldine|mafalde', 'cavatelli', 'malloreddus', 'pici', 'garganelli', 'agnolotti', 'cappelletti', 'mezzelune', 'fregola|fregula', 'lumache', 'rotelle|ruote|wagon wheels', 'tripolini', 'calamarata', 'candele', 'corzetti', 'trenette', 'bigoli', 'scialatielli', 'sedanini', 'anelli', 'quadrettini', 'testaroli', 'busiate', 'culurgiones', 'cencioni', 'creste di gallo', 'lorighittas', 'su filindeu'],
   ] },
-  { q: 'Name a Winter Olympic sport or event', tiers: [
+  { cat: 'sport', q: 'Name a Winter Olympic sport or event', tiers: [
     ['skiing', 'ice hockey|hockey', 'figure skating', 'snowboarding|snowboard'],
     ['speed skating', 'bobsled|bobsleigh', 'curling', 'luge', 'ski jumping', 'downhill', 'slalom', 'biathlon'],
     ['skeleton', 'cross country skiing|cross country', 'alpine skiing', 'short track|short track speed skating', 'freestyle skiing', 'moguls', 'halfpipe', 'nordic combined', 'giant slalom', 'super g'],
     ['ski mountaineering|skimo', 'aerials', 'slopestyle', 'big air', 'ski cross', 'snowboard cross', 'parallel giant slalom', 'ice dance|ice dancing', 'pairs skating', 'mass start', 'team pursuit', 'monobob', 'two man bob', 'four man bob', 'doubles luge', 'team relay', 'sprint', 'pursuit', 'combined', 'large hill', 'normal hill'],
   ] },
+  // ---- Geography ----
+  { cat: 'geo', q: 'Name a river', tiers: [
+    ['nile', 'amazon', 'mississippi', 'thames', 'danube'],
+    ['yangtze|chang jiang', 'ganges|ganga', 'rhine', 'seine', 'missouri', 'colorado', 'volga', 'congo', 'hudson', 'jordan', 'tigris', 'euphrates', 'mekong', 'zambezi'],
+    ['indus', 'yellow river|huang he', 'niger', 'ohio', 'rio grande', 'st lawrence|saint lawrence', 'loire', 'po', 'tiber', 'elbe', 'oder', 'vistula', 'dnieper', 'murray', 'columbia', 'yukon', 'orinoco', 'parana', 'ob', 'yenisei', 'lena', 'shannon', 'severn', 'brahmaputra'],
+    ['irrawaddy', 'salween', 'amur', 'darling', 'mackenzie', 'limpopo', 'orange river|orange', 'okavango', 'tagus|tejo', 'douro|duero', 'ebro', 'rhone', 'garonne', 'meuse|maas', 'dniester', 'kolyma', 'irtysh', 'syr darya', 'amu darya', 'godavari', 'krishna', 'narmada', 'kaveri|cauvery', 'chao phraya', 'red river', 'snake', 'fraser', 'purus', 'madeira', 'sao francisco', 'uruguay', 'senegal', 'ubangi', 'kasai', 'tweed', 'liffey', 'arno', 'neva', 'kama', 'ural'],
+  ] },
+  { cat: 'geo', q: 'Name a mountain or mountain range', tiers: [
+    ['everest|mount everest', 'alps', 'himalayas', 'rockies|rocky mountains', 'andes', 'kilimanjaro|mount kilimanjaro'],
+    ['k2', 'mont blanc', 'matterhorn', 'mount fuji|fuji', 'appalachians|appalachian mountains', 'pyrenees', 'urals|ural mountains', 'denali|mount mckinley', 'ben nevis', 'olympus|mount olympus', 'sierra nevada'],
+    ['aconcagua', 'elbrus|mount elbrus', 'kangchenjunga', 'annapurna', 'carpathians', 'atlas mountains|atlas', 'caucasus', 'apennines', 'dolomites', 'mount rainier|rainier', 'mount st helens|st helens', 'vesuvius', 'etna|mount etna', 'snowdon|yr wyddfa', 'table mountain', 'mount kenya', 'karakoram', 'hindu kush', 'cascades|cascade range'],
+    ['lhotse', 'makalu', 'cho oyu', 'nanga parbat', 'manaslu', 'dhaulagiri', 'vinson|mount vinson|vinson massif', 'puncak jaya|carstensz pyramid', 'mount cook|aoraki', 'mount kosciuszko|kosciuszko', 'eiger', 'jungfrau', 'zugspitze', 'tatras|tatra mountains', 'balkan mountains', 'zagros', 'tian shan', 'pamirs|pamir mountains', 'altai', 'drakensberg', 'ruwenzori|rwenzori', 'chimborazo', 'cotopaxi', 'ojos del salado', 'huascaran', 'pico de orizaba|citlaltepetl', 'mount whitney|whitney', 'mount elbert', 'grand teton', 'great dividing range', 'brooks range', 'scafell pike', 'mount ararat|ararat', 'mount sinai|sinai'],
+  ] },
+  { cat: 'geo', q: 'Name a city in Asia', tiers: [
+    ['tokyo', 'beijing', 'shanghai', 'hong kong', 'mumbai|bombay', 'delhi|new delhi', 'bangkok', 'singapore', 'seoul', 'dubai'],
+    ['osaka', 'kyoto', 'manila', 'jakarta', 'kuala lumpur', 'taipei', 'hanoi', 'ho chi minh city|saigon', 'karachi', 'dhaka', 'kolkata|calcutta', 'bangalore|bengaluru', 'chennai|madras', 'istanbul', 'tehran', 'baghdad', 'riyadh', 'jerusalem', 'doha', 'abu dhabi'],
+    ['guangzhou', 'shenzhen', 'chengdu', 'wuhan', 'xian|xi an', 'nanjing', 'busan', 'hiroshima', 'nagasaki', 'sapporo', 'yokohama', 'kathmandu', 'colombo', 'lahore', 'islamabad', 'kabul', 'tashkent', 'almaty', 'ulaanbaatar|ulan bator', 'phnom penh', 'yangon|rangoon', 'vientiane', 'hyderabad', 'jaipur', 'agra', 'ahmedabad', 'pune', 'mecca|makkah', 'medina', 'muscat', 'amman', 'beirut', 'damascus', 'tel aviv', 'kuwait city', 'manama'],
+    ['chongqing', 'tianjin', 'harbin', 'lhasa', 'urumqi', 'kunming', 'hangzhou', 'suzhou', 'macau|macao', 'pyongyang', 'incheon', 'daegu', 'nagoya', 'kobe', 'fukuoka', 'sendai', 'cebu', 'davao', 'surabaya', 'bandung', 'yogyakarta', 'medan', 'chiang mai', 'phuket', 'da nang', 'hue', 'mandalay', 'naypyidaw', 'thimphu', 'male', 'dushanbe', 'bishkek', 'ashgabat', 'astana|nur sultan', 'samarkand', 'bukhara', 'tbilisi', 'yerevan', 'baku', 'isfahan', 'shiraz', 'mashhad', 'tabriz', 'basra', 'mosul', 'erbil', 'aleppo', 'sanaa', 'aden', 'jeddah', 'varanasi', 'amritsar', 'lucknow', 'kochi|cochin', 'goa', 'srinagar', 'peshawar', 'quetta', 'kandahar', 'herat', 'chittagong|chattogram', 'bandar seri begawan', 'dili', 'george town|penang'],
+  ] },
+  // ---- Arts & entertainment ----
+  { cat: 'arts', q: 'Name a classical composer', tiers: [
+    ['mozart|wolfgang amadeus mozart', 'beethoven|ludwig van beethoven', 'bach|johann sebastian bach'],
+    ['chopin', 'tchaikovsky', 'vivaldi', 'handel', 'haydn', 'schubert', 'brahms', 'wagner', 'debussy', 'verdi', 'puccini'],
+    ['liszt', 'mendelssohn', 'schumann', 'dvorak', 'grieg', 'rachmaninoff|rachmaninov', 'stravinsky', 'mahler', 'ravel', 'rossini', 'mussorgsky', 'rimsky korsakov', 'elgar', 'holst', 'prokofiev', 'shostakovich', 'sibelius', 'strauss|johann strauss|richard strauss', 'satie', 'gershwin', 'saint saens', 'bizet', 'purcell', 'monteverdi', 'pachelbel', 'telemann', 'berlioz', 'copland'],
+    ['hildegard of bingen|hildegard', 'palestrina', 'josquin|josquin des prez', 'byrd|william byrd', 'tallis|thomas tallis', 'scarlatti', 'rameau', 'gluck', 'boccherini', 'clementi', 'paganini', 'weber', 'donizetti', 'bellini', 'smetana', 'borodin', 'faure', 'franck', 'bruckner', 'janacek', 'nielsen', 'vaughan williams', 'britten', 'bartok', 'kodaly', 'messiaen', 'poulenc', 'scriabin', 'ligeti', 'arvo part|part', 'philip glass|glass', 'steve reich|reich', 'john cage|cage', 'clara schumann', 'fanny mendelssohn', 'lili boulanger', 'albeniz', 'granados', 'de falla|manuel de falla', 'villa lobos', 'piazzolla', 'offenbach', 'massenet', 'delius', 'walton', 'tippett', 'hindemith', 'schoenberg', 'berg', 'webern'],
+  ] },
+  { cat: 'arts', q: 'Name a genre of music', tiers: [
+    ['rock', 'pop', 'jazz', 'hip hop|hiphop|rap', 'country', 'classical'],
+    ['blues', 'reggae', 'metal|heavy metal', 'punk|punk rock', 'r and b|rnb|rhythm and blues', 'soul', 'disco', 'techno', 'house', 'folk', 'gospel', 'funk', 'electronic|edm'],
+    ['grunge', 'indie|indie rock', 'ska', 'salsa', 'k pop|kpop', 'reggaeton', 'trap', 'dubstep', 'drum and bass|dnb', 'trance', 'bluegrass', 'opera', 'swing', 'bebop', 'motown', 'emo', 'grime', 'afrobeats', 'lo fi|lofi', 'ambient', 'flamenco', 'bossa nova', 'samba', 'tango', 'calypso', 'polka', 'new wave', 'synthwave|synth pop|synthpop'],
+    ['shoegaze', 'post rock', 'math rock', 'krautrock', 'zydeco', 'cumbia', 'bachata', 'merengue', 'highlife', 'afrobeat', 'juju', 'mbalax', 'qawwali', 'bhangra', 'fado', 'rebetiko', 'klezmer', 'gamelan', 'enka', 'city pop', 'j pop|jpop', 'mandopop', 'cantopop', 'vaporwave', 'chiptune', 'garage|uk garage', 'jungle', 'breakbeat', 'hardstyle', 'gabber', 'doo wop', 'rockabilly', 'skiffle', 'dancehall', 'dub', 'ragtime', 'dixieland', 'zouk', 'kizomba', 'amapiano', 'baile funk|funk carioca', 'sea shanty|shanty', 'madrigal', 'plainchant|gregorian chant'],
+  ] },
+  { cat: 'arts', q: 'Name a novel by Charles Dickens', tiers: [
+    ['a christmas carol|christmas carol', 'oliver twist', 'great expectations'],
+    ['a tale of two cities|tale of two cities', 'david copperfield'],
+    ['bleak house', 'hard times', 'nicholas nickleby', 'the pickwick papers|pickwick papers', 'little dorrit'],
+    ['the old curiosity shop|old curiosity shop', 'barnaby rudge', 'martin chuzzlewit', 'dombey and son', 'our mutual friend', 'the mystery of edwin drood|edwin drood', 'the chimes', 'the cricket on the hearth', 'the battle of life', 'the haunted man'],
+  ] },
+  { cat: 'arts', q: 'Name a Pixar feature film', tiers: [
+    ['toy story', 'finding nemo', 'cars', 'up', 'inside out', 'monsters inc|monsters, inc'],
+    ['the incredibles|incredibles', 'wall e|walle', 'ratatouille', 'coco', 'a bugs life|bugs life', 'toy story 2', 'toy story 3', 'finding dory', 'monsters university', 'brave', 'soul'],
+    ['toy story 4', 'incredibles 2', 'cars 2', 'cars 3', 'inside out 2', 'luca', 'turning red', 'onward', 'elemental', 'lightyear'],
+    ['the good dinosaur|good dinosaur', 'elio'],
+  ] },
+  // ---- Food & drink ----
+  { cat: 'food', q: 'Name a cocktail', tiers: [
+    ['margarita', 'mojito', 'martini', 'pina colada'],
+    ['cosmopolitan', 'old fashioned', 'daiquiri', 'manhattan', 'bloody mary', 'long island iced tea', 'negroni', 'mai tai', 'sex on the beach', 'espresso martini', 'whiskey sour|whisky sour'],
+    ['moscow mule', 'mimosa', 'bellini', 'caipirinha', 'tequila sunrise', 'gin and tonic|g and t', 'aperol spritz|spritz', 'white russian', 'black russian', 'paloma', 'tom collins', 'gimlet', 'sidecar', 'mint julep', 'irish coffee', 'dark n stormy|dark and stormy', 'hurricane', 'sangria', 'zombie'],
+    ['sazerac', 'boulevardier', 'aviation', 'last word', 'corpse reviver', 'french 75', 'vesper', 'pisco sour', 'singapore sling', 'grasshopper', 'brandy alexander|alexander', 'rob roy', 'rusty nail', 'americano', 'kir royale|kir', 'hanky panky', 'bees knees', 'clover club', 'ramos gin fizz|gin fizz', 'penicillin', 'paper plane', 'jungle bird', 'painkiller', 'harvey wallbanger', 'salty dog', 'sea breeze', 'cuba libre', 'el diablo', 'gibson', 'stinger', 'sherry cobbler', 'bramble', 'southside', 'caesar|bloody caesar'],
+  ] },
+  { cat: 'food', q: 'Name a type of bread', tiers: [
+    ['baguette', 'sourdough', 'bagel', 'croissant', 'pita', 'white bread|white'],
+    ['naan', 'ciabatta', 'focaccia', 'rye', 'brioche', 'tortilla', 'cornbread', 'wholemeal|whole wheat|wholewheat', 'banana bread', 'garlic bread', 'pretzel', 'english muffin|muffin'],
+    ['challah', 'pumpernickel', 'soda bread', 'chapati', 'roti', 'paratha', 'flatbread', 'lavash', 'matzo|matzah', 'crumpet', 'scone', 'bun', 'brown bread', 'multigrain', 'milk bread', 'panettone', 'stollen', 'monkey bread', 'biscuit'],
+    ['injera', 'arepa', 'pupusa', 'bannock', 'damper', 'fougasse', 'pain de campagne', 'pain de mie', 'grissini|breadstick', 'piadina', 'carta di musica', 'lefse', 'pogaca', 'simit', 'bazlama', 'barbari', 'sangak', 'taftoon', 'puri|poori', 'bhatura', 'kulcha', 'appam', 'dosa', 'mantou', 'bao', 'shokupan', 'pan de sal|pandesal', 'bolillo', 'concha', 'zopf', 'kaiser roll', 'vinschgauer', 'rugbrod', 'knackebrod|crispbread', 'barmbrack', 'farl', 'bara brith', 'stottie', 'bialy', 'kalach', 'borodinsky', 'khachapuri', 'tsoureki', 'colomba'],
+  ] },
+  // ---- Sports ----
+  { cat: 'sport', q: 'Name an NBA team (current or former name)', tiers: [
+    ['lakers|los angeles lakers', 'bulls|chicago bulls', 'celtics|boston celtics', 'warriors|golden state warriors', 'heat|miami heat'],
+    ['knicks|new york knicks', 'spurs|san antonio spurs', 'rockets|houston rockets', 'cavaliers|cleveland cavaliers|cavs', 'mavericks|dallas mavericks|mavs', 'clippers|la clippers|los angeles clippers', 'nets|brooklyn nets', '76ers|sixers|philadelphia 76ers', 'suns|phoenix suns', 'raptors|toronto raptors', 'bucks|milwaukee bucks'],
+    ['nuggets|denver nuggets', 'thunder|oklahoma city thunder', 'jazz|utah jazz', 'trail blazers|blazers|portland trail blazers', 'pistons|detroit pistons', 'magic|orlando magic', 'hawks|atlanta hawks', 'kings|sacramento kings', 'grizzlies|memphis grizzlies', 'timberwolves|wolves|minnesota timberwolves', 'pelicans|new orleans pelicans', 'pacers|indiana pacers', 'hornets|charlotte hornets', 'wizards|washington wizards'],
+    ['supersonics|sonics|seattle supersonics', 'bullets|washington bullets', 'bobcats|charlotte bobcats', 'new jersey nets', 'vancouver grizzlies', 'new orleans hornets', 'minneapolis lakers', 'buffalo braves', 'kansas city kings', 'san diego clippers', 'new orleans jazz', 'syracuse nationals', 'fort wayne pistons', 'tri cities blackhawks', 'cincinnati royals', 'rochester royals', 'san diego rockets', 'baltimore bullets', 'philadelphia warriors', 'san francisco warriors', 'st louis hawks', 'milwaukee hawks', 'chicago zephyrs', 'chicago packers', 'new jersey americans', 'new york nets'],
+  ] },
+  { cat: 'sport', q: 'Name a sport at the Summer Olympics', tiers: [
+    ['swimming', 'athletics|track and field', 'gymnastics', 'basketball', 'football|soccer', 'tennis'],
+    ['boxing', 'cycling', 'volleyball', 'diving', 'rowing', 'wrestling', 'fencing', 'archery', 'weightlifting', 'judo', 'table tennis|ping pong', 'golf', 'hockey|field hockey'],
+    ['beach volleyball', 'water polo', 'sailing', 'canoeing|canoe|kayaking|kayak', 'equestrian|horse riding|dressage|show jumping', 'shooting', 'handball', 'taekwondo', 'triathlon', 'badminton', 'rugby sevens|rugby', 'skateboarding', 'surfing', 'sport climbing|climbing', 'breaking|breakdancing', 'baseball', 'softball'],
+    ['modern pentathlon|pentathlon', 'artistic swimming|synchronised swimming|synchronized swimming', 'trampoline', 'rhythmic gymnastics', 'bmx', 'mountain biking|mountain bike', 'marathon swimming|open water swimming', 'karate', 'lacrosse', 'cricket', 'flag football', 'squash', 'decathlon', 'heptathlon', 'steeplechase', 'race walking|racewalking', 'pole vault', 'hammer throw', 'javelin', 'discus', 'shot put', 'kitesurfing|kiteboarding', 'windsurfing', 'tug of war', 'polo', 'croquet', 'rackets', 'jeu de paume', 'pelota|basque pelota'],
+  ] },
+  { cat: 'sport', q: 'Name an English football club', tiers: [
+    ['manchester united|man united|man utd', 'liverpool', 'arsenal', 'chelsea', 'manchester city|man city'],
+    ['tottenham|tottenham hotspur|spurs', 'everton', 'newcastle|newcastle united', 'aston villa|villa', 'west ham|west ham united', 'leeds|leeds united', 'leicester|leicester city'],
+    ['brighton|brighton and hove albion', 'crystal palace', 'fulham', 'wolves|wolverhampton wanderers|wolverhampton', 'nottingham forest|forest', 'southampton', 'sunderland', 'brentford', 'bournemouth|afc bournemouth', 'burnley', 'blackburn|blackburn rovers', 'sheffield united', 'sheffield wednesday', 'middlesbrough|boro', 'west brom|west bromwich albion', 'norwich|norwich city', 'ipswich|ipswich town', 'watford', 'derby|derby county', 'stoke|stoke city'],
+    ['luton|luton town', 'portsmouth', 'bolton|bolton wanderers', 'wigan|wigan athletic', 'hull|hull city', 'reading', 'qpr|queens park rangers', 'millwall', 'charlton|charlton athletic', 'coventry|coventry city', 'birmingham|birmingham city', 'preston|preston north end', 'blackpool', 'huddersfield|huddersfield town', 'bristol city', 'bristol rovers', 'plymouth|plymouth argyle', 'oxford united', 'wrexham', 'wimbledon|afc wimbledon', 'barnsley', 'rotherham', 'doncaster|doncaster rovers', 'peterborough', 'stockport|stockport county', 'tranmere', 'crewe|crewe alexandra', 'port vale', 'accrington stanley', 'grimsby|grimsby town', 'notts county', 'mansfield', 'gillingham', 'exeter|exeter city', 'carlisle|carlisle united', 'bradford|bradford city', 'leyton orient', 'colchester', 'cambridge united', 'forest green rovers', 'harrogate', 'morecambe', 'salford city', 'sutton united', 'barrow', 'walsall', 'shrewsbury', 'swindon|swindon town', 'lincoln city', 'chesterfield', 'fleetwood'],
+  ] },
+  { cat: 'sport', q: 'Name a martial art or combat sport', tiers: [
+    ['karate', 'boxing', 'judo', 'kung fu', 'taekwondo|tae kwon do'],
+    ['wrestling', 'jiu jitsu|jujitsu|brazilian jiu jitsu|bjj', 'mma|mixed martial arts', 'kickboxing', 'muay thai', 'fencing', 'sumo|sumo wrestling'],
+    ['aikido', 'krav maga', 'capoeira', 'kendo', 'tai chi|taichi', 'wing chun', 'hapkido', 'sambo', 'savate', 'jeet kune do', 'kenjutsu', 'ninjutsu'],
+    ['kalaripayattu', 'silat|pencak silat', 'eskrima|arnis|kali', 'bartitsu', 'vovinam', 'bokator', 'lethwei', 'sanda|sanshou', 'kyokushin', 'shotokan', 'iaido', 'kyudo', 'naginatajutsu', 'glima', 'lucha libre', 'pankration', 'kurash', 'yagli gures|oil wrestling', 'schwingen', 'gatka', 'kushti|pehlwani', 'systema', 'baguazhang', 'xingyiquan', 'shaolin', 'hung gar', 'choy li fut', 'tang soo do', 'ssireum'],
+  ] },
+  { cat: 'sport', q: 'Name a country that has won the men\'s FIFA World Cup', tiers: [
+    ['brazil', 'germany|west germany'],
+    ['argentina', 'france', 'italy'],
+    ['spain', 'england'],
+    ['uruguay'],
+  ] },
+  // ---- History & mythology ----
+  { cat: 'history', q: 'Name a president of the United States', tiers: [
+    ['abraham lincoln|lincoln', 'george washington|washington', 'barack obama|obama', 'donald trump|trump', 'joe biden|biden'],
+    ['john f kennedy|kennedy|jfk', 'franklin d roosevelt|franklin roosevelt|fdr', 'theodore roosevelt|teddy roosevelt', 'ronald reagan|reagan', 'thomas jefferson|jefferson', 'bill clinton|clinton', 'george w bush|george bush|bush', 'richard nixon|nixon'],
+    ['jimmy carter|carter', 'gerald ford|ford', 'lyndon b johnson|lyndon johnson|lbj', 'dwight d eisenhower|eisenhower|ike', 'harry truman|truman', 'woodrow wilson|wilson', 'john adams|adams', 'james madison|madison', 'andrew jackson|jackson', 'ulysses s grant|grant', 'george h w bush', 'james monroe|monroe'],
+    ['john quincy adams', 'martin van buren|van buren', 'william henry harrison', 'john tyler|tyler', 'james k polk|polk', 'zachary taylor|taylor', 'millard fillmore|fillmore', 'franklin pierce|pierce', 'james buchanan|buchanan', 'andrew johnson', 'rutherford b hayes|hayes', 'james a garfield|garfield', 'chester a arthur|chester arthur|arthur', 'grover cleveland|cleveland', 'benjamin harrison', 'william mckinley|mckinley', 'william howard taft|taft', 'warren g harding|harding', 'calvin coolidge|coolidge', 'herbert hoover|hoover'],
+  ] },
+  { cat: 'history', q: 'Name an ancient civilisation', tiers: [
+    ['egyptians|ancient egypt|egypt', 'romans|ancient rome|rome', 'greeks|ancient greece|greece'],
+    ['mayans|maya|mayan', 'aztecs|aztec', 'incas|inca', 'mesopotamia|mesopotamians', 'persians|persia|persian empire', 'babylonians|babylon', 'vikings|norse'],
+    ['sumerians|sumer', 'phoenicians', 'carthaginians|carthage', 'assyrians|assyria', 'indus valley|harappan', 'olmecs|olmec', 'etruscans', 'celts', 'minoans', 'mycenaeans', 'hittites', 'han dynasty|han china', 'shang dynasty', 'zhou dynasty', 'qin dynasty|qin'],
+    ['akkadians|akkad', 'elamites|elam', 'nabataeans', 'kushites|kush|nubia|nubians', 'axum|aksum', 'scythians', 'parthians', 'sasanians|sassanids', 'achaemenids', 'hurrians|mitanni', 'urartu', 'lydians', 'phrygians', 'minoan crete', 'nok', 'norte chico|caral', 'chavin', 'moche', 'nazca', 'tiwanaku', 'wari', 'zapotecs', 'teotihuacan', 'toltecs', 'mississippians|cahokia', 'ancestral puebloans|anasazi', 'jomon', 'yayoi', 'gojoseon', 'khmer|angkor', 'mauryans|maurya', 'guptas|gupta', 'garamantes', 'thracians', 'dacians'],
+  ] },
+  { cat: 'history', q: 'Name an English or British monarch', tiers: [
+    ['elizabeth ii|queen elizabeth|elizabeth', 'henry viii|henry the eighth', 'victoria|queen victoria', 'charles iii|king charles|charles'],
+    ['elizabeth i', 'william the conqueror|william i', 'richard the lionheart|richard i', 'george iii', 'george vi', 'edward viii', 'mary queen of scots', 'james i', 'anne|queen anne'],
+    ['george v', 'edward vii', 'william iv', 'george iv', 'george i', 'george ii', 'charles i', 'charles ii', 'james ii', 'william iii|william of orange', 'mary ii', 'mary i|bloody mary', 'edward vi', 'henry vii', 'richard iii', 'henry v', 'king john|john', 'alfred the great|alfred'],
+    ['harold ii|harold godwinson', 'william ii|william rufus', 'henry i', 'stephen|king stephen', 'matilda|empress matilda', 'henry ii', 'henry iii', 'edward i|longshanks', 'edward ii', 'edward iii', 'richard ii', 'henry iv', 'henry vi', 'edward iv', 'edward v', 'lady jane grey|jane grey', 'edward the confessor', 'cnut|canute', 'athelstan', 'aethelred|ethelred the unready', 'edmund ironside', 'harthacnut', 'harold harefoot', 'edgar', 'eadred', 'eadwig', 'edward the elder', 'edward the martyr'],
+  ] },
+  { cat: 'history', q: 'Name a war or major conflict', tiers: [
+    ['world war ii|world war 2|ww2|wwii|second world war', 'world war i|world war 1|ww1|wwi|first world war', 'vietnam war|vietnam', 'cold war'],
+    ['american civil war|civil war', 'korean war', 'american revolutionary war|revolutionary war|war of independence', 'napoleonic wars', 'gulf war', 'iraq war', 'hundred years war', 'war of 1812', 'falklands war', 'crimean war', 'boer war'],
+    ['trojan war', 'peloponnesian war', 'punic wars', 'wars of the roses', 'english civil war', 'thirty years war', 'seven years war', 'spanish civil war', 'french revolutionary wars', 'russo japanese war', 'opium wars', 'six day war', 'yom kippur war', 'afghanistan war|soviet afghan war', 'bosnian war', 'kosovo war', 'iran iraq war', 'mexican american war', 'franco prussian war', 'crusades', 'spanish american war', 'balkan wars'],
+    ['war of the spanish succession', 'war of the austrian succession', 'great northern war', 'eighty years war', 'italian wars', 'wars of religion|french wars of religion', 'taiping rebellion', 'boxer rebellion', 'sino japanese war', 'chaco war', 'war of the pacific', 'paraguayan war|war of the triple alliance', 'winter war', 'continuation war', 'greco persian wars|persian wars', 'gallic wars', 'jugurthine war', 'samnite wars', 'anglo zulu war|zulu war', 'anglo dutch wars', 'war of jenkins ear', 'pig war', 'football war', 'emu war', 'war of the bucket', 'cod wars', 'nine years war', 'king philips war', 'french and indian war', 'beaver wars', 'russo turkish war', 'great turkish war', 'livonian war', 'war of the three kingdoms', 'scottish wars of independence'],
+  ] },
+  { cat: 'history', q: 'Name an empire from history', tiers: [
+    ['roman empire|roman', 'british empire|british', 'ottoman empire|ottoman', 'mongol empire|mongol'],
+    ['persian empire|persian', 'byzantine empire|byzantine', 'holy roman empire', 'aztec empire|aztec', 'inca empire|inca', 'russian empire', 'spanish empire', 'french empire|napoleonic empire'],
+    ['mughal empire|mughal', 'austro hungarian empire|austria hungary|austro hungarian', 'portuguese empire', 'japanese empire|empire of japan', 'german empire', 'qing empire|qing dynasty', 'han empire', 'carolingian empire', 'macedonian empire|alexanders empire', 'assyrian empire', 'babylonian empire', 'mali empire', 'khmer empire', 'achaemenid empire', 'dutch empire'],
+    ['songhai empire', 'ghana empire', 'kanem bornu empire', 'ethiopian empire', 'benin empire', 'oyo empire', 'ashanti empire', 'zulu kingdom|zulu empire', 'mauryan empire', 'gupta empire', 'chola empire', 'vijayanagara empire', 'maratha empire', 'sikh empire', 'srivijaya', 'majapahit', 'timurid empire', 'safavid empire', 'sasanian empire', 'parthian empire', 'seleucid empire', 'umayyad caliphate', 'abbasid caliphate', 'fatimid caliphate', 'seljuk empire', 'golden horde', 'yuan dynasty', 'tang dynasty', 'angevin empire', 'swedish empire', 'danish empire', 'north sea empire', 'latin empire', 'trebizond empire', 'nicaean empire', 'tibetan empire', 'kushan empire', 'hunnic empire', 'durrani empire', 'brazilian empire|empire of brazil', 'mexican empire'],
+  ] },
+  { cat: 'history', q: 'Name a famous explorer', tiers: [
+    ['christopher columbus|columbus', 'marco polo', 'neil armstrong|armstrong'],
+    ['vasco da gama', 'ferdinand magellan|magellan', 'james cook|captain cook', 'lewis and clark|meriwether lewis|william clark', 'amerigo vespucci|vespucci', 'leif erikson|leif ericson', 'francis drake|sir francis drake', 'ernest shackleton|shackleton', 'roald amundsen|amundsen'],
+    ['hernan cortes|cortes|cortez', 'francisco pizarro|pizarro', 'zheng he', 'ibn battuta', 'robert falcon scott|captain scott', 'edmund hillary|hillary', 'tenzing norgay|tenzing', 'david livingstone|livingstone', 'henry hudson|hudson', 'jacques cartier|cartier', 'walter raleigh|sir walter raleigh', 'john cabot|cabot', 'yuri gagarin|gagarin', 'abel tasman|tasman', 'bartolomeu dias|dias'],
+    ['ponce de leon|juan ponce de leon', 'hernando de soto|de soto', 'samuel de champlain|champlain', 'vitus bering|bering', 'william baffin|baffin', 'martin frobisher|frobisher', 'john franklin|franklin', 'fridtjof nansen|nansen', 'robert peary|peary', 'matthew henson|henson', 'richard burton|sir richard burton', 'john hanning speke|speke', 'henry morton stanley|stanley', 'mungo park', 'alexander von humboldt|humboldt', 'gertrude bell', 'isabella bird', 'ida pfeiffer', 'xuanzang', 'zhang qian', 'pytheas', 'hanno the navigator|hanno', 'erik the red', 'abel janszoon tasman', 'jacques cousteau|cousteau', 'thor heyerdahl|heyerdahl', 'burke and wills|robert ohara burke', 'matthew flinders|flinders', 'george vancouver|vancouver', 'alexander mackenzie', 'simon fraser', 'louis antoine de bougainville|bougainville', 'la perouse|laperouse', 'amelia earhart|earhart', 'valentina tereshkova|tereshkova', 'sacagawea'],
+  ] },
+  // ---- General knowledge ----
+  { cat: 'gk', q: 'Name a board game', tiers: [
+    ['monopoly', 'chess', 'scrabble', 'checkers|draughts'],
+    ['cluedo|clue', 'risk', 'snakes and ladders|chutes and ladders', 'backgammon', 'trivial pursuit', 'the game of life|game of life|life', 'battleship', 'connect four|connect 4', 'catan|settlers of catan', 'sorry', 'operation', 'mouse trap|mousetrap'],
+    ['go', 'mahjong', 'ludo', 'pictionary', 'ticket to ride', 'pandemic', 'carcassonne', 'othello|reversi', 'stratego', 'guess who', 'candy land|candyland', 'chinese checkers', 'mancala', 'jenga', 'boggle', 'yahtzee', 'parcheesi', 'axis and allies', 'diplomacy', 'codenames', 'dominoes'],
+    ['shogi', 'xiangqi|chinese chess', 'hnefatafl|tafl', 'senet', 'royal game of ur|game of ur', 'nine mens morris', 'pachisi', 'carrom', 'agricola', 'puerto rico', 'terraforming mars', 'wingspan', 'gloomhaven', 'azul', 'splendor', 'dominion', '7 wonders|seven wonders', 'power grid', 'twilight struggle', 'scythe', 'root', 'everdell', 'dixit', 'blokus', 'acquire', 'hex', 'go stop', 'crokinole', 'kingdomino', 'small world', 'betrayal at house on the hill', 'arkham horror', 'brass', 'tigris and euphrates', 'el grande', 'hive', 'santorini', 'quoridor', 'abalone', 'tak', 'onitama', 'patchwork', 'cascadia', 'heat'],
+  ] },
+  { cat: 'gk', q: 'Name a colour', tiers: [
+    ['red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'black', 'white'],
+    ['brown', 'grey|gray', 'violet', 'gold', 'silver', 'navy', 'turquoise', 'beige', 'maroon', 'cyan', 'magenta', 'indigo'],
+    ['teal', 'lavender', 'crimson', 'scarlet', 'olive', 'lime', 'coral', 'peach', 'mint', 'cream', 'ivory', 'tan', 'khaki', 'burgundy', 'aqua', 'amber', 'emerald', 'ruby', 'sapphire', 'lilac', 'mauve', 'charcoal', 'bronze', 'copper', 'salmon', 'plum', 'mustard', 'rose'],
+    ['vermilion', 'cerulean', 'chartreuse', 'puce', 'taupe', 'ochre|ocher', 'sienna', 'umber', 'cinnabar', 'carmine', 'cerise', 'fuchsia', 'periwinkle', 'heliotrope', 'celadon', 'viridian', 'aubergine', 'ecru', 'eggshell', 'gamboge', 'saffron', 'sepia', 'zaffre', 'smalt', 'falu red', 'coquelicot', 'glaucous', 'wenge', 'xanadu', 'feldgrau', 'gainsboro', 'cordovan', 'oxblood', 'claret', 'cobalt', 'ultramarine', 'prussian blue', 'payne s grey|paynes grey', 'verdigris', 'malachite', 'jade', 'sage', 'russet', 'auburn', 'chestnut', 'mahogany', 'bistre', 'fawn', 'buff', 'champagne', 'alabaster'],
+  ] },
+  { cat: 'gk', q: 'Name a holiday or festival', tiers: [
+    ['christmas', 'halloween', 'easter', 'thanksgiving', 'new year|new years|new years eve|new years day'],
+    ['valentines day|valentines', 'diwali', 'hanukkah|chanukah', 'ramadan', 'eid|eid al fitr', 'chinese new year|lunar new year', 'st patricks day', 'independence day|fourth of july|4th of july', 'mothers day', 'fathers day', 'passover'],
+    ['holi', 'day of the dead|dia de los muertos', 'mardi gras', 'carnival', 'oktoberfest', 'yom kippur', 'rosh hashanah', 'eid al adha', 'kwanzaa', 'guy fawkes night|bonfire night', 'boxing day', 'labor day|labour day', 'memorial day', 'remembrance day|veterans day', 'mid autumn festival|moon festival', 'songkran', 'burns night', 'bastille day', 'cinco de mayo', 'canada day', 'australia day', 'anzac day', 'juneteenth', 'groundhog day', 'april fools day', 'pancake day|shrove tuesday', 'good friday', 'lent'],
+    ['purim', 'sukkot', 'shavuot', 'tu bishvat', 'lag baomer', 'vesak|wesak', 'navratri', 'durga puja', 'ganesh chaturthi', 'raksha bandhan', 'onam', 'pongal', 'baisakhi|vaisakhi', 'lohri', 'nowruz', 'mawlid', 'ashura', 'obon', 'hanami', 'setsubun', 'tanabata', 'shichi go san', 'chuseok', 'seollal', 'tet', 'dragon boat festival', 'lantern festival', 'qingming', 'loi krathong', 'up helly aa', 'beltane', 'samhain', 'imbolc', 'lughnasadh', 'walpurgis night', 'midsummer|midsommar', 'saint lucia day|st lucy day', 'epiphany|three kings day', 'candlemas', 'whitsun|pentecost', 'ascension day', 'corpus christi', 'all saints day', 'st georges day', 'st andrews day', 'st davids day', 'hogmanay', 'la tomatina', 'inti raymi', 'timkat', 'meskel', 'fasika', 'losar', 'naadam', 'thingyan', 'waitangi day', 'matariki'],
+  ] },
+  { cat: 'gk', q: 'Name a way to travel (a vehicle or mode of transport)', tiers: [
+    ['car', 'bus', 'train', 'plane|aeroplane|airplane', 'bicycle|bike', 'boat'],
+    ['ship', 'motorcycle|motorbike', 'taxi|cab', 'helicopter', 'subway|underground|metro|tube', 'tram|streetcar', 'truck|lorry', 'scooter', 'ferry', 'walking|on foot|walk', 'van', 'horse'],
+    ['skateboard', 'canoe', 'kayak', 'yacht', 'submarine', 'rocket', 'hot air balloon|balloon', 'jet ski', 'cable car', 'monorail', 'rickshaw', 'tuk tuk', 'gondola', 'sailboat', 'hovercraft', 'glider', 'segway', 'roller skates|rollerblades', 'snowmobile', 'sled|sledge|sleigh', 'camel', 'elephant', 'bullet train|shinkansen', 'zeppelin|airship|blimp', 'limousine|limo'],
+    ['funicular', 'chairlift', 'paraglider', 'hang glider', 'ekranoplan', 'maglev', 'hydrofoil', 'catamaran', 'trimaran', 'dhow', 'junk', 'sampan', 'felucca', 'coracle', 'punt', 'narrowboat|canal boat', 'pedalo', 'unicycle', 'tandem', 'penny farthing', 'velomobile', 'pogo stick', 'stagecoach', 'hansom cab', 'carriage', 'chariot', 'palanquin|sedan chair', 'jinrikisha', 'dog sled|dogsled', 'snowshoes', 'skis|skiing', 'zip line|zipline', 'travelator|moving walkway', 'escalator', 'elevator|lift', 'jetpack', 'space shuttle', 'gyrocopter|autogyro', 'tiltrotor', 'quad bike|atv', 'golf cart', 'trolleybus', 'jeepney', 'matatu', 'songthaew', 'cyclo', 'bajaj', 'auto rickshaw', 'water taxi', 'vaporetto', 'amphibious vehicle|duck boat'],
+  ] },
+  { cat: 'gk', q: 'Name a famous landmark', tiers: [
+    ['eiffel tower', 'statue of liberty', 'great wall of china|great wall', 'big ben', 'pyramids|pyramids of giza|great pyramid'],
+    ['taj mahal', 'colosseum', 'leaning tower of pisa|tower of pisa', 'sydney opera house', 'golden gate bridge', 'mount rushmore', 'stonehenge', 'machu picchu', 'christ the redeemer', 'empire state building', 'buckingham palace', 'tower bridge', 'london eye'],
+    ['acropolis|parthenon', 'sagrada familia', 'petra', 'angkor wat', 'burj khalifa', 'kremlin|red square', 'st basils cathedral', 'notre dame', 'arc de triomphe', 'brandenburg gate', 'neuschwanstein castle|neuschwanstein', 'chichen itza', 'easter island|moai', 'alhambra', 'louvre', 'versailles|palace of versailles', 'forbidden city', 'hagia sophia', 'space needle', 'hollywood sign', 'times square', 'niagara falls', 'grand canyon', 'mount fuji', 'tower of london', 'trevi fountain', 'sphinx|great sphinx'],
+    ['borobudur', 'bagan', 'potala palace', 'golden temple|harmandir sahib', 'qutub minar', 'gateway of india', 'hampi', 'shwedagon pagoda', 'temple of heaven', 'terracotta army', 'fushimi inari', 'kinkaku ji|golden pavilion', 'itsukushima', 'himeji castle', 'great zimbabwe', 'lalibela', 'timbuktu', 'abu simbel', 'karnak', 'valley of the kings', 'leptis magna', 'carthage', 'persepolis', 'blue mosque', 'cappadocia', 'pamukkale', 'mont saint michel', 'pont du gard', 'atomium', 'manneken pis', 'little mermaid', 'charles bridge', 'st peters basilica', 'sistine chapel', 'pantheon', 'florence cathedral|duomo', 'rialto bridge', 'st marks basilica', 'matterhorn', 'edinburgh castle', 'giants causeway', 'hadrians wall', 'cn tower', 'chateau frontenac', 'teotihuacan', 'tikal', 'iguazu falls', 'sugarloaf mountain', 'uluru|ayers rock', 'harbour bridge|sydney harbour bridge', 'milford sound', 'gateway arch', 'alcatraz', 'lincoln memorial', 'washington monument', 'white house', 'capitol', 'flatiron building', 'chrysler building', 'petronas towers', 'marina bay sands', 'gardens by the bay', 'taipei 101', 'shibuya crossing', 'lotus temple', 'victoria falls', 'table mountain', 'mount kilimanjaro', 'wailing wall|western wall', 'dome of the rock', 'kaaba'],
+  ] },
+  { cat: 'gk', q: 'Name a job or profession', tiers: [
+    ['doctor', 'teacher', 'nurse', 'lawyer', 'police officer|policeman|police', 'firefighter|fireman', 'chef'],
+    ['engineer', 'dentist', 'pilot', 'farmer', 'accountant', 'scientist', 'architect', 'plumber', 'electrician', 'mechanic', 'baker', 'artist', 'actor', 'musician', 'writer|author', 'journalist', 'soldier', 'vet|veterinarian', 'programmer|software engineer|developer', 'cashier', 'waiter|waitress|server'],
+    ['carpenter', 'pharmacist', 'surgeon', 'judge', 'librarian', 'astronaut', 'butcher', 'hairdresser|barber', 'photographer', 'designer', 'banker', 'psychologist', 'therapist', 'paramedic', 'cleaner|janitor', 'postman|mail carrier|postal worker', 'bus driver', 'taxi driver', 'lifeguard', 'tailor', 'secretary', 'receptionist', 'manager', 'translator', 'economist', 'professor', 'florist', 'zookeeper', 'gardener', 'fisherman', 'miner', 'sailor'],
+    ['actuary', 'cartographer', 'sommelier', 'farrier', 'cooper', 'chandler', 'fletcher', 'thatcher', 'wheelwright', 'blacksmith', 'locksmith', 'glazier', 'stonemason|mason', 'luthier', 'taxidermist', 'mortician|undertaker', 'embalmer', 'lexicographer', 'archivist', 'curator', 'conservator', 'horologist|watchmaker', 'optometrist', 'podiatrist', 'audiologist', 'anaesthetist|anesthesiologist', 'radiographer', 'phlebotomist', 'midwife', 'doula', 'stenographer', 'notary', 'bailiff', 'auctioneer', 'appraiser', 'milliner', 'cobbler', 'saddler', 'tanner', 'shepherd', 'beekeeper|apiarist', 'arborist', 'falconer', 'gamekeeper', 'ranger', 'sherpa', 'steeplejack', 'chimney sweep', 'stevedore|docker', 'longshoreman', 'puppeteer', 'ventriloquist', 'stuntman|stunt performer', 'choreographer', 'cinematographer', 'foley artist', 'sound engineer', 'gaffer', 'best boy', 'grip', 'perfumer', 'chocolatier', 'barista', 'mixologist|bartender', 'sous chef', 'pastry chef|patissier', 'croupier', 'jockey', 'caddie', 'umpire|referee'],
+  ] },
+];
+window.RARE_FINDS_CATEGORIES = [
+  { id: 'mixed', name: 'Mixed bag' },
+  { id: 'gk', name: 'General knowledge' },
+  { id: 'nature', name: 'Science & nature' },
+  { id: 'geo', name: 'Geography' },
+  { id: 'history', name: 'History & myth' },
+  { id: 'sport', name: 'Sports' },
+  { id: 'arts', name: 'Arts & entertainment' },
+  { id: 'food', name: 'Food & drink' },
 ];

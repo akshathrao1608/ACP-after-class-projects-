@@ -13,7 +13,7 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 30px; font-weight: 800; text-transform: uppercase; user-select: none;
 }
-.tile.filled { border-color: #6c74a8; animation: pop .1s; }
+.tile.filled { border-color: #8f877c; animation: pop .1s; }
 @keyframes pop { 50% { transform: scale(1.08); } }
 .tile.correct, .tile.present, .tile.absent { border-color: transparent; animation: flip .45s ease both; }
 .tile.correct { background: var(--st-correct); }

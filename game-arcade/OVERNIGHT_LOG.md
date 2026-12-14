@@ -79,3 +79,33 @@ Bugs found and fixed:
 
 ## Blockers
 - None.
+
+---
+
+## Pass v4: difficulty, Frontier setup, chess bots, words, categories, redesign
+
+Decisions and assumptions:
+- **Arena Rush difficulty**: five levels. Each sets reaction time (a bot must see you for a moment before firing), fire interval, accuracy, damage, speed, health, how well bots track a moving target, strafe rhythm, and "focus" (how strongly free-for-all bots prefer you over each other). Tested with a human-like autopilot (0.45 s reaction, limited turn speed, aim wobble):
+  - Regular: about 19 damage taken, no deaths.
+  - Elite: about 290 damage taken, 1 death.
+  - Nightmare: about 1,200 damage taken and 9 deaths in one run; it lost 19–20 in another.
+- **Frontier menu**: built after the structure of the reference site's real-time mode: a settings panel over a live map. The style and wording are original.
+  - Settings: name, colour, map type, start (pick or random), rival nations, warbands, difficulty and win threshold.
+  - Play: right-click menu for buildings, alliances, gifts and strikes. Troop growth now peaks at about 40% of the cap.
+  - Warbands are weak, never build, boat or make treaties, and are not needed for a wipe-out win.
+  - Gifts raise a bot's goodwill, which lowers its urge to attack you and raises its chance of accepting an alliance. Goodwill fades over time.
+- **Chess bots**: 10 named opponents. Strength comes from depth, time, root noise and a chance to play a move 60–900 centipawns worse than the best (never a losing-to-mate move). Style comes from small root bonuses for captures, checks, castling, pawn pushes, early queen moves and moving toward the enemy king.
+- **Six Tries**: macOS has no complete modern word list. The system dictionary app's data is copyrighted, so I didn't use it. I generated regular inflections from the public-domain web2 list instead, which covers common words well. Downloading a published open list (such as ENABLE) is possible but needs your permission.
+- **Rare Finds**: 26 new prompts and 7 categories. The animation is an original "dig" through rock layers (my own theme for this game, not the reference game's ocean). It respects reduced-motion settings.
+- **Redesign**:
+  - Removed the generic look: navy with amber, emoji in the UI, a coloured word in the logo, gradient headers.
+  - Added a warm dark palette, a condensed display face, and a home page whose picture is a shelf of game boxes that link to each game.
+  - Game pages share the palette.
+
+Bugs found and fixed:
+- **Frontier**: starting a second match without the setup step reused the claimed map. Start now always uses a fresh map.
+- **Arena difficulty slider**: a non-integer value could pick no difficulty. It now falls back to Veteran.
+- **Browser cache**: browsers kept the old stylesheets after the redesign. Added version tags to the CSS and JS links.
+
+## Blockers
+- None. One decision is open: whether to download a published open word list for Six Tries.
