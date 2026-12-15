@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Arcade Shelf</title>
-  <meta name="description" content="Nine original browser games: chess with puzzles and analysis, a real-time territory war, a 3D arena shooter, a block stacker, a word puzzle, a rarity trivia game, an idle clicker, a brick breaker and a snake game. They run offline with nothing to install.">
+  <meta name="description" content="Ten original browser games: chess with puzzles and analysis, a real-time territory war, a 3D arena shooter, a block stacker, a word puzzle, a mini crossword, a rarity trivia game, an idle clicker, a brick breaker and a snake game. They run offline with nothing to install.">
   <link rel="stylesheet" href="css/site.css?v=3">
 </head>
 <body class="home">
@@ -19,7 +19,7 @@
   <section class="shelf-band" aria-labelledby="title">
     <div class="shelf-copy">
       <h1 id="title">Arcade Shelf</h1>
-      <p>Nine original games you can play right here. Take one off the shelf: there are no accounts and nothing to install, and everything works offline.</p>
+      <p>Ten original games you can play right here. Take one off the shelf: there are no accounts and nothing to install, and everything works offline.</p>
     </div>
     <nav class="shelf" aria-label="Pick a game">
       <div class="boxes" id="boxes"></div>
@@ -43,7 +43,7 @@
     </div>
   </section>
 
-  <footer class="site-footer">Arcade Shelf · nine original games in plain HTML, CSS and JavaScript</footer>
+  <footer class="site-footer">Arcade Shelf · ten original games in plain HTML, CSS and JavaScript</footer>
 
   <script>
   {
@@ -53,10 +53,11 @@
       { id: 'arena', name: 'Arena Rush', genre: '3D shooter', colour: '#c8452f', ink: '#fff4ec', h: 86, text: 'Free-for-all on three maps with four classes and five bot difficulty levels. Air-strafe and bunny-hop.' },
       { id: 'stackrush', name: 'Stack Rush', genre: 'Block puzzle', colour: '#7650c9', ink: '#f6f1ff', h: 96, text: 'Sprint, Blitz, Zen and Versus CPU, with spins, combos, garbage, split times and finesse stats.' },
       { id: 'sixtries', name: 'Six Tries', genre: 'Word puzzle', colour: '#2c8a7e', ink: '#effaf7', h: 80, text: 'A daily five-letter word in six tries. Hard mode, a shareable grid and about 12,400 accepted words.' },
-      { id: 'rarefinds', name: 'Rare Finds', genre: 'Trivia', colour: '#352d5e', ink: '#ffd98a', h: 90, text: 'Seven categories and 56 prompts. Rarer correct answers dig deeper and score more.' },
+      { id: 'pocketcross', name: 'Pocket Cross', genre: 'Mini crossword', colour: '#fbf8f1', ink: '#1b1a17', h: 70, text: 'A five-by-five crossword a day, with 100 original puzzles, check and reveal, pencil mode, an archive and solve-time stats.' },
+      { id: 'rarefinds', name: 'Rare Finds', genre: 'Trivia', colour: '#352d5e', ink: '#ffd98a', h: 90, text: 'Seven categories and 402 prompts with unlimited tries. Rarer correct answers dig deeper and score more.' },
       { id: 'clicker', name: 'Crumb Clicker', genre: 'Idle game', colour: '#d28a3c', ink: '#241405', h: 84, text: 'Bake crumbs, hire helpers, catch golden crumbs, time a perfect test bake and rebake for heirlooms.' },
       { id: 'brickblitz', name: 'Brick Blitz', genre: 'Brick breaker', colour: '#e2b33d', ink: '#241a03', h: 76, text: 'Five levels of bricks, armoured and unbreakable blocks, and power-ups.' },
-      { id: 'serpent', name: 'Serpent', genre: 'Arcade', colour: '#4f8f45', ink: '#f2fbea', h: 72, text: 'Eat, grow and speed up without biting your own tail.' },
+      { id: 'serpent', name: 'Serpent', genre: 'Arcade', colour: '#4f8f45', ink: '#f2fbea', h: 72, text: 'Four modes (classic, wrap, maze and portals), power-ups, combos and per-mode best scores.' },
     ];
     const url = g => `games/${g.id}/index.html`;
     document.getElementById('boxes').innerHTML = games.map((g, i) =>

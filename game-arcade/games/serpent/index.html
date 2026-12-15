@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Serpent · Arcade Shelf</title>
   <link rel="stylesheet" href="../../css/site.css?v=3">
-  <link rel="stylesheet" href="serpent.css?v=3">
+  <link rel="stylesheet" href="serpent.css?v=5">
 </head>
 <body>
   <header class="site-header">
@@ -16,27 +16,28 @@
     <div class="game-head">
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Serpent</h1>
-      <p class="help">Steer with <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or swipe on a touch screen. Press <kbd>P</kbd> to pause. Eat apples to grow and score. The snake speeds up as it gets longer, and golden apples are worth 5 points but vanish quickly. Hitting a wall or your own tail ends the game.</p>
+      <p class="help">Steer with <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or swipe on a touch screen. Press <kbd>P</kbd> or <kbd>Space</kbd> to pause. Eat apples to grow. Apples eaten within 3 seconds of each other build a combo worth up to ×5. Power-ups appear now and then: <b>★ golden apple</b> (5 points × combo), <b>⏱ slow-mo</b>, <b>✂ shrink</b> and <b>ghost</b> (pass through your own tail). Choose from four modes and three speeds.</p>
     </div>
     <div class="sp-wrap">
-      <div class="sp-hud"><span id="score">Score 0</span><span id="best">Best 0</span></div>
+      <div class="sp-hud"><span id="score">Score 0</span><span id="effects" class="effects"></span><span id="best">Best 0</span></div>
       <div class="sp-board">
         <canvas id="game" width="480" height="480" aria-label="Snake playfield"></canvas>
         <div id="overlay" class="overlay">
           <div class="card">
             <h2 id="ovTitle">Serpent</h2>
             <p id="ovText">Eat, grow, survive.</p>
-            <label class="help">Walls <select id="wrap" class="btn"><option value="0">Solid walls</option><option value="1">Wrap around</option></select></label>
-            <p></p>
+            <label class="sp-opt">Mode <select id="mode" class="btn"></select></label>
+            <label class="sp-opt">Speed <select id="speed" class="btn"></select></label>
+            <p id="stats" class="sp-stats"></p>
             <button class="btn primary" id="startBtn">Start</button>
           </div>
         </div>
       </div>
     </div>
   </main>
-  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · nine original games in plain HTML, CSS and JavaScript · progress is saved in this browser</footer>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · ten original games in plain HTML, CSS and JavaScript · progress is saved in this browser</footer>
   <script src="../../js/hidpi.js?v=3"></script>
   <script src="../../js/sfx.js?v=3"></script>
-  <script src="serpent.js?v=3"></script>
+  <script src="serpent.js?v=5"></script>
 </body>
 </html>

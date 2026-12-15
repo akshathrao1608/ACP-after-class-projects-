@@ -1,3 +1,32 @@
+# Morning summary: pass v7 (Serpent, Rare Finds, Pocket Cross)
+
+## 1. Completed changes
+- **Serpent**: four modes (classic, wrap, maze, portals), three speeds, four power-ups (golden apple, slow-mo, shrink, ghost), combos up to ×5 with floating scores, and per-mode bests and stats. The old best score carries over.
+- **Rare Finds**:
+  - Unlimited tries inside the 30-second timer: wrong guesses appear as chips, the field shakes and clears, and a Pass button moves on.
+  - More lenient autocorrect: 1 slip for 3–4 letters, 2 for 5–6, 3 for 7–9, 4 beyond, plus prefixes ("tyranno"). Any slip of 2 or more must start with the right letter.
+  - New rarity animation: a four-pip meter that lights per layer, spinning rays, a tier stamp, confetti for rare and very rare, and a screen shake for very rare.
+  - The bank grew from 56 to **402 prompts** (about 23,900 answers) in the new file `questions_more.js`.
+- **Pocket Cross (new game)**: an original 5×5 mini crossword with 100 puzzles, timer and pause, check, reveal, clear and autocheck, pencil, archive, and solve stats and streak. It plays like a daily mini, but it doesn't copy the New York Times Mini's name, look or puzzles.
+- Home page, footers and README now say ten games.
+
+## 2. Tests and checks run
+- **Serpent**: all four modes start; 40 maze starts and 20 portal runs gave no instant deaths.
+- **Rare Finds**:
+  - Bank check: 402 prompts, no duplicate prompts, every prompt has 4 non-empty tiers in a valid category, and `node --check` passes.
+  - Autocorrect script: every typo case is fixed and every non-answer is still rejected.
+  - Answers from other prompts in the same category now get "corrected" 55 times in 2,472 (it was 16 before). This is the cost of the extra leniency you asked for.
+  - Browser: unlimited tries, Pass, the rarity stamp and the meter all work.
+- **Pocket Cross**:
+  - All 100 puzzles are unique, and every entry has a clue that doesn't contain its own answer.
+  - In the browser: a full solve by keyboard (auto-advance, backspace, completion overlay, stats); check (2 wrong marks), reveal word and puzzle ("with a little help"); the archive lists 100 puzzles; mobile layout and on-screen keyboard.
+- All 11 pages load with no console errors.
+
+## 3. Open items for your review
+- Rare Finds' looser autocorrect sometimes accepts a near-miss as a different answer (for example "berlin" read as Benin). If that's too generous, tighten `allowFor` in `rarefinds.js`.
+- Pocket Cross clues are short and plain. The fill words are common, but a few grids repeat words seen in other puzzles (a word appears in at most 3 puzzles).
+- Nothing is pushed. The new commit is local on `claude/game-arcade`.
+
 # Morning summary: pass v6 (scale, pixel map, autocorrect)
 
 ## 1. Completed changes

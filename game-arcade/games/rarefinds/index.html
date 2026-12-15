@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rare Finds · Arcade Shelf</title>
   <link rel="stylesheet" href="../../css/site.css?v=3">
-  <link rel="stylesheet" href="rarefinds.css?v=5">
+  <link rel="stylesheet" href="rarefinds.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -16,7 +16,7 @@
     <div class="game-head">
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Rare Finds</h1>
-      <p class="help">Each round has seven prompts. You get <b>one answer</b> per prompt and 30 seconds to give it. Correct answers score more the rarer they are: <span class="t0">Common 10</span> · <span class="t1">Uncommon 40</span> · <span class="t2">Rare 70</span> · <span class="t3">Very rare 100</span>. Your drill digs deeper for rarer answers. Wrong or missing answers score 0. Small typos are forgiven.</p>
+      <p class="help">Each round has seven prompts. You have 30 seconds per prompt and <b>unlimited tries</b>: keep guessing until you land an answer on the list, or pass. Correct answers score more the rarer they are: <span class="t0">Common 10</span> · <span class="t1">Uncommon 40</span> · <span class="t2">Rare 70</span> · <span class="t3">Very rare 100</span>. Your drill digs deeper for rarer answers. Misspellings are read as the closest answer on the list.</p>
     </div>
 
     <div class="rf-wrap">
@@ -38,7 +38,9 @@
         <form id="answerForm" class="answer-row" autocomplete="off">
           <input id="answer" type="text" placeholder="Type your answer…" maxlength="60" aria-label="Your answer">
           <button class="btn primary" type="submit">Submit</button>
+          <button class="btn" type="button" id="passBtn">Pass</button>
         </form>
+        <div id="tries" class="tries" aria-live="polite"></div>
         <div id="dig" class="dig hidden" aria-hidden="true">
           <div class="strata">
             <div class="layer"><span>Topsoil · 10</span></div>
@@ -46,9 +48,14 @@
             <div class="layer"><span>Bedrock · 70</span></div>
             <div class="layer"><span>Crystal vein · 100</span></div>
             <div id="drill" class="drill"></div>
+            <div id="rays" class="rays"></div>
             <div id="gem" class="gem"></div>
+            <div id="stamp" class="stamp"></div>
           </div>
-          <div id="depthNum" class="depth-num">0 m</div>
+          <div class="dig-side">
+            <div id="depthNum" class="depth-num">0 m</div>
+            <div id="rarity" class="rarity" title="Rarity"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+          </div>
         </div>
         <div id="result" class="result hidden"></div>
         <div id="reveal" class="reveal hidden"></div>
@@ -67,11 +74,12 @@
       </section>
     </div>
   </main>
-  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · nine original games in plain HTML, CSS and JavaScript · progress is saved in this browser</footer>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · ten original games in plain HTML, CSS and JavaScript · progress is saved in this browser</footer>
   <div class="toast" id="toast"></div>
   <script src="../../js/hidpi.js?v=3"></script>
   <script src="../../js/sfx.js?v=3"></script>
   <script src="questions.js?v=3"></script>
-  <script src="rarefinds.js?v=5"></script>
+  <script src="questions_more.js?v=7"></script>
+  <script src="rarefinds.js?v=6"></script>
 </body>
 </html>

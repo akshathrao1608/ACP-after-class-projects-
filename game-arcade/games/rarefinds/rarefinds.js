@@ -54,8 +54,8 @@
     let hit = all.find(f => f.form === guess) || all.find(f => deplural(f.form) === deplural(guess));
     if (hit) return hit;
     // Not on the list as typed: snap to the closest accepted spelling, if it is close enough to be the same word.
-    // The allowance grows with length: none for 1–3 letters, 1 for 4–6, 2 for 7–9, 3 beyond.
-    const allowFor = n => (n <= 3 ? 0 : n <= 6 ? 1 : n <= 9 ? 2 : 3);
+    // Lenient allowance that grows with length: 1 slip for 3–4 letters, 2 for 5–6, 3 for 7–9, 4 beyond.
+    const allowFor = n => (n <= 2 ? 0 : n <= 4 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : 4);
     let best = null, bestD = 99;
     for (const f of all) {
       const allowed = allowFor(Math.min(f.form.length, guess.length));
@@ -63,10 +63,15 @@
       const one = w => (w.length > 4 ? w.replace(/s$/, '') : w);
       const d = Math.min(lev(guess, f.form, allowed), lev(one(guess), one(f.form), allowed));
       // Ties go to the more common answer, which is the likelier intended word.
-      if (d > 1 && f.form[0] !== guess[0]) continue; // bigger slips must at least start with the right letter
+      if (d >= 2 && f.form[0] !== guess[0]) continue; // bigger slips must at least start with the right letter
       if (d <= allowed && (d < bestD || (d === bestD && f.tier < best.tier))) { bestD = d; best = f; }
     }
     if (best) return Object.assign({}, best, { corrected: true });
+    // The start of a long answer ("tyranno" for tyrannosaurus) counts too; the most common match wins.
+    if (guess.length >= 4) {
+      const pre = all.filter(f => f.form.length > guess.length && f.form.length <= guess.length * 2 && f.form.startsWith(guess)).sort((a, b) => a.tier - b.tier)[0];
+      if (pre) return Object.assign({}, pre, { corrected: true });
+    }
     // A single distinctive word of a longer answer ("mamba" for "black mamba") counts, if only one answer contains it.
     if (guess.length >= 5 && !guess.includes(' ')) {
       const byWord = all.filter(f => f.form.split(' ').includes(guess));
@@ -114,6 +119,7 @@
     $('answer').value = ''; $('answer').disabled = false;
     $('answerForm').querySelector('button').disabled = false;
     $('result').classList.add('hidden'); $('reveal').classList.add('hidden'); $('nextBtn').classList.add('hidden');
+    round.misses = []; $('tries').innerHTML = ''; $('passBtn').classList.remove('hidden');
     $('answer').focus();
     deadline = performance.now() + SECONDS * 1000;
     clearInterval(timer);
@@ -125,10 +131,22 @@
   }
 
   function submit(timeout) {
-    clearInterval(timer);
     const q = round.qs[round.i];
     const raw = timeout ? '' : $('answer').value;
     const hit = raw ? judge(q, raw) : null;
+    // Unlimited tries: a wrong answer just goes on the "tried" list and the clock keeps running.
+    if (!timeout && !hit) {
+      const n = normalize(raw);
+      const again = round.misses.includes(n);
+      if (!again) round.misses.push(n);
+      $('tries').innerHTML = round.misses.map(m => `<span class="miss">${escapeHtml(m)}</span>`).join('') + `<span class="tries-note">${again ? 'Already tried that one.' : 'Not on our list. Keep going!'}</span>`;
+      const box = $('answerForm'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+      $('answer').value = ''; $('answer').focus({ preventScroll: true });
+      Sfx.play('bad');
+      return;
+    }
+    clearInterval(timer);
+    $('passBtn').classList.add('hidden');
     const pts = hit ? TIER_POINTS[hit.tier] : 0;
     round.score += pts;
     round.answers.push({ q: q.q, raw, hit, pts });
@@ -142,7 +160,7 @@
       res.innerHTML = `${hit.corrected ? `<span class="fix">"${escapeHtml(raw)}" → read as ${escapeHtml(cap(hit.display))}</span>` : ''}<span class="t${hit.tier}">${TIER_GEMS[hit.tier]} ${cap(hit.display)}: ${TIER_NAMES[hit.tier]}!</span><span class="pts">+${pts} points</span>`;
     } else {
       res.classList.add('bad');
-      res.innerHTML = timeout ? "Time's up!<span class=\"pts\">0 points</span>" : `"${escapeHtml(raw)}" isn't on our list.<span class="pts">0 points</span>`;
+      res.innerHTML = (submit.passed ? 'Passed.' : "Time's up!") + `<span class="pts">0 points${round.misses.length ? ` · ${round.misses.length} wrong ${round.misses.length > 1 ? 'tries' : 'try'}` : ''}</span>`;
     }
     // Show a sample of accepted answers from each tier.
     $('reveal').innerHTML = q.tiers.map((list, t) => {
@@ -167,9 +185,13 @@
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function dig(hit) {
     const el = $('dig'), drill = $('drill'), gem = $('gem'), depthEl = $('depthNum');
-    el.classList.remove('hidden', 'struck', 'dry');
-    el.querySelectorAll('.layer').forEach(l => l.classList.remove('lit'));
+    el.classList.remove('hidden', 'struck', 'dry', 'quake');
+    el.querySelectorAll('.layer').forEach(l => l.classList.remove('lit', 'passed'));
     gem.className = 'gem';
+    const rays = $('rays'), stamp = $('stamp'), pips = [...document.querySelectorAll('#rarity .pip')];
+    rays.className = 'rays'; stamp.className = 'stamp'; stamp.textContent = '';
+    pips.forEach(p => { p.className = 'pip'; });
+    el.querySelectorAll('.confetti').forEach(c => c.remove());
     const tier = hit ? hit.tier : 3;
     const target = hit ? (tier + 0.5) / 4 : 1;
     drill.style.transition = 'none'; drill.style.height = '0%';
@@ -179,6 +201,13 @@
     drill.style.height = (target * 100) + '%';
     const goal = hit ? DEPTH[tier] : 0, t0 = performance.now();
     Sfx.play('click');
+    // Light the rarity meter one notch per layer as the drill passes it.
+    const reach = hit ? tier : -1;
+    for (let k = 0; k <= reach; k++) setTimeout(() => {
+      pips[k].classList.add('on', 't' + k);
+      el.querySelectorAll('.layer')[k].classList.add('passed');
+      Sfx.play('tick');
+    }, reduceMotion ? 0 : dur * (k + 0.5) / 4);
     (function count() {
       const k = Math.min(1, (performance.now() - t0) / Math.max(1, dur));
       depthEl.textContent = Math.round((hit ? goal : 3200) * k * k).toLocaleString('en-US') + ' m';
@@ -191,6 +220,20 @@
         gem.style.top = (target * 100) + '%';
         gem.className = `gem t${tier} pop`;
         gem.textContent = '';
+        rays.style.top = (target * 100) + '%';
+        rays.className = `rays t${tier} on`;
+        stamp.textContent = TIER_NAMES[tier] + '!';
+        stamp.className = `stamp t${tier} on`;
+        if (tier >= 2 && !reduceMotion) {
+          const strata = el.querySelector('.strata'), colors = tier === 3 ? ['#ffd166', '#fff1b8', '#f0a020', '#ffffff'] : ['#c792ff', '#e7cbff', '#8f4fe0', '#ffffff'];
+          for (let k = 0; k < (tier === 3 ? 44 : 24); k++) {
+            const c = document.createElement('i'); c.className = 'confetti';
+            const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 110;
+            c.style.cssText = `top:${target * 100}%;background:${colors[k % colors.length]};--dx:${Math.cos(a) * v}px;--dy:${Math.sin(a) * v - 40}px;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 120}ms`;
+            strata.appendChild(c);
+          }
+        }
+        if (tier === 3 && !reduceMotion) el.classList.add('quake');
         Sfx.play(tier >= 2 ? 'win' : 'good');
       } else {
         el.classList.add('dry'); depthEl.textContent = 'Dry hole';
@@ -244,6 +287,7 @@
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
 
   $('answerForm').addEventListener('submit', e => { e.preventDefault(); if (!$('answer').value.trim()) return; submit(false); });
+  $('passBtn').addEventListener('click', () => { if (!round || $('answer').disabled) return; submit.passed = true; submit(true); submit.passed = false; });
   $('nextBtn').addEventListener('click', () => { round.i++; if (round.i < PER_ROUND) ask(); else finish(); });
   $('dailyBtn').addEventListener('click', () => start(true));
   $('randomBtn').addEventListener('click', () => start(false));

@@ -133,3 +133,12 @@ Bugs found and fixed:
 - Assumption: "pixelated map" means flat per-tile colours with no smoothing, so I replaced the smooth shaded terrain.
 - Saved setups with nation or warband counts that no longer exist fall back to 12 nations and 16 warbands.
 - Assumption: Rare Finds autocorrect should snap to the closest answer but not turn wrong answers into right ones. I tuned the limits against every same-category answer from other prompts.
+
+## v7 pass (Serpent features, Rare Finds tries, Pocket Cross)
+- **Assumption: "The Mini by NY Times".** I built an original game, Pocket Cross, with the same format and controls as a daily 5×5 mini: clue bar, check, reveal, pencil, timer and archive. It doesn't use the NYT name, branding, look or any of their puzzles, and every grid and clue is new.
+- **Puzzle generation**:
+  - A Node backtracking filler (in the scratchpad, not shipped) filled grids from the Six Tries answer list plus hand-written 3- and 4-letter lists. Patterns are black-corner layouts with 180° symmetry.
+  - Each word was limited to 3 puzzles. Open 5×5 grids couldn't be filled from common words, so none are included.
+  - 104 grids were generated and 100 kept, in a fixed shuffled order. I wrote 705 clues.
+- **Rare Finds leniency**: loosened as asked, which raises false "corrections" across prompts from 16 to 55 out of 2,472. Two guards limit the worst cases: any slip of 2 or more needs the right first letter, and a prefix must cover at least half the answer.
+- **Question bank**: 346 new prompts in `questions_more.js`. Answers listed twice keep their first tier, and prompts given fewer than four tiers are split automatically. I dropped a few prompts that duplicated originals, and an advertising-slogan prompt because it would reproduce brand copy.
