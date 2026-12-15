@@ -116,5 +116,10 @@ window.FRONTIER_WORLD = {
     ['Japan', 139.7, 35.7], ['Egypt', 31.2, 30], ['Australia', 149.1, -35.3], ['Germany', 13.4, 52.5], ['Nigeria', 7.5, 9.1], ['Mexico', -99.1, 19.4],
     ['South Africa', 28.2, -25.7], ['Argentina', -58.4, -34.6], ['Canada', -75.7, 45.4], ['France', 2.35, 48.86], ['Turkey', 32.9, 39.9], ['Iran', 51.4, 35.7],
     ['Indonesia', 106.8, -6.2], ['Saudi Arabia', 46.7, 24.7], ['Kenya', 36.8, -1.3], ['Spain', -3.7, 40.4], ['Kazakhstan', 71.4, 51.2], ['Peru', -77, -12],
+    ['Italy', 12.5, 41.9], ['Poland', 21, 52.2], ['Ukraine', 30.5, 50.4], ['Sweden', 18.1, 59.3], ['Norway', 10.8, 59.9], ['Finland', 24.9, 60.2],
+    ['Mongolia', 106.9, 47.9], ['South Korea', 127, 37.6], ['Vietnam', 105.8, 21], ['Thailand', 100.5, 13.8], ['Pakistan', 73.1, 33.7], ['Afghanistan', 69.2, 34.5],
+    ['Ethiopia', 38.7, 9], ['Algeria', 3.1, 36.7], ['Morocco', -6.8, 34], ['Congo', 15.3, -4.3], ['Angola', 13.2, -8.8], ['Sudan', 32.5, 15.6],
+    ['Colombia', -74.1, 4.7], ['Venezuela', -66.9, 10.5], ['Chile', -70.7, -33.4], ['Bolivia', -68.1, -16.5], ['Philippines', 121, 14.6], ['New Zealand', 174.8, -41.3],
+    ['Greenland', -51.7, 64.2], ['Iceland', -21.9, 64.1], ['Madagascar', 47.5, -18.9], ['Cuba', -82.4, 23.1], ['Alaska', -149.9, 61.2], ['Siberia', 104.3, 52.3],
   ],
 };

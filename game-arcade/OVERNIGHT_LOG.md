@@ -126,3 +126,10 @@ Bugs found and fixed:
 - Changed the Frontier grid to 192×120 (CELL 5) so the world map is readable. Tile-based distances were scaled to match, and every map was run headless afterwards.
 - Made the Frontier setup code null-safe when `.fr-layout` is missing (it crashed the headless harness).
 - Bumped cache tags to `?v=4` for the changed Chess and Frontier files.
+
+
+## v6: Frontier scale and pixel map, Rare Finds autocorrect
+- Assumption: "sheer scale of population growth" means bigger numbers and faster growth. I used troops ×100 (TS), gold ×1000 (GS) and growth ×1.5 (GROWTH) as constants at the top of the buildings section, so they are easy to tune.
+- Assumption: "pixelated map" means flat per-tile colours with no smoothing, so I replaced the smooth shaded terrain.
+- Saved setups with nation or warband counts that no longer exist fall back to 12 nations and 16 warbands.
+- Assumption: Rare Finds autocorrect should snap to the closest answer but not turn wrong answers into right ones. I tuned the limits against every same-category answer from other prompts.

@@ -1,3 +1,40 @@
+# Morning summary: pass v6 (scale, pixel map, autocorrect)
+
+## 1. Completed changes
+- **Frontier, scale**:
+  - Rival nations can be 5, 12, 24 or 40 (default 24); warbands none, 16, 40 or 80 (default 40). The default map is now World.
+  - The world map has 54 real countries, each starting at its capital. Extra nations get colours spread evenly around the colour wheel.
+- **Frontier, economy**:
+  - Troops are ×100 and troop growth is 1.5× faster. A large nation reaches tens of millions.
+  - Gold is ×1000 and every price is scaled to match: city 250k, port 200k, defence 150k, silo 600k, missile 400k, gold gift 100k.
+  - Costs that already rise with each building still do. Numbers show as k, M and B.
+- **Frontier, pixel map**:
+  - The terrain is now flat pixels, one per tile, in height bands (beach, two greens, hills, rock, snow) with fixed per-tile grain. Water has coast, shallow and deep bands.
+  - Borders are solid darker tiles instead of vector lines, which also made each tick about 4× cheaper.
+  - Name labels are sized to the territory and hidden when they would spill far outside it (yours always shows).
+- **Rare Finds, autocorrect**:
+  - An answer not on the list is read as the closest accepted spelling, with a note "x → read as Y".
+  - Typo allowance: one for 4–6 letters, two for 7–9, three beyond; swapped letters count as one. Bigger slips must start with the right letter, and ties go to the more common answer.
+  - A single distinctive word of a longer answer also counts ("mamba" → black mamba).
+
+## 2. Tests and checks run
+- **Frontier**:
+  - 40 nations and 80 warbands on the world map ran 9 simulated minutes at about 4 ms per tick. The leader reached 6,216 tiles and 40M troops.
+  - All 6 maps ran 3 simulated minutes at about 0.85 ms per tick.
+  - In the browser: the pixel map, 121 players, and the new costs and income display.
+- **Rare Finds**:
+  - Typos are fixed: egpyt, nigera, madagaskar, zimbabway, crocodille, komodo dragn, oxegen, molybdenun, jupitar, plutoo.
+  - Non-answers (cat, dog, sun, tun, france or germany for Africa) are still rejected.
+  - Correct answers from other prompts in the same category get "corrected" in only 16 of 2,472 tries, mostly reasonable ones like "banana" → banana bread.
+  - Browser: "jaakrta" was read as Jakarta for 40 points.
+
+## 3. For your review
+- "As close to the real games as possible": I kept the same line as before. The games follow their genres' mechanics but keep their own names, art and look.
+- Browsers can cache the old game pages. If something looks unchanged, do a hard refresh (Cmd+Shift+R).
+- Not pushed.
+
+---
+
 # Morning summary: pass v5 (world map and a still chess page)
 
 ## 1. Completed changes

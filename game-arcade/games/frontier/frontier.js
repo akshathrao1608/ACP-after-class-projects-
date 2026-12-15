@@ -9,9 +9,13 @@
   const BOT_COLORS = [[242, 102, 95], [242, 193, 78], [65, 201, 160], [166, 108, 255], [255, 140, 200], [255, 160, 70], [130, 220, 90], [90, 200, 230]];
   const SWATCHES = [[78, 161, 255], [232, 196, 82], [222, 104, 84], [96, 196, 124], [160, 118, 230], [235, 132, 186], [240, 150, 70], [84, 200, 200], [236, 236, 226], [150, 110, 80]];
   const BAND_NAMES = ['Red Hand', 'Grey Riders', 'Salt Wolves', 'Ash Clan', 'Iron Crows', 'Mire Folk', 'Stone Sons', 'Hollow Men', 'Dusk Band', 'Reed Raiders', 'Black Fen', 'Bone Hill', 'Cinder Host', 'Frost Kin', 'Hill Sworn', 'Lantern Guild', 'Moss Riders', 'Night Oars', 'Old Oaks', 'Pale Spears', 'Rust Lords', 'Silt Kings', 'Thorn Watch', 'Wild Hunt'];
-  const MORE_NAMES = ['Valemont', 'Kestrel', 'Oakhurst', 'Brightwater'];
+  const MORE_NAMES = ['Valemont', 'Kestrel', 'Oakhurst', 'Brightwater', 'Amberlee', 'Blackmoor', 'Caldera', 'Dunmore', 'Eastmarch', 'Fairhold', 'Glenroch', 'Harrowgate',
+    'Islemere', 'Jadeport', 'Kingsfall', 'Lowmarsh', 'Marrowdale', 'Newhaven', 'Orrin', 'Pinecrest', 'Quarry Hill', 'Redcliff', 'Silverlake', 'Tarnhold', 'Umberfell',
+    'Varrow', 'Westwatch', 'Yarrowby', 'Zennor', 'Coldspring', 'Goldmeadow', 'Stormhaven'];
+  // Distinct colours for any number of nations: walk the hue wheel by the golden angle.
+  const hueColor = k => { const h = (k * 137.508 + 20) % 360, s = 0.62, l = 0.58, a = s * Math.min(l, 1 - l), f = n => { const q = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(q - 3, 9 - q, 1)))); }; return [f(0), f(8), f(4)]; };
   // Match settings, chosen in the setup menu.
-  const S = { name: 'You', color: 0, map: 'continents', start: 'pick', nations: 5, bands: 8, skill: 1, win: 0.65 };
+  const S = { name: 'You', color: 0, map: 'world', start: 'pick', nations: 24, bands: 40, skill: 1, win: 0.65 };
   const MAPS = {
     continents: { name: 'Continents', blurb: 'A large main continent with islands offshore.', sea: 0.42 },
     pangaea:    { name: 'Pangaea', blurb: 'One huge landmass. Pure land war, few boats.', sea: 0.34 },
@@ -41,14 +45,16 @@
   const terrainCanvas = document.createElement('canvas');
   let seaLevel = 0, hillLevel = 0, mountLevel = 0, maxElev = 1, landCount = 1, dirty = true;
   let boats = [];
+  // Economy scale: armies run to the millions and gold to the hundreds of thousands, so every troop and gold figure is multiplied here.
+  const TS = 100, GS = 1000, GROWTH = 1.5;
   // ---------- Buildings, gold, alliances, missiles ----------
   const BUILD = {
-    city:    { name: 'City',         icon: '🏙️', base: 250, desc: '+2,500 max troops and +20% troop growth' },
-    port:    { name: 'Port',         icon: '⚓', base: 200, desc: '+1.5 gold/s trade income and +1 boat at sea. Must be on the coast' },
-    defence: { name: 'Defence post', icon: '🛡️', base: 150, desc: 'Land within 8 tiles costs attackers 2.5× as many troops' },
-    silo:    { name: 'Missile silo', icon: '🚀', base: 600, desc: 'Lets you fire missiles (400 gold each)' },
+    city:    { name: 'City',         icon: '🏙️', base: 250 * GS, desc: '+250k max troops and +20% troop growth' },
+    port:    { name: 'Port',         icon: '⚓', base: 200 * GS, desc: '+1.5k gold/s trade income and +1 boat at sea. Must be on the coast' },
+    defence: { name: 'Defence post', icon: '🛡️', base: 150 * GS, desc: 'Land within 8 tiles costs attackers 2.5× as many troops' },
+    silo:    { name: 'Missile silo', icon: '🚀', base: 600 * GS, desc: 'Lets you fire missiles (400k gold each)' },
   };
-  const MISSILE_COST = 400, MISSILE_RADIUS = 5, MISSILE_TIME = 2600, DEF_R = 8;
+  const MISSILE_COST = 400 * GS, MISSILE_RADIUS = 5, MISSILE_TIME = 2600, DEF_R = 8;
   let lastTickAt = 0;
   let buildings = [], missiles = [], blasts = [], tool = null, defended = null;
   const countOf = (pi, type) => buildings.reduce((n, b) => n + (b.owner === pi && b.type === type ? 1 : 0), 0);
@@ -187,21 +193,21 @@
   }
 
   function setupPlayers() {
-    players = [{ name: S.name, color: SWATCHES[S.color], troops: 600, tiles: 0, alive: true, human: true, gold: 100, allies: {}, lastHit: {} }];
+    players = [{ name: S.name, color: SWATCHES[S.color], troops: 600 * TS, tiles: 0, alive: true, human: true, gold: 100 * GS, allies: {}, lastHit: {} }];
     buildings = []; missiles = []; blasts = []; tool = null;
     const world = S.map === 'world' ? window.FRONTIER_WORLD.nations.slice().sort(() => Math.random() - 0.5) : null;
     const names = world ? world.map(n => n[0]) : BOT_NAMES.concat(MORE_NAMES).sort(() => Math.random() - 0.5);
     const cols = SWATCHES.filter((_, k) => k !== S.color).concat(BOT_COLORS);
     for (let b = 0; b < S.nations; b++) {
-      players.push({ name: names[b % names.length], color: cols[b % cols.length].map(c => Math.min(255, c + (b >= cols.length ? 30 : 0))), troops: 600, tiles: 0, alive: true, human: false,
-        skill: S.skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3, gold: 100, allies: {}, lastHit: {}, favour: 0,
+      players.push({ name: names[b % names.length] + (b >= names.length ? ' II' : ''), color: b < cols.length ? cols[b] : hueColor(b), troops: 600 * TS, tiles: 0, alive: true, human: false,
+        skill: S.skill * (0.85 + Math.random() * 0.3), nextAI: 1500 + Math.random() * 2000, greed: 0.6 + Math.random() * 0.3, gold: 100 * GS, allies: {}, lastHit: {}, favour: 0,
         home: world ? worldTile(world[b % world.length][1], world[b % world.length][2]) : -1 });
     }
     // Warbands: small, weak tribes that grab land early and get swallowed later.
     const bands = BAND_NAMES.slice().sort(() => Math.random() - 0.5);
     for (let b = 0; b < S.bands; b++) {
       const g = 95 + Math.floor(Math.random() * 50);
-      players.push({ name: bands[b % bands.length], color: [g + 25, g + 10, g - 10], troops: 250, tiles: 0, alive: true, human: false, band: true,
+      players.push({ name: bands[b % bands.length] + (b >= bands.length ? ' ' + ['II', 'III', 'IV', 'V'][Math.floor(b / bands.length) - 1] : ''), color: [g + 25, g + 10, g - 10], troops: 250 * TS, tiles: 0, alive: true, human: false, band: true,
         skill: 0.55, nextAI: 1000 + Math.random() * 3000, greed: 1, gold: 0, allies: {}, lastHit: {}, favour: 0 });
     }
   }
@@ -232,7 +238,7 @@
   }
 
   // ---------- Simulation ----------
-  const maxTroops = p => (p.band ? 600 + p.tiles * 25 : 1500 + p.tiles * 70 + countOf(players.indexOf(p), 'city') * 2500);
+  const maxTroops = p => TS * (p.band ? 600 + p.tiles * 25 : 1500 + p.tiles * 70 + countOf(players.indexOf(p), 'city') * 2500);
   // Troops regrow fastest at about 40% of your cap, so sitting on a full army wastes growth.
   const growthCurve = r => Math.max(0.12, r * Math.pow(Math.max(0, 1 - r), 1.5) / 0.1859);
   function tick() {
@@ -242,8 +248,8 @@
       if (!p.alive) continue;
       const max = maxTroops(p);
       const pi = players.indexOf(p);
-      const rate = (1.5 + Math.pow(p.tiles, 0.85) * 0.12) * (p.human ? 1 : p.skill) * (1 + 0.2 * countOf(pi, 'city'));
-      if (!p.band) p.gold += (0.5 + p.tiles * 0.004 + countOf(pi, 'port') * 1.5 + countOf(pi, 'city') * 0.5) * TICK / 1000 * (p.human ? 1 : p.skill);
+      const rate = TS * GROWTH * (1.5 + Math.pow(p.tiles, 0.85) * 0.12) * (p.human ? 1 : p.skill) * (1 + 0.2 * countOf(pi, 'city'));
+      if (!p.band) p.gold += GS * (0.5 + p.tiles * 0.004 + countOf(pi, 'port') * 1.5 + countOf(pi, 'city') * 0.5) * TICK / 1000 * (p.human ? 1 : p.skill);
       p.troops = Math.min(max, p.troops + rate * growthCurve(p.troops / max) * 1.1);
     }
     computeDefence();
@@ -288,7 +294,7 @@
     for (let k = 0; k < take && k < cands.length; k++) {
       const i = cands[k].i;
       const density = T ? T.troops / Math.max(1, T.tiles) : 0;
-      const cost = (4 + density * 0.75) * TERRAIN_COST[terr[i]] * (T && defended && defended[i] === atk.t + 1 ? 2.5 : 1);
+      const cost = (4 * TS + density * 0.75) * TERRAIN_COST[terr[i]] * (T && defended && defended[i] === atk.t + 1 ? 2.5 : 1);
       if (atk.troops < cost) { A.troops += atk.troops; return false; }
       atk.troops -= cost;
       owner[i] = atk.a; A.tiles++;
@@ -327,7 +333,7 @@
   function botThink(b) {
     const p = players[b];
     const max = maxTroops(p);
-    if (p.troops < 120 || p.troops < max * 0.12) return;
+    if (p.troops < 120 * TS || p.troops < max * 0.12) return;
     const border = borderInfo(b);
     if (!p.band && (!border.size || (!border.has(NEUTRAL) && Math.random() < 0.12))) { botBoat(b); if (!border.size) return; }
     if (!border.size) return;
@@ -342,7 +348,7 @@
     let target = -1, bestScore = Infinity;
     for (const r of rivals) {
       const R = players[r];
-      const score = R.troops / Math.max(1, R.tiles) * (R.human ? 1.2 - 0.3 * S.skill : R.band ? 0.5 : 1) - (p.favour && R.human ? -p.favour * 0.02 : 0) + Math.random() * 3;
+      const score = R.troops / Math.max(1, R.tiles) * (R.human ? 1.2 - 0.3 * S.skill : R.band ? 0.5 : 1) - (p.favour && R.human ? -p.favour * 0.02 * TS : 0) + Math.random() * 3 * TS;
       if (score < bestScore) { bestScore = score; target = r; }
     }
     if (target < 0) return;
@@ -387,7 +393,7 @@
   }
   function sendBoat(a, target, troops) {
     troops = Math.floor(troops);
-    if (troops < 20 || boats.filter(b => b.a === a).length >= MAX_BOATS + countOf(a, 'port')) return false;
+    if (troops < 20 * TS || boats.filter(b => b.a === a).length >= MAX_BOATS + countOf(a, 'port')) return false;
     if (owner[target] >= 0 && allied(a, owner[target])) return false;
     const path = seaRoute(a, target);
     if (!path) return false;
@@ -406,7 +412,7 @@
     if (o === b.a) { A.troops += b.troops; return false; }
     const T = o >= 0 ? players[o] : null;
     const density = T ? T.troops / Math.max(1, T.tiles) : 0;
-    const cost = (4 + density * 0.75) * TERRAIN_COST[terr[t]] * 1.5;
+    const cost = (4 * TS + density * 0.75) * TERRAIN_COST[terr[t]] * 1.5;
     if (b.troops < cost) { if (b.a === 0) log('Your landing party was driven back.'); return false; }
     b.troops -= cost;
     owner[t] = b.a; A.tiles++;
@@ -453,7 +459,7 @@
     if (t < 0 || owner[t] !== pi) return 'Build on your own land.';
     if (buildings.some(b => Math.abs(b.tile % W - t % W) <= 3 && Math.abs(((b.tile / W) | 0) - ((t / W) | 0)) <= 3)) return 'Too close to another building.';
     if (type === 'port' && !isCoast(t)) return 'Ports must touch the sea.';
-    if (players[pi].gold < costOf(pi, type)) return `Not enough gold (${costOf(pi, type)} needed).`;
+    if (players[pi].gold < costOf(pi, type)) return `Not enough gold (${fmt(costOf(pi, type))} needed).`;
     return null;
   }
   function placeBuilding(pi, type, t) {
@@ -467,7 +473,7 @@
   function fireMissile(pi, t) {
     const p = players[pi];
     if (!countOf(pi, 'silo')) return 'You need a missile silo first.';
-    if (p.gold < MISSILE_COST) return `Missiles cost ${MISSILE_COST} gold.`;
+    if (p.gold < MISSILE_COST) return `Missiles cost ${fmt(MISSILE_COST)} gold.`;
     if (owner[t] === WATER) return 'Target land, not water.';
     if (owner[t] >= 0 && allied(pi, owner[t])) return "You can't strike an ally.";
     const silo = buildings.filter(b => b.owner === pi && b.type === 'silo').sort((a, b) => dist(a.tile, t) - dist(b.tile, t))[0];
@@ -507,11 +513,11 @@
     const wants = ['city', 'city', 'defence', 'port', 'city'];
     if (p.tiles > 500 && !countOf(b, 'silo') && Math.random() < 0.5) wants.length = 0, wants.push('silo');
     const type = wants[Math.floor(Math.random() * wants.length)];
-    if (p.gold >= costOf(b, type) + 50) {
+    if (p.gold >= costOf(b, type) + 50 * GS) {
       for (const t of mine) if (!canBuild(b, type, t)) { placeBuilding(b, type, t); break; }
     }
     // Strike the strongest enemy (the leader) when rich enough.
-    if (countOf(b, 'silo') && p.gold >= MISSILE_COST + 100 && Math.random() < 0.35) {
+    if (countOf(b, 'silo') && p.gold >= MISSILE_COST + 100 * GS && Math.random() < 0.35) {
       const foes = players.map((q, i) => ({ q, i })).filter(({ q, i }) => i !== b && q.alive && !allied(b, i)).sort((x, y) => y.q.tiles - x.q.tiles);
       if (foes.length) {
         const target = foes[0].i, pick = [];
@@ -544,13 +550,13 @@
     if (!bot || !bot.alive || b === 0) return;
     if (kind === 'troops') {
       const n = Math.floor(me.troops * 0.25);
-      if (n < 50) { log('You need at least 200 troops to send a quarter as a gift.'); return; }
-      me.troops -= n; bot.troops = Math.min(maxTroops(bot), bot.troops + n); bot.favour = (bot.favour || 0) + n / 5;
+      if (n < 50 * TS) { log(`You need at least ${fmt(200 * TS)} troops to send a quarter as a gift.`); return; }
+      me.troops -= n; bot.troops = Math.min(maxTroops(bot), bot.troops + n); bot.favour = (bot.favour || 0) + n / 5 / TS;
       log(`You sent ${fmt(n)} troops to ${bot.name}. They look on you more kindly.`);
     } else {
-      if (me.gold < 100) { log('A gold gift costs 100 gold.'); return; }
-      me.gold -= 100; bot.gold += 100; bot.favour = (bot.favour || 0) + 60;
-      log(`You sent 100 gold to ${bot.name}.`);
+      if (me.gold < 100 * GS) { log(`A gold gift costs ${fmt(100 * GS)} gold.`); return; }
+      me.gold -= 100 * GS; bot.gold += 100 * GS; bot.favour = (bot.favour || 0) + 60;
+      log(`You sent ${fmt(100 * GS)} gold to ${bot.name}.`);
     }
     delete bot.lastHit[0];
     Sfx.play('coin'); renderSide();
@@ -566,7 +572,7 @@
     if (o === 0) {
       for (const type of ['city', 'port', 'defence', 'silo']) {
         const why = canBuild(0, type, t);
-        add(`Build ${BUILD[type].name.toLowerCase()}`, why || `${costOf(0, type)} gold`, () => { const err = placeBuilding(0, type, t); log(err || `${BUILD[type].name} built.`); Sfx.play(err ? 'bad' : 'buy'); }, !why);
+        add(`Build ${BUILD[type].name.toLowerCase()}`, why || `${fmt(costOf(0, type))} gold`, () => { const err = placeBuilding(0, type, t); log(err || `${BUILD[type].name} built.`); Sfx.play(err ? 'bad' : 'buy'); }, !why);
       }
     } else if (o !== WATER) {
       const name = o === NEUTRAL ? 'wild land' : players[o].name;
@@ -575,10 +581,10 @@
         const p = players[o];
         if (!p.band) add(allied(0, o) ? 'Break alliance' : 'Propose alliance', allied(0, o) ? 'They will remember it' : '2½ minutes of peace', () => proposeAlliance(o));
         add('Gift troops', '25% of your army', () => sendGift(o, 'troops'));
-        if (!p.band) add('Gift gold', '100 gold', () => sendGift(o, 'gold'), me.gold >= 100);
+        if (!p.band) add('Gift gold', `${fmt(100 * GS)} gold`, () => sendGift(o, 'gold'), me.gold >= 100 * GS);
       }
     }
-    if (o !== 0 && o !== WATER) add('Missile strike', countOf(0, 'silo') ? `${MISSILE_COST} gold` : 'Needs a silo', () => { const err = fireMissile(0, t); log(err || 'Missile away!'); Sfx.play(err ? 'bad' : 'attack'); }, !!countOf(0, 'silo') && me.gold >= MISSILE_COST);
+    if (o !== 0 && o !== WATER) add('Missile strike', countOf(0, 'silo') ? `${fmt(MISSILE_COST)} gold` : 'Needs a silo', () => { const err = fireMissile(0, t); log(err || 'Missile away!'); Sfx.play(err ? 'bad' : 'attack'); }, !!countOf(0, 'silo') && me.gold >= MISSILE_COST);
     if (!items.length) return;
     menuEl.innerHTML = items.map((it, k) => `<button data-k="${k}" ${it.ok ? '' : 'disabled'}><b>${it.label}</b><span>${it.sub}</span></button>`).join('');
     menuEl.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { closeMenu(); items[+btn.dataset.k].fn(); renderSide(); }));
@@ -692,6 +698,9 @@
   $('restartBtn').addEventListener('click', openSetup);
   $('overlayBtn').addEventListener('click', openSetup);
   try { Object.assign(S, JSON.parse(localStorage.getItem('arcadeshelf.frontier.setup')) || {}); } catch (e) { /* ignore */ }
+  if (![5, 12, 24, 40].includes(+S.nations)) S.nations = 12;
+  if (![0, 16, 40, 80].includes(+S.bands)) S.bands = 16;
+  if (!MAPS[S.map]) S.map = 'world';
   $('playerName').value = S.name === 'You' ? '' : S.name;
   $('swatches').innerHTML = SWATCHES.map((c, k) => `<button class="swatch" data-k="${k}" style="background:rgb(${c})" aria-label="Colour ${k + 1}"></button>`).join('');
   $('mapCards').innerHTML = Object.entries(MAPS).map(([id, m]) => `<button class="map-card" data-map="${id}"><b>${m.name}</b><span>${m.blurb}</span></button>`).join('');
@@ -768,45 +777,32 @@
   }
 
   // ---------- Rendering ----------
-  const fmt = n => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : Math.floor(n) + '');
+  const trim = (v, d) => v.toFixed(d).replace(/\.0+$/, '');
+  const fmt = n => (n >= 1e9 ? trim(n / 1e9, 2) + 'B' : n >= 1e6 ? trim(n / 1e6, 2) + 'M' : n >= 1e5 ? Math.round(n / 1000) + 'k' : n >= 1000 ? trim(n / 1000, 1) + 'k' : Math.floor(n) + '');
   const lerp = (a, b, t) => a + (b - a) * t;
   const mix = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
 
-  // Paints the terrain once per map at high resolution, interpolating elevation so coasts and hills look smooth.
+  // Paints the terrain once per map as flat pixels: one pixel per tile, banded by height, with a little per-tile grain.
   function buildTerrain() {
-    const RES = 4; // pixels per tile in the terrain image (scaled up smoothly when drawn)
-    const tw = W * RES, th = H * RES;
-    terrainCanvas.width = tw; terrainCanvas.height = th;
+    terrainCanvas.width = W; terrainCanvas.height = H;
     const tctx = terrainCanvas.getContext('2d');
-    const im = tctx.createImageData(tw, th), d = im.data;
-    const e = (u, v) => {
-      u = Math.max(0, Math.min(W - 1.001, u)); v = Math.max(0, Math.min(H - 1.001, v));
-      const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i = y0 * W + x0;
-      return lerp(lerp(elev[i], elev[i + 1], fx), lerp(elev[i + W], elev[i + W + 1], fx), fy);
-    };
-    const span = Math.max(1e-6, maxElev - seaLevel);
-    for (let py = 0; py < th; py++) for (let px = 0; px < tw; px++) {
-      const u = (px + 0.5) / RES - 0.5, v = (py + 0.5) / RES - 0.5;
-      const h = e(u, v);
+    const im = tctx.createImageData(W, H), d = im.data;
+    const grain = i => (((i * 2654435761) >>> 0) % 13 - 6) / 100; // fixed per tile, so the map doesn't shimmer
+    for (let i = 0; i < N; i++) {
+      const h = elev[i], g = 1 + grain(i);
       let c;
-      if (h <= seaLevel) {
-        const depth = Math.min(1, (seaLevel - h) / 0.25);
-        c = mix([74, 150, 190], [16, 42, 84], Math.sqrt(depth));
-        if (seaLevel - h < 0.006) c = mix(c, [190, 225, 235], 0.5);
+      if (owner[i] === WATER) {
+        const depth = seaLevel - h, coast = neighbors(i).some(nb => owner[nb] !== WATER);
+        c = coast ? [70, 128, 178] : depth < 0.05 ? [52, 104, 160] : depth < 0.13 ? [40, 84, 140] : [30, 64, 118];
       } else {
-        const t = (h - seaLevel) / span;
-        if (h < seaLevel + 0.012) c = [214, 201, 152];
-        else if (h < hillLevel) c = mix([112, 162, 86], [128, 158, 92], (h - seaLevel) / (hillLevel - seaLevel));
-        else if (h < mountLevel) c = mix([140, 150, 98], [138, 124, 100], (h - hillLevel) / (mountLevel - hillLevel));
-        else c = mix([150, 138, 128], [236, 236, 240], Math.min(1, (h - mountLevel) / ((maxElev - mountLevel) || 1) * 1.4));
-        // Hill shading from the light in the top-left.
-        const gx = e(u + 0.5, v) - e(u - 0.5, v), gy = e(u, v + 0.5) - e(u, v - 0.5);
-        const shade = Math.max(0.6, Math.min(1.35, 1 - (gx + gy) * 9 * (0.4 + t)));
-        if (S.map === 'world') { const lat = Math.abs(latOf(v)); if (lat > 58) c = mix(c, [226, 232, 236], Math.min(0.85, (lat - 58) / 16)); }
-        c = [c[0] * shade, c[1] * shade, c[2] * shade];
+        const t = terr[i];
+        if (t === 0) c = h < seaLevel + (hillLevel - seaLevel) * 0.12 ? [196, 184, 132] : h < seaLevel + (hillLevel - seaLevel) * 0.55 ? [104, 160, 80] : [88, 142, 70];
+        else if (t === 1) c = h < (hillLevel + mountLevel) / 2 ? [138, 150, 92] : [150, 134, 96];
+        else c = h < mountLevel + (maxElev - mountLevel) * 0.45 ? [128, 118, 110] : [228, 228, 234];
+        if (S.map === 'world') { const lat = Math.abs(latOf((i / W) | 0)); if (lat > 60) c = mix(c, [232, 238, 242], lat > 70 ? 0.85 : 0.45); }
       }
-      const k = (py * tw + px) * 4;
-      d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+      const k = i * 4;
+      d[k] = c[0] * g; d[k + 1] = c[1] * g; d[k + 2] = c[2] * g; d[k + 3] = 255;
     }
     tctx.putImageData(im, 0, 0);
   }
@@ -818,8 +814,11 @@
     for (let i = 0; i < N; i++) {
       const o = owner[i], k = i * 4;
       if (o >= 0) {
-        const c = players[o].color;
-        d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 150;
+        const c = players[o].color, x = i % W;
+        // Edge tiles are drawn solid and darker, so borders read as a pixel outline.
+        const edge = (x > 0 && owner[i - 1] !== o) || (x < W - 1 && owner[i + 1] !== o) || (i >= W && owner[i - W] !== o) || (i < N - W && owner[i + W] !== o);
+        if (edge) { d[k] = c[0] * 0.62; d[k + 1] = c[1] * 0.62; d[k + 2] = c[2] * 0.62; d[k + 3] = 255; }
+        else { d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 140; }
         sx[o] += i % W; sy[o] += (i / W) | 0;
       } else if (o === NEUTRAL && !mainLand[i] && phase === 'pick') { d[k] = 0; d[k + 1] = 0; d[k + 2] = 0; d[k + 3] = 70; }
       else d[k + 3] = 0;
@@ -836,23 +835,9 @@
     ctx.clearRect(0, 0, VW, VH);
     ctx.save();
     ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = false; // pixel map: keep every tile a crisp square
     ctx.drawImage(terrainCanvas, 0, 0, VW, VH);
     ctx.drawImage(off, 0, 0, VW, VH);
-
-    // Crisp borders along tile edges where ownership changes.
-    const paths = players.map(() => new Path2D());
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, o = owner[i];
-      if (x < W - 1) { const r = owner[i + 1]; if (r !== o) { if (o >= 0) { paths[o].moveTo((x + 1) * CELL, y * CELL); paths[o].lineTo((x + 1) * CELL, (y + 1) * CELL); } if (r >= 0) { paths[r].moveTo((x + 1) * CELL, y * CELL); paths[r].lineTo((x + 1) * CELL, (y + 1) * CELL); } } }
-      if (y < H - 1) { const b = owner[i + W]; if (b !== o) { if (o >= 0) { paths[o].moveTo(x * CELL, (y + 1) * CELL); paths[o].lineTo((x + 1) * CELL, (y + 1) * CELL); } if (b >= 0) { paths[b].moveTo(x * CELL, (y + 1) * CELL); paths[b].lineTo((x + 1) * CELL, (y + 1) * CELL); } } }
-    }
-    ctx.lineCap = 'round';
-    players.forEach((p, i) => {
-      if (!p.tiles) return;
-      ctx.strokeStyle = `rgb(${p.color.map(v => v * 0.55 | 0)})`; ctx.lineWidth = 2.2 / Math.sqrt(cam.z);
-      ctx.stroke(paths[i]);
-    });
 
     // Boats
     for (const b of boats) {
@@ -926,7 +911,9 @@
       if (!p.alive || !p.tiles || !centroids[i]) return;
       const x = ((centroids[i][0] + 0.5) * CELL - cam.x) * cam.z, y = ((centroids[i][1] + 0.5) * CELL - cam.y) * cam.z;
       if (x < -50 || y < -50 || x > VW + 50 || y > VH + 50) return;
-      const size = Math.max(10, Math.min(30, Math.sqrt(p.tiles) * 1.1 * Math.sqrt(cam.z)));
+      // Size the label to the territory on screen; skip it if the name would spill far outside (your own label always shows).
+      const side = Math.sqrt(p.tiles) * CELL * cam.z, size = Math.max(9, Math.min(30, side * 0.24));
+      if (i !== 0 && p.name.length * size * 0.55 > side * 1.7) return;
       ctx.font = `800 ${size}px system-ui, sans-serif`;
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.fillStyle = '#fff';
       ctx.strokeText(p.name, x, y - size * 0.55); ctx.fillText(p.name, x, y - size * 0.55);
@@ -947,10 +934,10 @@
     document.querySelectorAll('.tool').forEach(btn => {
       const t = btn.dataset.tool, c = t === 'missile' ? MISSILE_COST : costOf(0, t);
       const ok = me.gold >= c && (t !== 'missile' || countOf(0, 'silo'));
-      btn.querySelector('.cost').textContent = c;
+      btn.querySelector('.cost').textContent = fmt(c);
       btn.classList.toggle('poor', !ok);
     });
-    $('you').innerHTML = `Gold: <b>${fmt(me.gold)}</b> (+${(0.5 + me.tiles * 0.004 + countOf(0, 'port') * 1.5 + countOf(0, 'city') * 0.5).toFixed(1)}/s)<br>Troops: <b>${fmt(me.troops)}</b> / ${fmt(maxTroops(me))}<br>Territory: <b>${me.tiles}</b> tiles (${(me.tiles / landCount * 100).toFixed(1)}%)<br>Troops attacking: ${fmt(outgoing)} · boats at sea: ${boats.filter(b => b.a === 0).length}/${MAX_BOATS}<br>Goal: ${Math.round(WIN_SHARE * 100)}% of all land`;
+    $('you').innerHTML = `Gold: <b>${fmt(me.gold)}</b> (+${fmt(GS * (0.5 + me.tiles * 0.004 + countOf(0, 'port') * 1.5 + countOf(0, 'city') * 0.5))}/s)<br>Troops: <b>${fmt(me.troops)}</b> / ${fmt(maxTroops(me))}<br>Territory: <b>${me.tiles}</b> tiles (${(me.tiles / landCount * 100).toFixed(1)}%)<br>Troops attacking: ${fmt(outgoing)} · boats at sea: ${boats.filter(b => b.a === 0).length}/${MAX_BOATS}<br>Goal: ${Math.round(WIN_SHARE * 100)}% of all land`;
     const order = players.map((p, i) => ({ p, i })).sort((a, b) => b.p.tiles - a.p.tiles);
     const shown = order.filter(({ p, i }) => i === 0 || !p.band || p.alive).slice(0, 14);
     $('board').innerHTML = shown.map(({ p, i }) => `<li class="${p.alive ? '' : 'dead'} ${i === 0 ? 'me' : ''}"><span class="sw" style="background:rgb(${p.color})"></span>${p.name}${allied(0, i) ? ' 🤝' : ''}: ${(p.tiles / landCount * 100).toFixed(1)}% · ${fmt(p.troops)}${i && p.alive && !p.band && phase === 'play' ? `<button class="ally-btn" data-ally="${i}">${allied(0, i) ? 'Break' : 'Ally'}</button>` : ''}</li>`).join('');

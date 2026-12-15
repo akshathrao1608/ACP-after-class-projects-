@@ -26,12 +26,13 @@
   }
   const deplural = s => (s.length > 3 ? s.replace(/(es|s)$/, '') : s);
 
-  function lev(a, b) {
-    if (Math.abs(a.length - b.length) > 2) return 99;
+  function lev(a, b, cap = 2) {
+    if (Math.abs(a.length - b.length) > cap) return 99;
     const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) dp[0][j] = j;
     for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
       dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1); // swapped letters count as one slip
     }
     return dp[a.length][b.length];
   }
@@ -52,15 +53,27 @@
     const all = forms(question);
     let hit = all.find(f => f.form === guess) || all.find(f => deplural(f.form) === deplural(guess));
     if (hit) return hit;
-    // Typo tolerance for longer answers.
+    // Not on the list as typed: snap to the closest accepted spelling, if it is close enough to be the same word.
+    // The allowance grows with length: none for 1–3 letters, 1 for 4–6, 2 for 7–9, 3 beyond.
+    const allowFor = n => (n <= 3 ? 0 : n <= 6 ? 1 : n <= 9 ? 2 : 3);
     let best = null, bestD = 99;
     for (const f of all) {
-      const allowed = f.form.length >= 9 ? 2 : f.form.length >= 5 ? 1 : 0;
+      const allowed = allowFor(Math.min(f.form.length, guess.length));
       if (!allowed) continue;
-      const d = lev(guess, f.form);
-      if (d <= allowed && d < bestD) { bestD = d; best = f; }
+      const one = w => (w.length > 4 ? w.replace(/s$/, '') : w);
+      const d = Math.min(lev(guess, f.form, allowed), lev(one(guess), one(f.form), allowed));
+      // Ties go to the more common answer, which is the likelier intended word.
+      if (d > 1 && f.form[0] !== guess[0]) continue; // bigger slips must at least start with the right letter
+      if (d <= allowed && (d < bestD || (d === bestD && f.tier < best.tier))) { bestD = d; best = f; }
     }
-    return best;
+    if (best) return Object.assign({}, best, { corrected: true });
+    // A single distinctive word of a longer answer ("mamba" for "black mamba") counts, if only one answer contains it.
+    if (guess.length >= 5 && !guess.includes(' ')) {
+      const byWord = all.filter(f => f.form.split(' ').includes(guess));
+      const names = [...new Set(byWord.map(f => f.display))];
+      if (names.length === 1) return Object.assign({}, byWord[0], { corrected: true });
+    }
+    return null;
   }
 
   // ---------- Round flow ----------
@@ -126,7 +139,7 @@
     const res = $('result');
     res.classList.remove('hidden', 'bad');
     if (hit) {
-      res.innerHTML = `<span class="t${hit.tier}">${TIER_GEMS[hit.tier]} ${cap(hit.display)}: ${TIER_NAMES[hit.tier]}!</span><span class="pts">+${pts} points</span>`;
+      res.innerHTML = `${hit.corrected ? `<span class="fix">"${escapeHtml(raw)}" → read as ${escapeHtml(cap(hit.display))}</span>` : ''}<span class="t${hit.tier}">${TIER_GEMS[hit.tier]} ${cap(hit.display)}: ${TIER_NAMES[hit.tier]}!</span><span class="pts">+${pts} points</span>`;
     } else {
       res.classList.add('bad');
       res.innerHTML = timeout ? "Time's up!<span class=\"pts\">0 points</span>" : `"${escapeHtml(raw)}" isn't on our list.<span class="pts">0 points</span>`;

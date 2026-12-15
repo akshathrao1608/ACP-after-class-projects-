@@ -53,3 +53,4 @@
 .depth-num { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 800; text-align: left; }
 .dig.dry .depth-num { color: var(--bad); }
 @media (prefers-reduced-motion: reduce) { .gem.pop { animation-duration: 1ms; } }
+.result .fix { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
