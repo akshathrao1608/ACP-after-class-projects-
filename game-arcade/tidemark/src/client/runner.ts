@@ -14,6 +14,8 @@ export interface Runner {
   send(i: IntentBody): void;
   update(now: number): void;
   setPaused?(p: boolean): void;
+  /** Single player only: game speed multiplier (1, 2 or 4). */
+  speed?: number;
   close?(): void;
 }
 
@@ -38,15 +40,17 @@ export class LocalRunner implements Runner {
     this.last = now;
     if (this.paused || this.game.winner && this.game.tick > 0 && this.acc < 0) return;
     this.acc += dt * this.speed;
-    let n = 0;
-    while (this.acc >= TICK_MS && n < 8) {
-      this.acc -= TICK_MS; n++;
+    // Step as many ticks as are due, but stop after ~30 ms of simulation so a slow
+    // machine at 4× slows the game down instead of freezing the page.
+    const start = performance.now();
+    while (this.acc >= TICK_MS && performance.now() - start < 30) {
+      this.acc -= TICK_MS;
       const t0 = performance.now();
       const intents = this.queue; this.queue = [];
       this.game.step(intents);
       this.simMs = this.simMs * 0.9 + (performance.now() - t0) * 0.1;
       if (this.game.events.length) this.events.push(...this.game.events);
     }
-    if (n === 8) this.acc = 0; // fell behind: drop the backlog rather than spiral
+    if (this.acc > TICK_MS * 8) this.acc = TICK_MS * 8; // fell behind: drop the backlog rather than spiral
   }
 }

@@ -7,6 +7,7 @@ import {
 } from '../sim/index.ts';
 import type { Runner, IntentBody } from './runner.ts';
 import { Renderer, fmt, inkColour } from './render.ts';
+import { cycleFps, getFpsCap } from './fps.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -86,6 +87,7 @@ export class Hud {
       if (e.key === 'Escape') { this.closeWheel(); this.setPlacing(null); }
       if (e.key === '[' || e.key === ']') this.setFocus(this.me.focus + (e.key === ']' ? 10 : -10));
       if (e.key === 'p' && this.r.setPaused) this.r.setPaused(!this.r.paused);
+      if (e.key === 'f' && this.r.speed) this.setSpeed(this.r.speed >= 4 ? 1 : this.r.speed * 2);
       if (e.key >= '1' && e.key <= '9') this.setRatio(Number(e.key) / 10);
       if (e.key === '0') this.setRatio(1);
       if (e.key === '+' || e.key === '=') this.view.zoomAt(this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight / 2, 1.25);
@@ -106,6 +108,12 @@ export class Hud {
       this.view.centreOn(((e.clientX - rect.left) / rect.width) * this.g.W, ((e.clientY - rect.top) / rect.height) * this.g.H);
     }, { signal });
     $('pauseBtn').addEventListener('click', () => this.r.setPaused?.(!this.r.paused), { signal });
+    $('speedSeg').addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (b?.dataset.speed) this.setSpeed(Number(b.dataset.speed));
+    }, { signal });
+    $('fpsBtn').addEventListener('click', () => { $('fpsBtn').textContent = `${cycleFps()} fps`; }, { signal });
+    $('fpsBtn').textContent = `${getFpsCap()} fps`;
     $('homeBtn').addEventListener('click', () => this.centreOnMe(), { signal });
     $('quitBtn').addEventListener('click', () => { if (confirm('Leave this game?')) this.onExit(); }, { signal });
     this.logEl.addEventListener('click', e => {
@@ -116,6 +124,11 @@ export class Hud {
       const b = (e.target as HTMLElement).closest('button');
       if (b?.dataset.cancel) this.send({ type: 'cancel', attack: Number(b.dataset.cancel) });
     }, { signal });
+  }
+  setSpeed(v: number) {
+    if (this.r.speed === undefined) return;
+    this.r.speed = v;
+    for (const b of $('speedSeg').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.speed) === v);
   }
   setRatio(v: number) {
     this.ratio = Math.max(0.01, Math.min(1, v));
@@ -300,9 +313,12 @@ export class Hud {
   }
 
   // ---------- Per-frame ----------
+  private lastFrame = 0;
   frame(now: number) {
-    // keyboard panning
-    const sp = 12 / this.view.cam.zoom;
+    // keyboard panning, scaled by frame time so it moves at the same speed at any frame-rate cap
+    const dt = this.lastFrame ? Math.min(100, now - this.lastFrame) : 16.7;
+    this.lastFrame = now;
+    const sp = (12 * dt / 16.7) / this.view.cam.zoom;
     if (this.keys.has('w') || this.keys.has('arrowup')) this.view.cam.y -= sp;
     if (this.keys.has('s') || this.keys.has('arrowdown')) this.view.cam.y += sp;
     if (this.keys.has('a') || this.keys.has('arrowleft')) this.view.cam.x -= sp;
@@ -357,6 +373,7 @@ export class Hud {
     $('simMs').textContent = `${this.r.simMs.toFixed(1)} ms/tick · ${this.r.status}`;
     $('pauseBtn').textContent = this.r.paused ? '▶ Resume' : '❚❚ Pause';
     $('pauseBtn').hidden = !this.r.setPaused;
+    $('speedSeg').hidden = this.r.speed === undefined;
     $('paused').hidden = !this.r.paused;
     const spawnLeft = Math.max(0, g.spawnEnds - g.tick);
     $('spawnBanner').hidden = !g.spawning;

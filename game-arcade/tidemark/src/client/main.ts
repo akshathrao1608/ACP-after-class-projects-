@@ -1,9 +1,10 @@
-// Boot: the setup menu, then the game loop (render at display rate, simulate at 10 ticks per second).
+// Boot: the setup menu, then the game loop (render at the frame-rate cap, simulate at 10 ticks per second × speed).
 import { Game, DEFAULT_CONFIG, type GameConfig } from '../sim/index.ts';
 import { Renderer } from './render.ts';
 import { Hud } from './hud.ts';
 import { LocalRunner, type Runner } from './runner.ts';
 import { initLobby } from './lobby.ts';
+import { getFpsCap } from './fps.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,11 +28,17 @@ export function startGame(runner: Runner) {
   current = { runner, view, hud };
   $<HTMLCanvasElement>('minimap').width = 220; $<HTMLCanvasElement>('minimap').height = Math.round(220 * runner.game.H / runner.game.W);
   hud.log('Pick a starting spot on the chart. Left-click to attack, right-click for the action wheel, drag to pan, scroll to zoom.', 'info');
+  let due = 0;
   const loop = (now: number) => {
+    raf = requestAnimationFrame(loop);
+    // Skip display frames to hold the cap. "due" advances by whole intervals so 45 on a
+    // 60 Hz screen averages 45 rather than dropping to 30; a small slack absorbs timer jitter.
+    const interval = 1000 / getFpsCap();
+    if (now < due - 2) return;
+    due = Math.max(due + interval, now);
     runner.update(now);
     hud.frame(now);
     view.draw(now);
-    raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
   (window as unknown as { __tidemark: unknown }).__tidemark = current;

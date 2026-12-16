@@ -59,7 +59,7 @@
           <li><b>Troops or gold:</b> the second slider splits your people between soldiers and workers. Slide toward Troops to grow your army up to 1.75× faster, or toward Gold for up to 1.75× the income (keys [ and ]).</li>
           <li><b>Right-click</b> anywhere for the action wheel: sail, ally, donate, embargo, chat and strike (and build, too).</li>
           <li><b>Gold</b> comes from your land, rail links and trade ships.</li>
-          <li><b>Camera:</b> drag or WASD to pan, scroll or +/− to zoom, Space to find yourself, P to pause (single player).</li>
+          <li><b>Camera:</b> drag or WASD to pan, scroll or +/− to zoom, Space to find yourself, P to pause and F to switch between 1×, 2× and 4× speed (single player). The fps button under the minimap caps the frame rate at 30, 45 or 60.</li>
         </ul>
       </details>
     </div>
@@ -85,6 +85,10 @@
     </div>
     <div class="tm-right">
       <canvas id="minimap" title="Click to jump"></canvas>
+      <div class="tm-speed">
+        <span class="tm-seg" id="speedSeg" title="Game speed (key F cycles)"><span class="lbl">Speed</span><button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></span>
+        <button id="fpsBtn" title="Frame-rate cap: lower is lighter on your computer. The game runs at the same speed either way.">45 fps</button>
+      </div>
       <ul id="log" class="tm-log"></ul>
       <p class="tm-perf" id="simMs"></p>
     </div>

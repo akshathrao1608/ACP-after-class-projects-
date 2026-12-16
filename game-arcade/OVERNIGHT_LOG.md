@@ -189,3 +189,12 @@ Bugs found and fixed:
   - It's sent as a validated action (`focus`), so it works online. Keys [ and ] step it by 10. Each end shows the resulting rate per second.
 - **Bot focus:** bots now lean by personality: raider 65, opportunist 55, turtle 50, mariner 45, builder 40.
 - **Layout:** on screens narrower than 900 px, the stats bar now sits above the taller bottom bar.
+
+## v11: Tidemark game speed and frame-rate cap
+- **Speed:** 1×, 2× and 4× buttons under the minimap, also cycled with the F key. Single player only, since online games run on the server's clock, so the buttons are hidden there.
+  - Each display frame now steps the simulation for at most about 30 ms instead of at most 8 ticks. A slow machine at 4× just runs a little slower instead of freezing the page; the backlog is capped at 8 ticks.
+- **Frame-rate cap:** 30, 45 or 60 fps, defaulting to 45 as requested ("reduce fps to 30-45"), and remembered between visits.
+  - The game loop skips display frames to hold the cap, using a schedule that averages exactly 45 on a 60 Hz screen rather than falling to 30. I checked this offline at 60, 120 and 144 Hz: 30.0, 45.0 and 60.0 fps every time.
+  - Keyboard panning is now scaled by frame time, so it moves at the same speed at any cap.
+- **Layout fix:** the stats bar is centred in the gap between the leaderboard and the minimap panel, and drops to the bottom below 1180 px wide. At 1024 px it had been running under the minimap panel.
+- **Not measured:** live frame rate in the browser, because the preview pane stayed throttled to 1 fps in the background. The 1×/2×/4× tick ratio was confirmed there (5, 10 and 20 ticks per second under throttling).
