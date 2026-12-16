@@ -96,3 +96,15 @@
 }
 @media (max-width: 520px) { .pc-clues { grid-template-columns: 1fr; } .pc-menus { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .pc-board.solved .pc-cell, .pc-burst i, .pc-cell.pop .ch { animation: none !important; } }
+
+/* Clue category tags */
+.pc-cat { display: inline-block; font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1; padding: 3px 5px 2px; border-radius: 4px; margin-right: 7px; vertical-align: 2px; color: #fff; background: #6b665c; }
+.pc-cluebar .pc-cat { font-size: 11px; vertical-align: 3px; }
+.pc-cat.c-gk { background: #6a4fb3; }
+.pc-cat.c-geo { background: #2f7d5b; }
+.pc-cat.c-sci { background: #2b6aa8; }
+.pc-cat.c-his { background: #8a5a2b; }
+.pc-cat.c-spo { background: #c0471f; }
+.pc-cat.c-art { background: #b0306c; }
+.pc-cat.c-food { background: #a07a10; }
+.pc-cat.c-word { background: #6b665c; }

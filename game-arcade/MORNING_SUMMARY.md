@@ -1,3 +1,31 @@
+# Morning summary: pass v9 (World chart, finer maps, Pocket Cross categories)
+
+## 1. Completed changes
+- **Tidemark (commit ca29a02):**
+  - New "The World" chart of the real continents. Bots are named after real nations and start at their capitals.
+  - Finer maps at every size: 800×400, 1600×800 and 2400×1200.
+  - Sea-route caching removes late-game stutter.
+  - The chart picker works in solo and online lobbies.
+- **Pocket Cross:**
+  - Every clue has a category tag (GK, Geo, Sci, Hist, Sport, Arts, Food, Word), and every puzzle mixes at least 3, usually 4–6.
+  - 165 new puzzles, 265 in all.
+  - About 570 new category clues, including proper-noun answers like capitals, rivers, planets, composers and gods.
+- Home page, README and log updated.
+
+## 2. Tests and checks run
+- **Tidemark tests:** 38 of 38 pass, including new World-chart tests. They check land and sea at known coordinates (Africa, the Atlantic, the Caspian), that bots start near their capitals, and that the map is identical on every build and survives snapshot and restore.
+- **Tidemark benchmark** (2400×1200 World, 100 players, 4,000 ticks): 3.4 ms per tick on average, worst tick 17 ms (it was 67–90 ms before the fix).
+- **Tidemark in the browser:** the World chart renders with the continents and real nation names. I couldn't measure frame rate at the new huge size, because the preview pane was in the background (it throttled to 1 fps).
+- **Pocket Cross validation:**
+  - All 265 puzzles have a valid grid, no duplicate grids, a clue for every entry with a known category, and no clue containing its own answer.
+  - The first 100 grids are unchanged, and no answer appears in more than 8 puzzles.
+- **Pocket Cross in the browser:** puzzle 151 shows category tags in the lists and clue bar, solves from the keyboard and shows the completion message. No console errors.
+
+## 3. Open items for your review
+- I read "add tidemark" as "add to Tidemark", since it was already on the home page. I read "frames available to capture" as more tiles per map. If you meant frame rate or screen capture, tell me.
+- Wordplay is still about 43% of Pocket Cross clues. Short fill words like ERE, PLY and SAG don't take fair trivia clues; more proper nouns in the word list would raise the trivia share.
+- Nothing is pushed.
+
 # Morning summary: pass v8 (Tidemark replaces Frontier)
 
 ## 1. Completed changes

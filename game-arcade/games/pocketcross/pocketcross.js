@@ -4,6 +4,10 @@
   const PUZZLES = window.POCKET_CROSS_PUZZLES || [];
   const N = 5;
   const STORE = 'arcadeshelf.pocketcross.v1';
+  // Clue categories: every puzzle mixes several of these.
+  const CATS = { GK: 'General knowledge', GEO: 'Geography', SCI: 'Science & nature', HIS: 'History', SPO: 'Sport', ART: 'Arts & entertainment', FOOD: 'Food & drink', WORD: 'Wordplay' };
+  const CAT_SHORT = { GK: 'GK', GEO: 'Geo', SCI: 'Sci', HIS: 'Hist', SPO: 'Sport', ART: 'Arts', FOOD: 'Food', WORD: 'Word' };
+  function catTag(cat) { const t = document.createElement('i'); t.className = 'pc-cat c-' + cat.toLowerCase(); t.textContent = CAT_SHORT[cat]; t.title = CATS[cat]; return t; }
   const EPOCH = new Date(2026, 0, 1); // puzzle 1 was "today" on 1 Jan 2026; the list then repeats
 
   const sfx = n => { try { window.Sfx && Sfx.play(n); } catch (e) {} };
@@ -41,7 +45,9 @@
         if (!ok) continue;
         const cells = []; let y = r, x = c;
         while (!blk(y, x)) { cells.push([y, x]); y += dr; x += dc; }
-        const w = { dir, num: n, cells, answer: cells.map(([y2, x2]) => sol[y2][x2]).join(''), clue: (dir === 'a' ? raw.across : raw.down)[n] || '' };
+        const rawClue = (dir === 'a' ? raw.across : raw.down)[n] || '';
+        const m = /^([A-Z]+)\|(.*)$/.exec(rawClue); // "GEO|Capital of France": a category tag, then the clue
+        const w = { dir, num: n, cells, answer: cells.map(([y2, x2]) => sol[y2][x2]).join(''), cat: m && CATS[m[1]] ? m[1] : '', clue: m ? m[2] : rawClue };
         words[dir].push(w);
         cells.forEach(([y2, x2]) => (wordAt[dir][y2][x2] = w));
       }
@@ -121,7 +127,8 @@
       for (const w of P.words[dir]) {
         const li = document.createElement('li');
         li.innerHTML = `<b>${w.num}</b><span></span>`;
-        li.lastChild.textContent = w.clue;
+        if (w.cat) li.lastChild.append(catTag(w.cat));
+        li.lastChild.append(w.clue);
         li.addEventListener('click', () => { jumpTo(w); focusSink(); });
         w.li = li; ol.appendChild(li);
       }
@@ -145,7 +152,7 @@
       x.li.classList.toggle('cross', x === other);
       x.li.classList.toggle('filled', x.cells.every(([y, c]) => S.fill[y][c]));
     }
-    if (w) $('clueBarText').innerHTML = `<b>${w.num}${w.dir === 'a' ? 'A' : 'D'}</b>`, $('clueBarText').append(w.clue);
+    if (w) { $('clueBarText').innerHTML = `<b>${w.num}${w.dir === 'a' ? 'A' : 'D'}</b>`; if (w.cat) $('clueBarText').append(catTag(w.cat)); $('clueBarText').append(w.clue); }
     $('pencilBtn').setAttribute('aria-pressed', String(!!S.pencil));
     document.querySelector('[data-act="autocheck"]').classList.toggle('on', data.autocheck);
   }

@@ -157,3 +157,24 @@ Bugs found and fixed:
   - Strikes: shell 500k (radius 14), hammer 2.5M (radius 42). Batteries hit 75% of the time within 90 tiles and reload in 8 s.
   - Alliances last 5 minutes; renewal opens in the last 30 s. Traitors are marked for 2 minutes (half growth, and 20% cheaper to attack).
 - **No blockers.**
+
+## v9: Tidemark World chart and finer maps; Pocket Cross categories and 165 more puzzles
+- **Assumption: "add tidemark".** Tidemark was already on the home page from v8, so I read this as "add to Tidemark" (the real continents). The home-page text now mentions the World chart.
+- **Assumption: "increase the frames available to capture … stay pixelated but less pixelated".** I read "frames" as tiles to capture. Every map size now has about 1.8× more tiles: 800×400, 1600×800 and 2400×1200, up from 600×300, 1200×600 and 2000×1000. The chart keeps its pixel look when zoomed in, but each pixel is smaller.
+- **World chart:**
+  - Reuses the hand-drawn coastlines from the old Frontier world map, rasterised onto the tile grid.
+  - Edges are roughened with noise so coasts don't look like polygons. Height comes from distance inland, the old mountain list (broken into ridges) and noise.
+  - Bots take real nation names in the old list's order and start at their capitals; extra bots get invented names. The map is about 31% land: 69% lowland, 27% hills.
+  - Determinism: the Miller projection uses log and tan, whose last digits can differ between browsers, so I replaced it with a 7th-order polynomial fit (within 0.002 of Miller from 62°S to 86°N). A test checks two builds of the same map are byte-identical.
+- **Performance fix found while testing:** big open oceans made ship route searches allocate two ocean-sized arrays per search. Reusing buffers and caching routes cut the worst tick on the 2400×1200 World chart from 67–90 ms to 17 ms, with identical game results.
+- **Pocket Cross categories:**
+  - Every clue is now stored as "CATEGORY|text" and shown with a colored tag. The categories are General knowledge, Geography, Science & nature, History, Sport, Arts & entertainment, Food & drink and Wordplay.
+  - I wrote about 570 category clues, many for new proper-noun answers (capitals, countries, rivers, planets, elements, composers, painters, gods, currencies, Greek letters and NATO words).
+  - Each puzzle chooses clues to spread categories, and repeated answers prefer a clue not used yet.
+- **Pocket Cross puzzle count: 165 new, 265 in all.**
+  - Five generator runs with different seeds produced 460 draft grids.
+  - Merging allowed each answer in at most 8 puzzles, which left 165. A cap of 9 would have given about 180, but with more repetition, and 165 is inside the requested 150–200.
+  - The first 100 grids are unchanged, so saved solves still match. Their clues were re-picked for variety.
+  - The daily rotation now cycles through 265, so the puzzle shown for a given date changed.
+- **Mix:** 11 puzzles have 3 categories, 74 have 4, 105 have 5, 59 have 6 and 16 have 7. Wordplay is still the largest single category (about 43% of clues), because many short fill words (ERE, PLY, SAG) have no fair trivia clue.
+- **No blockers.**
