@@ -1,84 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Frontier · Arcade Shelf</title>
-  <link rel="stylesheet" href="../../css/site.css?v=3">
-  <link rel="stylesheet" href="frontier.css?v=5">
+<meta charset="utf-8">
+<title>Frontier has moved · Arcade Shelf</title>
+<meta http-equiv="refresh" content="0; url=../tidemark/index.html">
+<link rel="canonical" href="../tidemark/index.html">
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="../../index.html">Arcade Shelf</a>
-    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
-  </header>
-  <main>
-    <div class="game-head">
-      <a class="back-link" href="../../index.html">← Back to home</a>
-      <h1>Frontier</h1>
-      <p class="help">Set up a match in the panel on the map, then grow your realm. Left-click to attack, right-click for actions, scroll to zoom, drag to pan, <kbd>[</kbd>/<kbd>]</kbd> change the attack share and <kbd>Space</kbd> pauses.</p>
-    </div>
-    <div class="fr-layout">
-      <div class="fr-map-wrap">
-        <canvas id="map" width="960" height="600" aria-label="Territory map"></canvas>
-        <div id="ctxMenu" class="ctx-menu hidden" role="menu"></div>
-        <div id="setupMenu" class="fr-menu">
-          <div class="fr-menu-head">
-            <p class="eyebrow">Real-time conquest</p>
-            <h2>Frontier</h2>
-            <p class="lede">Found a realm from a single spot and pour your armies across a living map. Build cities and ports, ship troops to far coasts, buy peace with gifts or break it with missiles. The first to hold the land wins.</p>
-          </div>
-          <label class="fr-field"><span>Your name</span><input id="playerName" type="text" maxlength="18" placeholder="Name your realm" autocomplete="off"></label>
-          <div class="fr-field"><span>Colour</span><div id="swatches" class="swatches"></div></div>
-          <div class="fr-field col"><span>Map <button class="linkish" id="rerollBtn" type="button">New layout</button></span><div id="mapCards" class="map-cards"></div></div>
-          <div class="fr-field"><span>Start</span><div class="seg" data-key="start"><button data-v="pick">Pick a spot</button><button data-v="random">Random</button></div></div>
-          <div class="fr-field"><span>Rival nations</span><div class="seg" data-key="nations"><button data-v="5">5</button><button data-v="12">12</button><button data-v="24">24</button><button data-v="40">40</button></div></div>
-          <div class="fr-field"><span>Warbands</span><div class="seg" data-key="bands"><button data-v="0">None</button><button data-v="16">16</button><button data-v="40">40</button><button data-v="80">80</button></div></div>
-          <div class="fr-field"><span>Difficulty</span><div class="seg" data-key="skill"><button data-v="0.75">Easy</button><button data-v="1">Normal</button><button data-v="1.35">Hard</button></div></div>
-          <div class="fr-field"><span>Win at</span><div class="seg" data-key="win"><button data-v="0.5">50% of land</button><button data-v="0.65">65%</button><button data-v="0.8">80%</button></div></div>
-          <ul class="fr-rules">
-            <li><b>Left-click</b> wild land or a neighbour to attack with the share set by the slider. Click land across water to send a boat.</li>
-            <li><b>Right-click</b> any tile for buildings, alliances, gifts and missile strikes. Keys <kbd>1</kbd>–<kbd>5</kbd> pick a building or the missile.</li>
-            <li>Troops regrow fastest at about 40% of your cap, so don't sit on a full army.</li>
-            <li>Cities raise your cap, ports earn gold and boats, defence posts hold a front, and silos end arguments.</li>
-          </ul>
-          <button class="btn primary fr-go" id="startBtn">Found your realm</button>
-        </div>
-        <div id="overlay" class="overlay hidden">
-          <div class="card">
-            <h2 id="ovTitle">Frontier</h2>
-            <p id="ovText"></p>
-            <button class="btn primary" id="overlayBtn">Back to setup</button>
-          </div>
-        </div>
-      </div>
-      <aside class="panel fr-side">
-        <div class="you" id="you"></div>
-        <div class="tools" aria-label="Build">
-          <button class="tool" data-tool="city" title="City: +250k max troops, +20% troop growth (key 1)"><span class="ic">🏙️</span>City<span class="cost"></span></button>
-          <button class="tool" data-tool="port" title="Port: +1.5k gold/s and +1 boat. Coast only (key 2)"><span class="ic">⚓</span>Port<span class="cost"></span></button>
-          <button class="tool" data-tool="defence" title="Defence post: land within 8 tiles costs attackers 2.5× (key 3)"><span class="ic">🛡️</span>Defence<span class="cost"></span></button>
-          <button class="tool" data-tool="silo" title="Missile silo: allows missile strikes (key 4)"><span class="ic">🚀</span>Silo<span class="cost"></span></button>
-          <button class="tool" data-tool="missile" title="Missile strike: scorches land in a radius and kills troops (key 5)"><span class="ic">💥</span>Missile<span class="cost"></span></button>
-        </div>
-        <label class="slider"><span>Attack with <b id="ratioLabel">40%</b> of troops</span>
-          <input type="range" id="ratio" min="5" max="100" step="5" value="40">
-        </label>
-        <div class="row">
-          <button class="btn small" id="pauseBtn">Pause</button>
-          <button class="btn small" id="restartBtn">Setup</button>
-        </div>
-        <div id="hover" class="hover help"></div>
-        <h3>Leaderboard</h3>
-        <ol id="board" class="leader"></ol>
-        <div id="log" class="log"></div>
-      </aside>
-    </div>
-  </main>
-  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · ten original games in plain HTML, CSS and JavaScript · progress is saved in this browser</footer>
-  <script src="../../js/hidpi.js?v=3"></script>
-  <script src="../../js/sfx.js?v=3"></script>
-  <script src="world.js?v=5"></script>
-  <script src="frontier.js?v=5"></script>
+<p>Frontier has been replaced by <a href="../tidemark/index.html">Tidemark</a>.</p>
 </body>
 </html>

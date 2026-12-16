@@ -142,3 +142,18 @@ Bugs found and fixed:
   - 104 grids were generated and 100 kept, in a fixed shuffled order. I wrote 705 clues.
 - **Rare Finds leniency**: loosened as asked, which raises false "corrections" across prompts from 16 to 55 out of 2,472. Two guards limit the worst cases: any slip of 2 or more needs the right first letter, and a prefix must cover at least half the answer.
 - **Question bank**: 346 new prompts in `questions_more.js`. Answers listed twice keep their first tier, and prompts given fewer than four tiers are split automatically. I dropped a few prompts that duplicated originals, and an advertising-slogan prompt because it would reproduce brand copy.
+
+## v8: Frontier replaced by Tidemark
+- **Assumption: "replace frontier".** Tidemark takes Frontier's place on the home page. `games/frontier/index.html` now redirects to Tidemark, and the old Frontier files were removed. They remain in git history (last in commit 71996cb).
+- **Assumption: the stack versus `file://`.** The spec asked for TypeScript, Vite and Node with WebSockets, while the arcade promises "double-click index.html". So the source lives in `tidemark/` and the build writes one classic `<script defer>` plus one stylesheet into `games/tidemark/`. Solo play works offline from disk; only multiplayer needs `npm run server`. The built files are committed so the arcade needs no build step to play.
+- **Assumption: rendering.** I used Canvas 2D, not WebGL. The chart is drawn once into an offscreen layer, and territory is an ImageData layer that redraws only the rectangle that changed. That held 60 fps at 2000×1000 with 100 players, so WebGL wasn't needed.
+- **Netcode choice: lockstep with an authoritative server.** The server runs the real game. Clients send intents; the server shape-checks them (`sanitize`, which always takes the player id from the socket), checks they're allowed right now (`validate`), rate-limits each player to 20 per second, then broadcasts each tick's accepted intents. Only intents travel over the wire, never state. Hash checkpoints every 50 ticks trigger a snapshot resync if a client ever drifts. Reconnecting by token sends a snapshot, then turns resume.
+- **Bugs found by the tests:**
+  - Captured tiles stayed in the old owner's border set. This was harmless for display but broke snapshot equality.
+  - Bots iterate border sets in insertion order, so snapshots now store that order.
+  - Tribes over their size limit could keep an attack running; they now stop.
+- **Balance numbers are first guesses**, all in `src/sim/constants.ts`:
+  - Building costs double with each one you own (capped at ×6).
+  - Strikes: shell 500k (radius 14), hammer 2.5M (radius 42). Batteries hit 75% of the time within 90 tiles and reload in 8 s.
+  - Alliances last 5 minutes; renewal opens in the last 30 s. Traitors are marked for 2 minutes (half growth, and 20% cheaper to attack).
+- **No blockers.**

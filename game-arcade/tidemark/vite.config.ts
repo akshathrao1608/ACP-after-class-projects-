@@ -24,6 +24,7 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2020',
     modulePreload: false,
+    cssCodeSplit: false, // one stylesheet <link>, so the page is styled before the script runs
     rollupOptions: { output: { format: 'iife', entryFileNames: 'tidemark-[hash].js', assetFileNames: 'tidemark-[hash][extname]' } },
   },
   server: { port: 5178 },

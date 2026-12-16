@@ -1,3 +1,45 @@
+# Morning summary: pass v8 (Tidemark replaces Frontier)
+
+## 1. Completed changes
+Tidemark, an original real-time territory conquest game, was built in the six stages the spec asked for. Each stage was tested and committed locally before the next:
+- **16e97f3, stages 1–2:**
+  - Procedural parchment chart with contours, depth rings and compass roses; spawning, tile-by-tile expansion and troop growth that peaks at half your cap.
+  - Bot nations with five personalities, passive tribes, combat that depends on troop ratio, border length and terrain, and the win rule.
+- **7a09ec5, stages 3–4:**
+  - Gold income and six buildings: town, harbor, fort, rail depot, rocket site and interceptor battery.
+  - Transport boats that land troops; trade ships that pay both harbors and respect embargoes; warships that patrol and sink or seize enemy ships.
+- **acfed35, stage 5:**
+  - Node WebSocket server with four-letter lobby codes, host settings and an authoritative simulation.
+  - Intent validation and rate limits, delta-only turns, hash checks, snapshots, and reconnect by token. A reloaded tab rejoins automatically.
+  - Browser lobby UI.
+- **bae5c5c, stage 6:**
+  - Diplomacy: requests that expire, alliances that need renewing by both sides, betrayal with a traitor penalty, donations, embargoes and quick-chat. Bots use all of these.
+  - Long-range shell and hammer strikes, with flight time, interception by batteries, and a blast that clears land, buildings, ships and troops.
+- **This commit:**
+  - Tidemark is on the home page in Frontier's place, with a new thumbnail; the Frontier link redirects.
+  - The stylesheet is now a separate file, so the page is styled before the script runs.
+  - Event-log grammar for "You"; HUD listeners are removed between games.
+  - Benchmark script, README sections and a source README.
+
+## 2. Tests and checks run
+- **Vitest: 35 of 35 pass.** One test file per stage, plus:
+  - A snapshot test: restore, then 400 more ticks, and the hash still matches.
+  - Two server tests over real sockets: lobby join, host-only start, a forged player id ignored, malformed actions rejected, both clients match the server's hashes, and a reconnect continues with matching hashes.
+- `tsc --noEmit` is clean, and the Vite build succeeds (68 kB JS and 9 kB CSS).
+- **Benchmark** at 2000×1000 with 100 players: about 1.3 ms per tick on average over 3,000 ticks, and 2.4 ms over 9,000 (p99 5.4 ms, worst 15 ms).
+- **Browser:**
+  - The huge map ran at 60 fps (median frame 16.7 ms) in the opening minutes.
+  - Buildings, rail, ships, a strike arc and the blast drew correctly.
+  - Two tabs played one online game in sync; reloading one rejoined at the same tick.
+  - The home page lists Tidemark, the Frontier URL redirects, and there were no console errors.
+
+## 3. Open items for your review
+- Balance numbers are first guesses (see `tidemark/src/sim/constants.ts` and OVERNIGHT_LOG v8).
+- I checked frame rate only early in a large game; a long late game with many ships and buildings wasn't measured in the browser.
+- Online play is for a home network or a server you run yourself: there are no accounts, matchmaking or hosting.
+- `tidemark/node_modules` isn't committed. Run `npm install` in `tidemark/` before building, testing or running the server.
+- Nothing is pushed. All five Tidemark commits are local on `claude/game-arcade`.
+
 # Morning summary: pass v7 (Serpent, Rare Finds, Pocket Cross)
 
 ## 1. Completed changes
