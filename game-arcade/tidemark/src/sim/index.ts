@@ -11,3 +11,7 @@ export { buildProblem, railPairs, owned } from './economy.ts';
 import './naval.ts';
 export { sendBoat, seaPath, waterCellNear, embargoed } from './naval.ts';
 export { snapshot, restore, type Snapshot } from './serialize.ts';
+import './diplomacy.ts';
+import './strikes.ts';
+export { requestAlliance, breakAlliance, allyKey } from './diplomacy.ts';
+export { strikeProblem } from './strikes.ts';

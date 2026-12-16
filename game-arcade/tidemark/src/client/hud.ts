@@ -248,7 +248,7 @@ export class Hud {
       if (e.kind === 'impact' || e.kind === 'intercept') sfx(e.kind === 'impact' ? 'kill' : 'hit');
       else if (mine && (e.kind === 'chat' || e.kind === 'request')) sfx('pop');
       else if (mine && e.kind === 'elim') sfx(e.players[0] === me ? 'lose' : 'win');
-      this.log(e.text.replace(/ r=\d+/, ''), e.kind, e.tile);
+      this.log(youText(e.text.replace(/ r=\d+/, '')), e.kind, e.tile);
       if (e.kind === 'win') this.end(e.players[0] === me);
     }
   }
@@ -320,3 +320,9 @@ export class Hud {
 }
 
 export const fmtClock = (tick: number) => { const s = Math.floor(tick / 10); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+/** Event texts use the player's name; the local player is called "You", so fix the grammar. */
+export function youText(t: string) {
+  return t
+    .replace(/\bYou's\b/g, 'Your').replace(/(?<=\S )You(r?)\b/g, 'you$1').replace(/^You (asks|wants|is)\b/, (_m, v: string) => `You ${({ asks: 'ask', wants: 'want', is: 'are' } as Record<string, string>)[v]}`);
+}
