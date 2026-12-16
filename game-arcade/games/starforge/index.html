@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starforge · Arcade Shelf</title>
+  <meta name="description" content="Starforge: an idle clicker. Click a dying star for stardust, build a galactic foundry, catch comets, collapse the star for cores and bend the rules with supernovas.">
+  <meta name="theme-color" content="#0c0a26">
+  
+  <link rel="stylesheet" href="./starforge-lJbiE_0Y.css">
+</head>
+<body class="sf">
+  <header class="sf-header">
+    <a class="sf-brand" href="../../index.html">Arcade Shelf</a>
+    <span class="sf-sep">/</span>
+    <span class="sf-name">Starforge</span>
+    <nav class="site-nav"><a href="../../index.html">← All games</a></nav>
+  </header>
+
+  <nav class="sf-mobile-tabs" aria-label="Sections">
+    <button data-col="colStar" class="on">Star</button>
+    <button data-col="colGens">Foundry</button>
+    <button data-col="colSide">Upgrades &amp; more</button>
+  </nav>
+
+  <main class="sf-main">
+    <section class="sf-col sf-star-col on" id="colStar" aria-label="The star">
+      <div class="sf-bank">
+        <div class="sf-dust" id="dust">0</div>
+        <div class="sf-label">stardust</div>
+        <div class="sf-dps"><span id="dps">0</span> per second</div>
+      </div>
+      <div class="sf-buffs" id="buffs" aria-live="polite"></div>
+      <div class="sf-star-wrap" id="starWrap">
+        <canvas id="star" aria-hidden="true"></canvas>
+        <button id="starBtn" class="sf-star-btn" aria-label="Click the star for stardust"></button>
+        <div id="leeches" class="sf-leeches"></div>
+      </div>
+      <div class="sf-runinfo" id="runInfo"></div>
+    </section>
+
+    <section class="sf-col sf-gen-col" id="colGens" aria-label="Foundry">
+      <div class="sf-col-head">
+        <h2>Foundry</h2>
+        <div class="sf-seg" id="modeSeg" role="group" aria-label="Buy or sell">
+          <button data-mode="buy" class="on">Buy</button><button data-mode="sell">Sell</button>
+        </div>
+        <div class="sf-seg" id="qtySeg" role="group" aria-label="How many">
+          <button data-q="1" class="on">×1</button><button data-q="10">×10</button><button data-q="100">×100</button><button data-q="max">Max</button>
+        </div>
+      </div>
+      <ol id="gens" class="sf-gens"></ol>
+    </section>
+
+    <section class="sf-col sf-side-col" id="colSide" aria-label="Upgrades and more">
+      <div class="sf-tabs" role="tablist" id="tabs">
+        <button role="tab" data-tab="upgrades" class="on">Upgrades</button>
+        <button role="tab" data-tab="ach">Feats</button>
+        <button role="tab" data-tab="prestige">Collapse</button>
+        <button role="tab" data-tab="games">Minigames</button>
+        <button role="tab" data-tab="stats">Stats</button>
+        <button role="tab" data-tab="settings">Settings</button>
+      </div>
+      <div class="sf-panel on" id="panel-upgrades">
+        <div class="sf-panel-head"><span id="upgCount"></span><button class="sf-btn small" id="buyAllBtn">Buy all affordable</button></div>
+        <div id="upgGrid" class="sf-upg-grid"></div>
+        <p class="sf-note" id="upgNote"></p>
+      </div>
+      <div class="sf-panel" id="panel-ach"></div>
+      <div class="sf-panel" id="panel-prestige"></div>
+      <div class="sf-panel" id="panel-games"></div>
+      <div class="sf-panel" id="panel-stats"></div>
+      <div class="sf-panel" id="panel-settings"></div>
+    </section>
+  </main>
+
+  <div id="cometLayer" class="sf-comet-layer"></div>
+  <canvas id="fx" class="sf-fx" aria-hidden="true"></canvas>
+  <div id="tip" class="sf-tip" role="tooltip" hidden></div>
+  <div id="toasts" class="sf-toasts" aria-live="polite"></div>
+  <dialog id="modal" class="sf-modal"></dialog>
+
+  <script src="../../js/sfx.js"></script>
+  <script defer src="./starforge-Dj1ZGyrk.js"></script>
+</body>
+</html>

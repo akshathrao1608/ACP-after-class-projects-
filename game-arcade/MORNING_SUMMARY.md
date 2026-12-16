@@ -1,3 +1,45 @@
+# Morning summary: passes v10–v13 (Tidemark build bar, speed and smoothness; Starforge replaces Crumb Clicker)
+
+## 1. Completed changes
+- **v10, Tidemark build bar and troop/gold slider (dae50c4).** Ports, cities, forts and the rest are on the bottom bar with a placement preview. A Troops ⇄ Gold slider shifts production; bots lean by personality.
+- **v11, Tidemark speed and fps cap (f2b828e).** 1×/2×/4× in single player, and a frame-rate cap.
+- **v12, Tidemark smoothness (1fc186f), for "it glitches a lot":**
+  - Even frame pacing: Auto picks an evenly spaced rate of 30–45 for your screen. The fixed 45 juddered on a 60 Hz screen.
+  - Territory uploads in 64×64 blocks.
+  - Ships glide between ticks.
+  - A crash guard for a negative blast radius that could stop the map drawing.
+- **v13, Starforge replaces Crumb Clicker (latest commit).** It's an original deep idle clicker built to your spec:
+  - 15 generators, 227 upgrades, 192 feats.
+  - Comets with stacking combos.
+  - Collapse → cores → a 24-node skill tree; a second prestige layer (supernova + laws).
+  - 7 challenges; garden, market and solar-flare minigames; void leeches.
+  - Fixed-step simulation, autosave with migrations, export/import, capped offline progress.
+  - Neon-observatory look, three columns, mobile tabs.
+
+  The old Crumb Clicker link redirects to it.
+
+## 2. Tests and checks run
+- **Starforge:**
+  - 28 of 28 economy tests pass (prices, bulk/max buying, selling, upgrades, feats, comets and combos, collapse and cores, skills, supernova and laws, challenges, minigames, leeches, offline, save migration, number formatting).
+  - Typecheck is clean.
+- **Pacing simulator:** the first collapse comes at 4.4–5.9 h for an active player and about 6.25 h for a light one. You asked for about 4–6 h. Table in `starforge/BALANCE.md`.
+- **Starforge in the browser (desktop and 375 px phone):**
+  - Clicking, buying and selling work, and tooltips show payback.
+  - A comet caught gave a windfall.
+  - Upgrade grid and Buy-all work.
+  - A real collapse through the dialog gave 12 cores, and I bought 5 skills.
+  - The garden planted, the market bought, and the stats, feats and settings panels work. Export makes a code, and the reduced-motion toggle works.
+  - No sideways scroll on the phone. No Starforge console errors after the fixes.
+- **Home page:** the Starforge row and thumbnail link correctly; `games/clicker/` redirects.
+- **Tidemark:**
+  - 39 tests pass, plus a typecheck and build.
+  - The two stage-5 multiplayer tests time out because this Mac is in Low Power Mode. They fail the same way on the older commit.
+
+## 3. Open items for your review
+- **Low Power Mode is on.** CPU-heavy work ran 10–90× slower. It will make Tidemark feel worse than it is, and one Starforge build took 15 minutes. Turning it off (or plugging in) should help a lot.
+- Starforge's late game (supernova at about 39 h of play, laws, leeches from 1e18) is checked by tests and the simulator, not by hours of hand play. Balance past the second collapse may want tuning after real play.
+- Nothing is pushed.
+
 # Morning summary: pass v9 (World chart, finer maps, Pocket Cross categories)
 
 ## 1. Completed changes

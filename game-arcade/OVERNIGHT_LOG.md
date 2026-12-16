@@ -207,3 +207,34 @@ I measured inside the page's real animation loop on the 2400×1200 World map: 70
 - **Crash guard.** A blast effect could get a negative radius and throw inside the game loop, which stopped the map drawing. Effect timing is now clamped, and the loop catches and logs any single bad frame.
 - **Clock fix.** The tick accumulator ignores a clock that steps backwards, and the chosen game speed is remembered.
 - **Environment finding:** this Mac was in **Low Power Mode on battery**. A plain CPU loop ran about 90× slower than normal (26.7 s instead of about 0.3 s) and timers fired about 10× late. That makes any game stutter, and it makes the two timer-based multiplayer tests (stage 5) time out. They fail the same way on the previous commit, so they don't indicate a regression. All other 39 tests pass.
+
+## v13: Starforge replaces Crumb Clicker
+- **What it is:** an original deep idle clicker. You click a dying star for stardust and grow into a galactic foundry. It's TypeScript + Vite like Tidemark: source in `starforge/`, built to `games/starforge/`. Game rules (`src/core`, `src/config`) are kept apart from the page (`src/ui`).
+- **Built in the requested order:**
+  1. **Clicking, generators, saving.** 15 generators, cost = base × 1.14^owned, buy 1/10/100/max, selling at 50%.
+     - Fixed 0.1 s steps driven by wall-clock time, so background tabs stay exact.
+     - Autosave every 30 s and on leaving; versioned migrations (v1→v3); export/import codes.
+     - Offline earnings at 50% for up to 8 h.
+  2. **Upgrades and feats.** 227 upgrades: 150 generator, 19 synergy, 22 global, 16 click, 10 catalog, 6 comet, 4 leech. 192 feats, +1% production each.
+  3. **Comets.** Flare, windfall, surge and resonance. Buffs stack, and each extra buff adds a 10% combo.
+  4. **Collapse and skills.** Cores = ⌊∛(all-time dust / 1e11)⌋ minus the cores already earned; each core gives +1% for good. A 24-node branching skill tree. A second layer, **supernova**, unlocks at 5,000 cores: singularities give ×1.5 each, plus six **laws** that change the rules of a run.
+  5. **Minigames, challenges, hazards, polish.**
+     - Minigames: an orbital garden (Nebula Pump), a resource market (Comet Net) and solar flares (Solar Lens).
+     - 7 challenge runs.
+     - Void leeches from 1e18 lifetime dust: they drain 4% each and pay back 125% when popped.
+     - A stats page, tooltips with payback time, floating numbers and particles, and settings for sound, reduced motion, particles and number style.
+- **Pacing (asked for: first prestige at about 4–6 h).** `npm run pacing` simulates a greedy player.
+  - At 3 clicks/s catching 80% of comets: 1 core at 2.0 h, 5 cores at 4.4 h, and the sim's collapse rule (at least 10 cores) fires at 5.9 h.
+  - A light player (1 click/s, 50% of comets) reaches 10 cores at 6.25 h.
+  - Tuning: the core scale went from 1e12 to 1e11, and the supernova threshold from 2,000 to 5,000 cores. Details are in `starforge/BALANCE.md`.
+- **Assumptions:**
+  - I read "clicks scale with production" as 12 click upgrades that each add +1% of production per click, on top of 4 doublers.
+  - I read "a second prestige layer that changes the rules" as supernova plus laws that you pick before the next run.
+  - Crumb Clicker's old link now redirects to Starforge. Its old save stays in the browser, unused.
+- **Fixes found while testing:**
+  - The Corona Call flare cost more than the mana cap, so it could never be cast.
+  - Numbers rounding across a unit showed "1000B" instead of "1.00T".
+  - A generator tooltip opened by a click showed 0/s and never refreshed.
+  - The clipboard error on export was unhandled.
+  - The achievement timer lived at module level, so replays weren't deterministic; it's now in the save.
+- **Performance note:** Low Power Mode is still on. One `vite build` took 15 minutes this time, against well under a second normally.
