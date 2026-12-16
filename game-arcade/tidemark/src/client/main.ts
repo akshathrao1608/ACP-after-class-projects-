@@ -9,7 +9,7 @@ import './style.css';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const SAVE_KEY = 'arcadeshelf.tidemark.setup.v1';
 
-const SIZES: Record<string, [number, number]> = { small: [600, 300], medium: [1200, 600], large: [2000, 1000] };
+const SIZES: Record<string, [number, number]> = { small: [800, 400], medium: [1600, 800], large: [2400, 1200] };
 
 let raf = 0;
 let current: { runner: Runner; view: Renderer; hud: Hud } | null = null;
@@ -51,6 +51,7 @@ function readSetup(): GameConfig {
     ...DEFAULT_CONFIG,
     seed: Number($<HTMLInputElement>('seed').value) || Math.floor(Math.random() * 1e9),
     width: size[0], height: size[1],
+    map: $<HTMLSelectElement>('mapKind').value === 'world' ? 'world' : 'continents',
     bots: Number($<HTMLSelectElement>('bots').value),
     tribes: Number($<HTMLSelectElement>('tribes').value),
     winPct: Number($<HTMLSelectElement>('winPct').value),
@@ -66,7 +67,7 @@ function init() {
   } catch { /* first visit */ }
   $('soloForm').addEventListener('submit', e => {
     e.preventDefault();
-    const ids = ['mapSize', 'bots', 'tribes', 'winPct', 'difficulty', 'playerName'];
+    const ids = ['mapKind', 'mapSize', 'bots', 'tribes', 'winPct', 'difficulty', 'playerName'];
     localStorage.setItem(SAVE_KEY, JSON.stringify(Object.fromEntries(ids.map(id => [id, ($(id) as HTMLInputElement).value]))));
     const cfg = readSetup();
     $('menuNote').textContent = 'Drawing the chart…';

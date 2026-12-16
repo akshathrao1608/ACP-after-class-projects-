@@ -2,6 +2,7 @@
 // Only +, -, *, / and Math.sqrt/floor are used, so the same seed gives the same map everywhere.
 import { hash3 } from './rng.ts';
 import { DEEP, SHALLOW, LOWLAND, HILLS, HIGHLAND, MOUNTAIN, COARSE } from './constants.ts';
+import type { WorldData } from './world.ts';
 
 export interface GameMap {
   width: number;
@@ -121,4 +122,119 @@ export function buildWaterGrid(map: GameMap) {
     id++;
   }
   map.cw = cw; map.ch = ch; map.water = water; map.body = body;
+}
+
+// ---------- The World chart: real continents ----------
+// Projection: a polynomial fit of the Miller projection (within 0.002 of it from 62°S to 86°N).
+// Polynomials, not Math.log/Math.tan, so every machine computes exactly the same map.
+const M0 = 0.9983836155621909, M1 = 0.11671845694783771, M2 = 0.0013228023346499385, M3 = 0.011055892864086887;
+const DEG = 0.017453292519943295;
+const millerY = (lat: number) => { const l = lat * DEG, l2 = l * l; return l * (M0 + l2 * (M1 + l2 * (M2 + l2 * M3))); };
+const Y_TOP = millerY(84), Y_BOT = millerY(-58);
+
+/** Longitude/latitude to fractional tile coordinates on a W×H world chart. */
+export function lonLatToTile(lon: number, lat: number, W: number, H: number): [number, number] {
+  if (lon < -169) lon += 360;
+  return [((lon + 169) / 360) * W, ((Y_TOP - millerY(lat)) / (Y_TOP - Y_BOT)) * H];
+}
+
+function fillPolygons(polys: [number, number][][], W: number, H: number, mask: Uint8Array, value: number) {
+  const xs: number[] = [];
+  for (const poly of polys) {
+    const pts = poly.map(([lon, lat]) => lonLatToTile(lon, lat, W, H));
+    let minY = Infinity, maxY = -Infinity;
+    for (const p of pts) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; }
+    for (let y = Math.max(0, Math.floor(minY)); y <= Math.min(H - 1, Math.ceil(maxY)); y++) {
+      const yc = y + 0.5;
+      xs.length = 0;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [x0, y0] = pts[j], [x1, y1] = pts[i];
+        if ((y0 <= yc) !== (y1 <= yc)) xs.push(x0 + ((yc - y0) / (y1 - y0)) * (x1 - x0));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const a = Math.max(0, Math.round(xs[k])), b = Math.min(W, Math.round(xs[k + 1]));
+        for (let x = a; x < b; x++) mask[y * W + x] = value;
+      }
+    }
+  }
+}
+
+/** Chamfer distance (in tiles, ×3 internally) from every tile to the nearest tile where `target(i)` holds. */
+function distanceTo(W: number, H: number, target: (i: number) => boolean): Float32Array {
+  const BIG = 1e9, d = new Float32Array(W * H);
+  for (let i = 0; i < d.length; i++) d[i] = target(i) ? 0 : BIG;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; let v = d[i];
+    if (x > 0) v = Math.min(v, d[i - 1] + 3);
+    if (y > 0) { v = Math.min(v, d[i - W] + 3); if (x > 0) v = Math.min(v, d[i - W - 1] + 4); if (x < W - 1) v = Math.min(v, d[i - W + 1] + 4); }
+    d[i] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let v = d[i];
+    if (x < W - 1) v = Math.min(v, d[i + 1] + 3);
+    if (y < H - 1) { v = Math.min(v, d[i + W] + 3); if (x < W - 1) v = Math.min(v, d[i + W + 1] + 4); if (x > 0) v = Math.min(v, d[i + W - 1] + 4); }
+    d[i] = v;
+  }
+  for (let i = 0; i < d.length; i++) d[i] /= 3;
+  return d;
+}
+
+export function generateWorldMap(width: number, height: number, seed: number, world: WorldData): GameMap {
+  const W = width, H = height, n = W * H;
+  const mask = new Uint8Array(n);
+  fillPolygons(world.land, W, H, mask, 1);
+  fillPolygons(world.holes, W, H, mask, 0);
+  const toSea = distanceTo(W, H, i => !mask[i]);
+  const toLand = distanceTo(W, H, i => mask[i] === 1);
+  // Roughen the hand-drawn outlines a little so coasts look natural, not like polygons.
+  const amp = Math.max(1.5, W / 420), ns = 1 / Math.max(8, W / 110);
+  const land = new Uint8Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    const sd = mask[i] ? toSea[i] : -toLand[i];
+    if (sd > amp + 1 || sd < -amp - 1) { land[i] = sd > 0 ? 1 : 0; continue; }
+    land[i] = sd + (fbm(x * ns, y * ns, seed + 5, 4) * 2 - 1) * amp > 0 ? 1 : 0;
+  }
+  // Height: rises inland, plus the listed mountain ranges and some rolling noise.
+  const h = new Float32Array(n);
+  const inland = W / 45;
+  const ridge = new Float32Array(n);
+  const s = 1 / (Math.min(W, H) / 6);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (!land[i]) continue;
+    const r = 1 - Math.abs(fbm(x * s * 1.7, y * s * 1.7, seed + 77, 4) * 2 - 1);
+    h[i] = Math.min(1, toSea[i] / inland) * 0.1 + fbm(x * s, y * s, seed, 5) * 0.14 + r * r * r * r * 0.12;
+    ridge[i] = r;
+  }
+  for (const [lon, lat, rDeg, height] of world.mountains) {
+    const [cx, cy] = lonLatToTile(lon, lat, W, H);
+    const R = (rDeg / 360) * W;
+    for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(H - 1, Math.ceil(cy + R)); y++)
+      for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, Math.ceil(cx + R)); x++) {
+        const i = y * W + x;
+        if (!land[i]) continue;
+        const dx = (x - cx) / R, dy = (y - cy) / R, q = dx * dx + dy * dy;
+        if (q < 1) h[i] += (1 - q) * (1 - q) * height * (0.15 + 0.6 * ridge[i] * ridge[i]); // ranges, not discs
+      }
+  }
+  const terrain = new Uint8Array(n), elev = new Uint8Array(n);
+  let landTiles = 0;
+  const shallow = Math.max(2, W / 300), deep = W / 50;
+  for (let i = 0; i < n; i++) {
+    if (land[i]) {
+      const up = Math.min(1, h[i]);
+      terrain[i] = up < 0.22 ? LOWLAND : up < 0.42 ? HILLS : up < 0.62 ? HIGHLAND : MOUNTAIN;
+      elev[i] = Math.min(255, Math.floor(up * 255));
+      landTiles++;
+    } else {
+      const d = toLand[i];
+      terrain[i] = d <= shallow ? SHALLOW : DEEP;
+      elev[i] = Math.min(255, Math.floor(Math.min(1, d / deep) * 255));
+    }
+  }
+  const map: GameMap = { width, height, terrain, elev, landTiles, cw: 0, ch: 0, water: new Uint8Array(0), body: new Int32Array(0) };
+  buildWaterGrid(map);
+  return map;
 }

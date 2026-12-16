@@ -1,7 +1,8 @@
 // The authoritative simulation. Deterministic: given the same config and the same intents on the same ticks,
 // every copy (browser, server, tests) ends in exactly the same state. Rendering and networking live elsewhere.
 import { Rng, fnv } from './rng.ts';
-import { generateMap, type GameMap } from './mapgen.ts';
+import { generateMap, generateWorldMap, lonLatToTile, type GameMap } from './mapgen.ts';
+import { WORLD } from './world.ts';
 import {
   type GameConfig, type PlayerKind, type Personality, type StructureType, type StrikeType,
   isLand, TERRAIN_COST, TERRAIN_STEPS, SPAWN_TICKS, SPAWN_RADIUS, START_TROOPS, NATION_NAMES, TRIBE_NAMES, PERSONALITIES,
@@ -78,7 +79,8 @@ export class Game {
 
   constructor(cfg: GameConfig, map?: GameMap) {
     this.cfg = cfg;
-    this.map = map ?? generateMap(cfg.width, cfg.height, cfg.seed);
+    const world = cfg.map === 'world';
+    this.map = map ?? (world ? generateWorldMap(cfg.width, cfg.height, cfg.seed, WORLD) : generateMap(cfg.width, cfg.height, cfg.seed));
     this.W = this.map.width; this.H = this.map.height;
     this.owner = new Uint16Array(this.W * this.H);
     this.rng = new Rng(cfg.seed ^ 0x9e3779b9);
@@ -86,16 +88,31 @@ export class Game {
     let k = 0;
     for (const name of cfg.humans) this.addPlayer(name, 'human', null, hues[k++]);
     const names = [...NATION_NAMES];
+    const homes = new Map<Player, number>(); // World chart: bots start at their real capitals
     for (let i = 0; i < cfg.bots; i++) {
-      const name = names.length ? names.splice(this.rng.int(names.length), 1)[0] : `Nation ${i + 1}`;
-      this.addPlayer(name, 'bot', PERSONALITIES[i % PERSONALITIES.length], hues[k++]);
+      const real = world && i < WORLD.nations.length ? WORLD.nations[i] : null;
+      const name = real ? real[0] : names.length ? names.splice(this.rng.int(names.length), 1)[0] : `Nation ${i + 1}`;
+      const p = this.addPlayer(name, 'bot', PERSONALITIES[i % PERSONALITIES.length], hues[k++]);
+      if (real) { const [x, y] = lonLatToTile(real[1], real[2], this.W, this.H); homes.set(p, this.idx(Math.min(this.W - 1, Math.floor(x)), Math.min(this.H - 1, Math.floor(y)))); }
     }
     for (let i = 0; i < cfg.tribes; i++) {
       const p = this.addPlayer(`${TRIBE_NAMES[i % TRIBE_NAMES.length]} tribe${i >= TRIBE_NAMES.length ? ' ' + (1 + Math.floor(i / TRIBE_NAMES.length)) : ''}`, 'tribe', null, hues[k++]);
       p.tribeLimit = 150 + this.rng.int(900) * (this.map.landTiles > 400_000 ? 3 : 1);
     }
     // Computer players choose their spots at once; humans have until spawnEnds.
-    for (const p of this.players) if (p && p.kind !== 'human') this.randomSpawn(p);
+    for (const [p, t] of homes) this.spawnNear(p, t);
+    for (const p of this.players) if (p && p.kind !== 'human' && !p.spawned) this.randomSpawn(p);
+  }
+
+  /** Spawn as close to tile t as the spacing rules allow (spiral search), else anywhere. */
+  spawnNear(p: Player, t: number) {
+    const cx = this.x(t), cy = this.y(t);
+    for (let r = 0; r <= 60; r += 2) for (let dy = -r; dy <= r; dy += 2) for (let dx = -r; dx <= r; dx += 2) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = cx + dx, y = cy + dy;
+      if (this.inBounds(x, y) && this.canSpawnAt(this.idx(x, y))) { this.spawn(p, this.idx(x, y)); return true; }
+    }
+    return this.randomSpawn(p);
   }
 
   private spreadHues(n: number): number[] {

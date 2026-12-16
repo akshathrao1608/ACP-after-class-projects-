@@ -26,7 +26,8 @@ export function initLobby(start: (r: Runner) => void) {
       <div class="tm-code" id="mpCodeShow"></div>
       <ul class="tm-lobby-list" id="mpMembers"></ul>
       <div id="mpHost">
-        <label>Chart <select id="mpSize"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Huge</option></select></label>
+        <label>Chart <select id="mpMap"><option value="continents">Uncharted isles</option><option value="world">The World</option></select></label>
+        <label>Size <select id="mpSize"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Huge</option></select></label>
         <label>Bots <select id="mpBots"><option>0</option><option>8</option><option>16</option><option>32</option><option>60</option></select></label>
         <label>Tribes <select id="mpTribes"><option>0</option><option>10</option><option>20</option><option>40</option></select></label>
         <label>Difficulty <select id="mpDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
@@ -75,7 +76,7 @@ export function initLobby(start: (r: Runner) => void) {
           const host = m.host === myId;
           $('mpHost').hidden = !host; $('mpWait').hidden = host;
           const s = m.settings;
-          ($('mpSize') as HTMLSelectElement).value = s.size; ($('mpBots') as HTMLSelectElement).value = String(s.bots);
+          ($('mpSize') as HTMLSelectElement).value = s.size; ($('mpMap') as HTMLSelectElement).value = s.map ?? 'continents'; ($('mpBots') as HTMLSelectElement).value = String(s.bots);
           ($('mpTribes') as HTMLSelectElement).value = String(s.tribes); ($('mpDiff') as HTMLSelectElement).value = s.difficulty;
           ($('mpWin') as HTMLSelectElement).value = String(s.winPct);
           break;
@@ -95,11 +96,11 @@ export function initLobby(start: (r: Runner) => void) {
   $('mpLeave').onclick = () => conn?.send({ t: 'leave' });
   $('mpStart').onclick = () => conn?.send({ t: 'start' });
   const pushSettings = () => conn?.send({ t: 'settings', settings: {
-    size: ($('mpSize') as HTMLSelectElement).value, bots: Number(($('mpBots') as HTMLSelectElement).value),
+    size: ($('mpSize') as HTMLSelectElement).value, map: ($('mpMap') as HTMLSelectElement).value, bots: Number(($('mpBots') as HTMLSelectElement).value),
     tribes: Number(($('mpTribes') as HTMLSelectElement).value), difficulty: ($('mpDiff') as HTMLSelectElement).value,
     winPct: Number(($('mpWin') as HTMLSelectElement).value),
   } });
-  for (const id of ['mpSize', 'mpBots', 'mpTribes', 'mpDiff', 'mpWin']) $(id).addEventListener('change', pushSettings);
+  for (const id of ['mpMap', 'mpSize', 'mpBots', 'mpTribes', 'mpDiff', 'mpWin']) $(id).addEventListener('change', pushSettings);
   // If this tab was in a game and reloaded, try to rejoin automatically.
   if (sessionStorage.getItem('arcadeshelf.tidemark.token')) { note('Rejoining your last game…'); $('mpConnectBtn').click(); }
 }

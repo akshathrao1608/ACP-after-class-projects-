@@ -58,8 +58,10 @@ export const PERSONALITIES: Personality[] = ['raider', 'builder', 'turtle', 'mar
 
 export type PlayerKind = 'human' | 'bot' | 'tribe';
 
+export type MapKind = 'continents' | 'world';
 export interface GameConfig {
   seed: number;
+  map?: MapKind; // 'world' = real continents; default: procedural continents
   width: number;
   height: number;
   bots: number; // bot nations

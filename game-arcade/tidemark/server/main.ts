@@ -13,7 +13,7 @@ import { Game, DEFAULT_CONFIG, TICK_MS, sanitize, snapshot, type GameConfig, typ
 
 const MAX_PLAYERS = 16;
 const INTENTS_PER_SECOND = 20;
-const SIZES: Record<string, [number, number]> = { small: [600, 300], medium: [1200, 600], large: [2000, 1000] };
+const SIZES: Record<string, [number, number]> = { small: [800, 400], medium: [1600, 800], large: [2400, 1200] };
 
 interface Client {
   id: string;
@@ -29,7 +29,7 @@ interface Lobby {
   code: string;
   host: string;
   members: Client[];
-  settings: { size: string; bots: number; tribes: number; winPct: number; difficulty: GameConfig['difficulty'] };
+  settings: { size: string; map: 'continents' | 'world'; bots: number; tribes: number; winPct: number; difficulty: GameConfig['difficulty'] };
   game: Game | null;
   pending: Intent[];
   timer: ReturnType<typeof setInterval> | null;
@@ -88,7 +88,7 @@ export function startServer(port: number, opts: { staticRoot?: string; quiet?: b
   function startGame(l: Lobby) {
     const [w, h] = SIZES[l.settings.size] ?? SIZES.medium;
     const cfg: GameConfig = {
-      ...DEFAULT_CONFIG, seed: randomBytes(4).readUInt32LE(0), width: w, height: h,
+      ...DEFAULT_CONFIG, seed: randomBytes(4).readUInt32LE(0), width: w, height: h, map: l.settings.map,
       bots: l.settings.bots, tribes: l.settings.tribes, winPct: l.settings.winPct, difficulty: l.settings.difficulty,
       humans: l.members.map(m => m.name),
     };
@@ -150,7 +150,7 @@ export function startServer(port: number, opts: { staticRoot?: string; quiet?: b
       switch (msg.t) {
         case 'create': {
           leave(c);
-          const l: Lobby = { code: newCode(), host: c.id, members: [c], settings: { size: 'medium', bots: 16, tribes: 20, winPct: 0.6, difficulty: 'normal' }, game: null, pending: [], timer: null, emptySince: 0 };
+          const l: Lobby = { code: newCode(), host: c.id, members: [c], settings: { size: 'medium', map: 'continents', bots: 16, tribes: 20, winPct: 0.6, difficulty: 'normal' }, game: null, pending: [], timer: null, emptySince: 0 };
           lobbies.set(l.code, l); c.lobby = l;
           send(ws, lobbyState(l));
           return;
@@ -170,6 +170,7 @@ export function startServer(port: number, opts: { staticRoot?: string; quiet?: b
           const s = msg.settings as Record<string, unknown> ?? {};
           l.settings = {
             size: typeof s.size === 'string' && s.size in SIZES ? s.size : l.settings.size,
+            map: s.map === 'world' || s.map === 'continents' ? s.map : l.settings.map,
             bots: clamp(s.bots, 0, 100, l.settings.bots), tribes: clamp(s.tribes, 0, 60, l.settings.tribes),
             winPct: [0.4, 0.6, 0.8].includes(s.winPct as number) ? s.winPct as number : l.settings.winPct,
             difficulty: ['easy', 'normal', 'hard'].includes(s.difficulty as string) ? s.difficulty as GameConfig['difficulty'] : l.settings.difficulty,

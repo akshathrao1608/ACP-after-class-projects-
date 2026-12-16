@@ -25,15 +25,23 @@ export function waterCellNear(g: Game, t: number): number {
   return best;
 }
 
+// Search buffers are reused per map (a visit stamp replaces clearing), and finished routes are cached.
+// Both only save work: a route is a pure function of the map and its two ends, so results are unchanged.
+const scratch = new WeakMap<object, { prev: Int32Array; seen: Uint32Array; q: Int32Array; gen: number; routes: Map<number, number[]> }>();
+
 /** Shortest water path between two cells (8-way, no corner cutting). Empty if unreachable. */
 export function seaPath(g: Game, from: number, to: number, maxCells = Infinity): number[] {
   const { cw, ch, water, body } = g.map;
   if (from < 0 || to < 0 || body[from] !== body[to] || body[from] < 0) return [];
   if (from === to) return [from];
-  const prev = new Int32Array(cw * ch).fill(-1);
-  const q = new Int32Array(cw * ch);
+  let sc = scratch.get(g.map);
+  if (!sc) { sc = { prev: new Int32Array(cw * ch), seen: new Uint32Array(cw * ch), q: new Int32Array(cw * ch), gen: 0, routes: new Map() }; scratch.set(g.map, sc); }
+  const key = from * cw * ch + to;
+  if (maxCells === Infinity) { const hit = sc.routes.get(key); if (hit) return [...hit]; }
+  const { prev, seen, q } = sc;
+  const gen = ++sc.gen;
   let qh = 0, qt = 0;
-  q[qt++] = from; prev[from] = from;
+  q[qt++] = from; prev[from] = from; seen[from] = gen;
   const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
   while (qh < qt) {
     const c = q[qh++];
@@ -44,16 +52,18 @@ export function seaPath(g: Game, from: number, to: number, maxCells = Infinity):
       const nx = x + DX[k], ny = y + DY[k];
       if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
       const n = ny * cw + nx;
-      if (!water[n] || prev[n] >= 0) continue;
+      if (!water[n] || seen[n] === gen) continue;
       if (k >= 4 && (!water[y * cw + nx] || !water[ny * cw + x])) continue; // don't slip between two land corners
-      prev[n] = c; q[qt++] = n;
+      prev[n] = c; seen[n] = gen; q[qt++] = n;
     }
   }
-  if (prev[to] < 0) return [];
+  if (seen[to] !== gen) return [];
   const path: number[] = [];
   for (let c = to; c !== from; c = prev[c]) path.push(c);
   path.push(from);
-  return path.reverse();
+  path.reverse();
+  if (maxCells === Infinity) { if (sc.routes.size > 4000) sc.routes.clear(); sc.routes.set(key, path); return [...path]; }
+  return path;
 }
 
 /** The player's coastal tile best placed to sail to `dest` (same sea, nearest). */
