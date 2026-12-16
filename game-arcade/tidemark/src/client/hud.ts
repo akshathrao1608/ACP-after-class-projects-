@@ -24,6 +24,8 @@ export class Hud {
   private keys = new Set<string>();
   private logEl = $('log');
   onExit: () => void = () => {};
+  private ac = new AbortController();
+  destroy() { this.ac.abort(); this.closeWheel(); }
 
   constructor(r: Runner, view: Renderer) {
     this.r = r; this.view = view;
@@ -39,14 +41,14 @@ export class Hud {
 
   // ---------- Input ----------
   private bind() {
-    const c = this.view.canvas;
-    c.addEventListener('contextmenu', e => e.preventDefault());
+    const c = this.view.canvas, signal = this.ac.signal;
+    c.addEventListener('contextmenu', e => e.preventDefault(), { signal });
     c.addEventListener('pointerdown', e => {
       this.closeWheel();
       if (e.button === 2) { this.openWheel(e.clientX, e.clientY); return; }
       this.drag = { x: e.clientX, y: e.clientY, cx: this.view.cam.x, cy: this.view.cam.y, moved: false };
       c.setPointerCapture(e.pointerId);
-    });
+    }, { signal });
     c.addEventListener('pointermove', e => {
       const rect = c.getBoundingClientRect();
       this.view.hover = this.view.screenToTile(e.clientX - rect.left, e.clientY - rect.top);
@@ -55,19 +57,19 @@ export class Hud {
       const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 5) this.drag.moved = true;
       if (this.drag.moved) { this.view.cam.x = this.drag.cx - dx / this.view.cam.zoom; this.view.cam.y = this.drag.cy - dy / this.view.cam.zoom; }
-    });
+    }, { signal });
     c.addEventListener('pointerup', e => {
       const d = this.drag; this.drag = null;
       if (!d || d.moved || e.button !== 0) return;
       const rect = c.getBoundingClientRect();
       this.primary(this.view.screenToTile(e.clientX - rect.left, e.clientY - rect.top));
-    });
-    c.addEventListener('pointerleave', () => { this.view.hover = -1; $('tip').hidden = true; });
+    }, { signal });
+    c.addEventListener('pointerleave', () => { this.view.hover = -1; $('tip').hidden = true; }, { signal });
     c.addEventListener('wheel', e => {
       e.preventDefault();
       const rect = c.getBoundingClientRect();
       this.view.zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
-    }, { passive: false });
+    }, { passive: false, signal });
     window.addEventListener('keydown', e => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       this.keys.add(e.key.toLowerCase());
@@ -78,25 +80,25 @@ export class Hud {
       if (e.key === '0') this.setRatio(1);
       if (e.key === '+' || e.key === '=') this.view.zoomAt(this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight / 2, 1.25);
       if (e.key === '-') this.view.zoomAt(this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight / 2, 0.8);
-    });
-    window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => this.keys.clear());
-    $<HTMLInputElement>('ratio').addEventListener('input', e => this.setRatio(Number((e.target as HTMLInputElement).value) / 100));
+    }, { signal });
+    window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()), { signal });
+    window.addEventListener('blur', () => this.keys.clear(), { signal });
+    $<HTMLInputElement>('ratio').addEventListener('input', e => this.setRatio(Number((e.target as HTMLInputElement).value) / 100), { signal });
     $('minimap').addEventListener('pointerdown', e => {
       const m = $('minimap'), rect = m.getBoundingClientRect();
       this.view.centreOn(((e.clientX - rect.left) / rect.width) * this.g.W, ((e.clientY - rect.top) / rect.height) * this.g.H);
-    });
-    $('pauseBtn').addEventListener('click', () => this.r.setPaused?.(!this.r.paused));
-    $('homeBtn').addEventListener('click', () => this.centreOnMe());
-    $('quitBtn').addEventListener('click', () => { if (confirm('Leave this game?')) this.onExit(); });
+    }, { signal });
+    $('pauseBtn').addEventListener('click', () => this.r.setPaused?.(!this.r.paused), { signal });
+    $('homeBtn').addEventListener('click', () => this.centreOnMe(), { signal });
+    $('quitBtn').addEventListener('click', () => { if (confirm('Leave this game?')) this.onExit(); }, { signal });
     this.logEl.addEventListener('click', e => {
       const li = (e.target as HTMLElement).closest('li');
       if (li?.dataset.tile) { const t = Number(li.dataset.tile); this.view.centreOn(this.g.x(t), this.g.y(t), Math.max(this.view.cam.zoom, 3)); }
-    });
+    }, { signal });
     $('attacks').addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest('button');
       if (b?.dataset.cancel) this.send({ type: 'cancel', attack: Number(b.dataset.cancel) });
-    });
+    }, { signal });
   }
   setRatio(v: number) {
     this.ratio = Math.max(0.01, Math.min(1, v));

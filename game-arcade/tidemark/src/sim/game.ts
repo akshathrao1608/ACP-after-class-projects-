@@ -27,6 +27,7 @@ export interface Player {
   tribeLimit: number; // tribes stop growing at this size
   embargo: number[]; // player ids this player refuses to trade with
   income: number; // gold per tick, for the HUD
+  rail: number; // linked town pairs, refreshed every second
 }
 
 export interface Attack {
@@ -106,7 +107,7 @@ export class Game {
   addPlayer(name: string, kind: PlayerKind, personality: Personality | null, hue: number): Player {
     const p: Player = {
       id: this.players.length, name, kind, personality, hue, alive: true, spawned: false, troops: START_TROOPS, gold: 0, tiles: 0,
-      sumX: 0, sumY: 0, border: new Set(), traitorUntil: 0, nextThink: 0, tribeLimit: 0, embargo: [], income: 0,
+      sumX: 0, sumY: 0, border: new Set(), traitorUntil: 0, nextThink: 0, tribeLimit: 0, embargo: [], income: 0, rail: 0,
     };
     if (kind === 'tribe') p.troops = START_TROOPS * 0.6;
     this.players.push(p);
@@ -144,7 +145,7 @@ export class Game {
     const old = this.owner[t];
     if (old === pid) return;
     const W = this.W, x = t % W, y = (t / W) | 0;
-    if (old) { const o = this.players[old]; o.tiles--; o.sumX -= x; o.sumY -= y; }
+    if (old) { const o = this.players[old]; o.tiles--; o.sumX -= x; o.sumY -= y; o.border.delete(t); }
     if (pid) { const p = this.players[pid]; p.tiles++; p.sumX += x; p.sumY += y; }
     this.owner[t] = pid;
     this.refreshBorder(t);

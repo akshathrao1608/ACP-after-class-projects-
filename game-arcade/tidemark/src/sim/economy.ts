@@ -54,19 +54,14 @@ Game.prototype.fortFactor = function (this: Game, t: number, attacker: number) {
   return 1;
 };
 
-const railCache = new WeakMap<Game, Map<number, number>>();
-
 Game.systems.push({
   name: 'economy',
   tick(g) {
-    let cache = railCache.get(g);
-    if (!cache || g.tick % 10 === 0) { cache = new Map(); railCache.set(g, cache); }
     for (let i = 1; i < g.players.length; i++) {
       const p = g.players[i];
       if (!p.alive || !p.spawned) { p.income = 0; continue; }
-      let rail = cache.get(i);
-      if (rail === undefined) { rail = railPairs(g, i); cache.set(i, rail); }
-      p.income = 2 + Math.sqrt(p.tiles) * 1.2 + rail * DEPOT_PAIR_INCOME;
+      if (g.tick % 10 === 0) p.rail = railPairs(g, i); // part of the saved state, so restored games agree
+      p.income = 2 + Math.sqrt(p.tiles) * 1.2 + p.rail * DEPOT_PAIR_INCOME;
       if (p.kind === 'tribe') p.income *= 0.3;
       p.gold += p.income;
     }

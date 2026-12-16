@@ -15,7 +15,7 @@ let raf = 0;
 let current: { runner: Runner; view: Renderer; hud: Hud } | null = null;
 
 export function startGame(runner: Runner) {
-  stopGame();
+  stopGame(current?.runner !== runner); // a multiplayer resync restarts the view but keeps the connection
   $('menu').hidden = true;
   $('endScreen').hidden = true;
   $('game').hidden = false;
@@ -37,9 +37,10 @@ export function startGame(runner: Runner) {
   (window as unknown as { __tidemark: unknown }).__tidemark = current;
 }
 
-export function stopGame() {
+export function stopGame(closeRunner = true) {
   cancelAnimationFrame(raf);
-  current?.runner.close?.();
+  if (closeRunner) current?.runner.close?.();
+  current?.hud.destroy();
   current = null;
 }
 

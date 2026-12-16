@@ -10,3 +10,4 @@ import './economy.ts';
 export { buildProblem, railPairs, owned } from './economy.ts';
 import './naval.ts';
 export { sendBoat, seaPath, waterCellNear, embargoed } from './naval.ts';
+export { snapshot, restore, type Snapshot } from './serialize.ts';
