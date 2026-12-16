@@ -1,6 +1,6 @@
 // Multiplayer client: one WebSocket connection (with automatic reconnects) and a runner that
 // steps the local copy of the game from the server's turns.
-import { Game, restore, type Intent, type GameEvent, type GameConfig, type Snapshot } from '../sim/index.ts';
+import { Game, restore, type Intent, type GameEvent, type GameConfig, type Snapshot, TICK_MS } from '../sim/index.ts';
 import type { Runner, IntentBody } from './runner.ts';
 
 type Msg = Record<string, any>;
@@ -48,6 +48,8 @@ export class NetRunner implements Runner {
   me: number;
   paused = false;
   simMs = 0;
+  alpha = 0;
+  private lastStepAt = 0;
   status = 'Online';
   events: GameEvent[] = [];
   conn: Connection;
@@ -89,6 +91,7 @@ export class NetRunner implements Runner {
       if (t.k > this.game.tick) { this.conn.send({ t: 'resync' }); this.turns = []; break; }
       const t0 = performance.now();
       this.game.step(t.i);
+      this.lastStepAt = now;
       this.simMs = this.simMs * 0.9 + (performance.now() - t0) * 0.1;
       if (this.game.events.length) this.events.push(...this.game.events);
       if (this.game.tick % 50 === 0) { this.own.set(this.game.tick, this.game.hash()); this.checkHash(this.game.tick); }
@@ -97,6 +100,7 @@ export class NetRunner implements Runner {
     if (now - this.lastPing > 2000) { this.lastPing = now; this.conn.send({ t: 'ping', at: performance.now() }); }
     const st = this.conn.ws?.readyState === WebSocket.OPEN ? `Online · ${Math.round(this.conn.ping)} ms` : 'Reconnecting…';
     this.status = st + (this.turns.length > 5 ? ` · catching up ${this.turns.length}` : '');
+    this.alpha = this.lastStepAt ? Math.max(0, Math.min(1, (now - this.lastStepAt) / TICK_MS)) : 0;
   }
   close() { this.conn.close(); }
 }

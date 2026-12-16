@@ -198,3 +198,12 @@ Bugs found and fixed:
   - Keyboard panning is now scaled by frame time, so it moves at the same speed at any cap.
 - **Layout fix:** the stats bar is centred in the gap between the leaderboard and the minimap panel, and drops to the bottom below 1180 px wide. At 1024 px it had been running under the minimap panel.
 - **Not measured:** live frame rate in the browser, because the preview pane stayed throttled to 1 fps in the background. The 1×/2×/4× tick ratio was confirmed there (5, 10 and 20 ticks per second under throttling).
+
+## v12: Tidemark smoothness ("it glitches a lot")
+I measured inside the page's real animation loop on the 2400×1200 World map: 70 bots, about 5 minutes in, 4× speed. Changes:
+- **Even frame pacing.** The 45 fps cap from v11 can't be shown evenly on a 60 Hz screen: frames alternated 17 and 33 ms (measured p95 33.4 ms), which reads as judder. The new default, **Auto**, picks the highest evenly spaced rate from 30 to 45 for the screen (30 on 60 Hz, 40 on 120 Hz, 36 on 144 Hz, 45 on 90 Hz). It draws every refresh while you drag or zoom, and backs off by whole steps (down to about 20 fps) if frames keep overrunning their budget. Fixed 30/45/60 are still on the button.
+- **Territory uploads in 64×64 blocks.** Changes used to go to the GPU as one rectangle around all changed tiles, which is most of the map once several fronts are active. Now only changed blocks are sent. The result was checked identical to a full redraw, with 0 differing pixels over 40 ticks of heavy fighting.
+- **Ships and strike shells glide** between ticks instead of hopping 4 tiles ten times a second.
+- **Crash guard.** A blast effect could get a negative radius and throw inside the game loop, which stopped the map drawing. Effect timing is now clamped, and the loop catches and logs any single bad frame.
+- **Clock fix.** The tick accumulator ignores a clock that steps backwards, and the chosen game speed is remembered.
+- **Environment finding:** this Mac was in **Low Power Mode on battery**. A plain CPU loop ran about 90× slower than normal (26.7 s instead of about 0.3 s) and timers fired about 10× late. That makes any game stutter, and it makes the two timer-based multiplayer tests (stage 5) time out. They fail the same way on the previous commit, so they don't indicate a regression. All other 39 tests pass.

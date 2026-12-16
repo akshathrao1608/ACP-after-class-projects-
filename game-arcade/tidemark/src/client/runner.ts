@@ -9,6 +9,8 @@ export interface Runner {
   me: number;
   paused: boolean;
   simMs: number; // average milliseconds per tick
+  /** How far we are towards the next tick (0–1), for drawing moving things smoothly between ticks. */
+  alpha: number;
   status: string; // shown in the HUD (connection state etc.)
   events: GameEvent[]; // new events for the HUD to show
   send(i: IntentBody): void;
@@ -27,6 +29,7 @@ export class LocalRunner implements Runner {
   status = 'Single player';
   events: GameEvent[] = [];
   speed = 1;
+  alpha = 0;
   private queue: Intent[] = [];
   private acc = 0;
   private last = 0;
@@ -36,7 +39,7 @@ export class LocalRunner implements Runner {
   setPaused(p: boolean) { this.paused = p; }
   update(now: number) {
     if (!this.last) this.last = now;
-    const dt = Math.min(500, now - this.last);
+    const dt = Math.max(0, Math.min(500, now - this.last)); // never negative, even if the clock steps back
     this.last = now;
     if (this.paused || this.game.winner && this.game.tick > 0 && this.acc < 0) return;
     this.acc += dt * this.speed;
@@ -52,5 +55,6 @@ export class LocalRunner implements Runner {
       if (this.game.events.length) this.events.push(...this.game.events);
     }
     if (this.acc > TICK_MS * 8) this.acc = TICK_MS * 8; // fell behind: drop the backlog rather than spiral
+    this.alpha = Math.max(0, Math.min(1, this.acc / TICK_MS));
   }
 }

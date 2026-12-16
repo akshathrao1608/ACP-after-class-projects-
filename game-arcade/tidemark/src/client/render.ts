@@ -32,11 +32,12 @@ export class Renderer {
   cam: Camera = { x: 0, y: 0, zoom: 1 };
   fx: Fx[] = [];
   mountains: number[] = [];
-  dirty = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 };
   hover = -1;
   /** Building being placed from the bar: drawn as a ghost at the hovered tile. */
   placing: { type: string; radius: number } | null = null;
   placeOk = false;
+  /** Fraction of the way to the next tick, set by the game loop before each draw. */
+  alpha = 0;
   dpr = 1;
 
   constructor(g: Game, me: number, canvas: HTMLCanvasElement) {
@@ -140,33 +141,65 @@ export class Renderer {
   }
 
   // ---------- Territory ----------
+  // The territory layer is uploaded to the GPU in 64×64 blocks: only blocks with a changed tile
+  // are re-sent. (Uploading one rectangle around all changes meant re-sending most of the map
+  // every frame once nations fought on several fronts at once.)
+  private static readonly B = 64;
+  private bw = 0;
+  private blockDirty = new Uint8Array(0);
+  private dirtyList: number[] = [];
+  private block: ImageData | null = null;
   private paintTile(t: number) {
     const g = this.g, o = g.owner[t];
     if (!o) { this.px[t] = 0; return; }
-    let edge = false;
-    g.nb(t, n => { if (g.owner[n] !== o) edge = true; });
-    const x = t % g.W, y = (t / g.W) | 0;
+    const W = g.W, x = t % W, y = (t - x) / W, own = g.owner;
+    const edge = (x > 0 && own[t - 1] !== o) || (x < W - 1 && own[t + 1] !== o) || (y > 0 && own[t - W] !== o) || (y < g.H - 1 && own[t + W] !== o);
     this.px[t] = edge ? this.edge[o] : (x + y) % 5 === 0 ? this.hatch[o] : this.fill[o];
   }
   redrawAllTerritory() {
     for (let t = 0; t < this.px.length; t++) this.paintTile(t);
     this.terrCtx.putImageData(this.img, 0, 0);
     this.g.changed.length = 0;
+    this.blockDirty.fill(0); this.dirtyList.length = 0;
   }
-  /** Repaints only the tiles that changed hands (and their neighbours), then uploads the touched rectangle. */
+  private markBlock(x: number, y: number) {
+    const b = ((y / Renderer.B) | 0) * this.bw + ((x / Renderer.B) | 0);
+    if (!this.blockDirty[b]) { this.blockDirty[b] = 1; this.dirtyList.push(b); }
+  }
+  /** Repaints the tiles that changed hands (and their neighbours), then uploads only the touched blocks. */
   flushTerritory() {
-    const g = this.g, ch = g.changed;
+    const g = this.g, ch = g.changed, W = g.W, H = g.H, B = Renderer.B;
     if (!ch.length) return;
     if (ch.length > this.px.length / 6) { this.redrawAllTerritory(); return; }
-    const d = this.dirty; d.x0 = 1e9; d.y0 = 1e9; d.x1 = -1; d.y1 = -1;
-    for (const t of ch) {
-      this.paintTile(t); g.nb(t, n => this.paintTile(n));
-      const x = t % g.W, y = (t / g.W) | 0;
-      if (x < d.x0) d.x0 = x; if (y < d.y0) d.y0 = y; if (x > d.x1) d.x1 = x; if (y > d.y1) d.y1 = y;
+    if (!this.bw) {
+      this.bw = Math.ceil(W / B);
+      this.blockDirty = new Uint8Array(this.bw * Math.ceil(H / B));
+      this.block = this.terrCtx.createImageData(B, B);
+    }
+    for (let i = 0; i < ch.length; i++) {
+      const t = ch[i], x = t % W, y = (t - x) / W;
+      this.paintTile(t);
+      if (x > 0) this.paintTile(t - 1);
+      if (x < W - 1) this.paintTile(t + 1);
+      if (y > 0) this.paintTile(t - W);
+      if (y < H - 1) this.paintTile(t + W);
+      this.markBlock(x, y);
+      // a neighbour across a block edge changed colour too
+      if (x % B === 0 && x > 0) this.markBlock(x - 1, y);
+      if (x % B === B - 1 && x < W - 1) this.markBlock(x + 1, y);
+      if (y % B === 0 && y > 0) this.markBlock(x, y - 1);
+      if (y % B === B - 1 && y < H - 1) this.markBlock(x, y + 1);
     }
     ch.length = 0;
-    const x0 = Math.max(0, d.x0 - 1), y0 = Math.max(0, d.y0 - 1);
-    this.terrCtx.putImageData(this.img, 0, 0, x0, y0, Math.min(g.W, d.x1 + 2) - x0, Math.min(g.H, d.y1 + 2) - y0);
+    const blk = this.block!, out = new Uint32Array(blk.data.buffer), px = this.px;
+    for (const b of this.dirtyList) {
+      this.blockDirty[b] = 0;
+      const bx = (b % this.bw) * B, by = ((b / this.bw) | 0) * B;
+      const w = Math.min(B, W - bx), h = Math.min(B, H - by);
+      for (let r = 0; r < h; r++) out.set(px.subarray((by + r) * W + bx, (by + r) * W + bx + w), r * B);
+      this.terrCtx.putImageData(blk, bx, by, 0, 0, w, h);
+    }
+    this.dirtyList.length = 0;
   }
 
   // ---------- Camera ----------
@@ -234,10 +267,13 @@ export class Renderer {
     }
     // Ships
     for (const sh of g.ships) {
-      const cx = (sh.cell % g.map.cw) * 4 + 2, cy = Math.floor(sh.cell / g.map.cw) * 4 + 2;
-      if (!inView(cx, cy, 6)) continue;
+      const x0 = (sh.cell % g.map.cw) * 4 + 2, y0 = Math.floor(sh.cell / g.map.cw) * 4 + 2;
       const next = sh.path[Math.min(sh.path.length - 1, sh.step + 1)] ?? sh.cell;
-      const ang = Math.atan2(Math.floor(next / g.map.cw) * 4 + 2 - cy, (next % g.map.cw) * 4 + 2 - cx);
+      const nx = (next % g.map.cw) * 4 + 2, ny = Math.floor(next / g.map.cw) * 4 + 2;
+      // Ships move one sea cell per tick: glide between cells instead of hopping.
+      const cx = x0 + (nx - x0) * this.alpha, cy = y0 + (ny - y0) * this.alpha;
+      if (!inView(cx, cy, 6)) continue;
+      const ang = Math.atan2(ny - y0, nx - x0);
       drawShip(ctx, sh.kind, cx, cy, ang, Math.max(2.5, 8 / cam.zoom), inkColour(g.players[sh.owner], 30), lw);
     }
     // Strikes in flight: a dashed arc and a shell on it
@@ -246,14 +282,14 @@ export class Renderer {
       const mx = (fx + tx) / 2, my = (fy + ty) / 2 - Math.hypot(tx - fx, ty - fy) * 0.3;
       ctx.setLineDash([4 * lw, 4 * lw]); ctx.strokeStyle = 'rgba(140,30,20,.7)'; ctx.lineWidth = 1.5 * lw;
       ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(mx, my, tx, ty); ctx.stroke(); ctx.setLineDash([]);
-      const k = st.t / st.dur, px = (1 - k) * (1 - k) * fx + 2 * (1 - k) * k * mx + k * k * tx, py = (1 - k) * (1 - k) * fy + 2 * (1 - k) * k * my + k * k * ty;
+      const k = Math.min(1, (st.t + this.alpha) / st.dur), px = (1 - k) * (1 - k) * fx + 2 * (1 - k) * k * mx + k * k * tx, py = (1 - k) * (1 - k) * fy + 2 * (1 - k) * k * my + k * k * ty;
       ctx.fillStyle = '#8c1e14'; ctx.beginPath(); ctx.arc(px, py, Math.max(1.5, 5 / cam.zoom), 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(140,30,20,.5)'; ctx.beginPath(); ctx.arc(tx, ty, STRIKES[st.kind].radius, 0, Math.PI * 2); ctx.stroke();
     }
     // Effects
     this.fx = this.fx.filter(f => now - f.t0 < f.dur);
     for (const f of this.fx) {
-      const k = (now - f.t0) / f.dur;
+      const k = Math.max(0, Math.min(1, (now - f.t0) / f.dur)); // clamped: a negative radius makes arc() throw
       if (f.kind === 'blast') {
         ctx.fillStyle = `rgba(160,50,20,${0.55 * (1 - k)})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.4 + k * 0.7), 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = `rgba(60,30,20,${1 - k})`; ctx.lineWidth = 2 * lw; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + k), 0, Math.PI * 2); ctx.stroke();

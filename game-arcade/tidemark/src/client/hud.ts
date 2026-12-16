@@ -7,7 +7,9 @@ import {
 } from '../sim/index.ts';
 import type { Runner, IntentBody } from './runner.ts';
 import { Renderer, fmt, inkColour } from './render.ts';
-import { cycleFps, getFpsCap } from './fps.ts';
+import { cycleFps, fpsLabel } from './fps.ts';
+
+const SPEED_KEY = 'arcadeshelf.tidemark.speed';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -66,7 +68,7 @@ export class Hud {
       if (!this.drag) return;
       const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 5) this.drag.moved = true;
-      if (this.drag.moved) { this.view.cam.x = this.drag.cx - dx / this.view.cam.zoom; this.view.cam.y = this.drag.cy - dy / this.view.cam.zoom; }
+      if (this.drag.moved) { this.lastInteract = performance.now(); this.view.cam.x = this.drag.cx - dx / this.view.cam.zoom; this.view.cam.y = this.drag.cy - dy / this.view.cam.zoom; }
     }, { signal });
     c.addEventListener('pointerup', e => {
       const d = this.drag; this.drag = null;
@@ -77,6 +79,7 @@ export class Hud {
     c.addEventListener('pointerleave', () => { this.view.hover = -1; $('tip').hidden = true; }, { signal });
     c.addEventListener('wheel', e => {
       e.preventDefault();
+      this.lastInteract = performance.now();
       const rect = c.getBoundingClientRect();
       this.view.zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
     }, { passive: false, signal });
@@ -112,8 +115,10 @@ export class Hud {
       const b = (e.target as HTMLElement).closest('button');
       if (b?.dataset.speed) this.setSpeed(Number(b.dataset.speed));
     }, { signal });
-    $('fpsBtn').addEventListener('click', () => { $('fpsBtn').textContent = `${cycleFps()} fps`; }, { signal });
-    $('fpsBtn').textContent = `${getFpsCap()} fps`;
+    $('fpsBtn').addEventListener('click', () => { cycleFps(); $('fpsBtn').textContent = fpsLabel(); }, { signal });
+    $('fpsBtn').textContent = fpsLabel();
+    const savedSpeed = Number(localStorage.getItem(SPEED_KEY));
+    if (savedSpeed === 2 || savedSpeed === 4) this.setSpeed(savedSpeed);
     $('homeBtn').addEventListener('click', () => this.centreOnMe(), { signal });
     $('quitBtn').addEventListener('click', () => { if (confirm('Leave this game?')) this.onExit(); }, { signal });
     this.logEl.addEventListener('click', e => {
@@ -128,6 +133,7 @@ export class Hud {
   setSpeed(v: number) {
     if (this.r.speed === undefined) return;
     this.r.speed = v;
+    localStorage.setItem(SPEED_KEY, String(v));
     for (const b of $('speedSeg').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.speed) === v);
   }
   setRatio(v: number) {
@@ -314,6 +320,11 @@ export class Hud {
 
   // ---------- Per-frame ----------
   private lastFrame = 0;
+  private lastInteract = 0;
+  /** True while the player is moving the camera, so Auto frame pacing can draw every refresh. */
+  interacting(now: number) {
+    return now - this.lastInteract < 250 || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => this.keys.has(k));
+  }
   frame(now: number) {
     // keyboard panning, scaled by frame time so it moves at the same speed at any frame-rate cap
     const dt = this.lastFrame ? Math.min(100, now - this.lastFrame) : 16.7;
