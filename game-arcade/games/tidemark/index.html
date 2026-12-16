@@ -6,7 +6,7 @@
   <title>Tidemark · Arcade Shelf</title>
   <meta name="description" content="Tidemark: real-time territory conquest on a hand-inked sea chart. Spread from a single spot, build towns, harbors and forts, sail, trade, ally and betray.">
   
-  <link rel="stylesheet" href="./tidemark-CAVnlF0-.css">
+  <link rel="stylesheet" href="./tidemark-BGD9gHvm.css">
 </head>
 <body class="tm">
   <header class="tm-header">
@@ -57,8 +57,10 @@
           <li><b>Start:</b> click free land during the first seconds to place your nation.</li>
           <li><b>Expand and attack:</b> left-click land next to you. The slider (or keys 1–9, 0) sets the share of troops you send. Conquest moves tile by tile along the border; mountains and hills are slower and costlier.</li>
           <li><b>Troops</b> regrow fastest when you are about half full. Sitting at the cap or emptying your army both slow you down.</li>
-          <li><b>Right-click</b> anywhere for the action wheel: build, sail, ally, donate, embargo, chat and strike.</li>
-          <li><b>Gold</b> comes from your land, rail links and trade ships. It buys towns, harbors, forts, rail depots, rocket sites and interceptors.</li>
+          <li><b>Build</b> from the bar at the bottom: pick a town, harbor, fort, rail depot, rocket site, interceptor or warship, then click your land. A green preview means it fits; hold Shift to place several; Esc or right-click cancels.</li>
+          <li><b>Troops or gold:</b> the second slider splits your people between soldiers and workers. Slide toward Troops to grow your army up to 1.75× faster, or toward Gold for up to 1.75× the income (keys [ and ]).</li>
+          <li><b>Right-click</b> anywhere for the action wheel: sail, ally, donate, embargo, chat and strike (and build, too).</li>
+          <li><b>Gold</b> comes from your land, rail links and trade ships.</li>
           <li><b>Camera:</b> drag or WASD to pan, scroll or +/− to zoom, Space to find yourself, P to pause (single player).</li>
         </ul>
       </details>
@@ -90,7 +92,15 @@
     </div>
     <div class="tm-bottom">
       <div id="attacks"></div>
-      <label class="tm-slider">Send <input id="ratio" type="range" min="1" max="100" value="30"> <b id="ratioVal">30%</b> of troops</label>
+      <div class="tm-build" id="buildBar" aria-label="Build"></div>
+      <div class="tm-sliders">
+        <label class="tm-slider">Send <input id="ratio" type="range" min="1" max="100" value="30"> <b id="ratioVal">30%</b> of troops</label>
+        <label class="tm-slider tm-focus" title="Split your people between soldiers and workers. More troops means less gold, and the other way round.">
+          <span class="tm-focus-end">Gold <b id="goldRate">+0/s</b></span>
+          <input id="focus" type="range" min="0" max="100" step="5" value="50">
+          <span class="tm-focus-end"><b id="troopRate">+0/s</b> Troops</span>
+        </label>
+      </div>
     </div>
     <div id="spawnBanner" class="tm-banner" hidden></div>
     <div id="paused" class="tm-paused" hidden>Paused</div>
@@ -108,6 +118,6 @@
   </section>
 
   <script src="../../js/sfx.js"></script>
-  <script defer src="./tidemark-DhlHW0Cl.js"></script>
+  <script defer src="./tidemark-Cl7YwO42.js"></script>
 </body>
 </html>

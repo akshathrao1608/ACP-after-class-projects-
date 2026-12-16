@@ -178,3 +178,14 @@ Bugs found and fixed:
   - The daily rotation now cycles through 265, so the puzzle shown for a given date changed.
 - **Mix:** 11 puzzles have 3 categories, 74 have 4, 105 have 5, 59 have 6 and 16 have 7. Wordplay is still the largest single category (about 43% of clues), because many short fill words (ERE, PLY, SAG) have no fair trivia clue.
 - **No blockers.**
+
+## v10: Tidemark build bar and troops/gold slider
+- **Build bar:** buildings moved from the right-click menu to the bottom bar, which the user called the "main bar". There's one button each for town, harbor, fort, rail depot, rocket site, interceptor and warship, with live prices that grey out when you can't afford them.
+  - Pick one, then click your land. A green or red preview follows the cursor and shows the range ring for forts, depots and interceptors, and the tooltip says why a spot won't work.
+  - Shift places several; Esc or right-click cancels. A warship goes to your nearest harbor within 12 tiles of the click.
+  - The right-click Build submenu is still there too.
+- **Troops ⇄ Gold slider** ("change the rate of troop and gold production"): a per-nation focus from 0 to 100, in steps of 5.
+  - Troop growth is multiplied by 0.25 + 1.5 × focus/100, and gold income by 0.25 + 1.5 × (1 − focus/100). At 50 both are unchanged, so the default game plays as before.
+  - It's sent as a validated action (`focus`), so it works online. Keys [ and ] step it by 10. Each end shows the resulting rate per second.
+- **Bot focus:** bots now lean by personality: raider 65, opportunist 55, turtle 50, mariner 45, builder 40.
+- **Layout:** on screens narrower than 900 px, the stats bar now sits above the taller bottom bar.

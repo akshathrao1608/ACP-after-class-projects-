@@ -6,6 +6,7 @@ export type Intent =
   | { pid: number; type: 'spawn'; tile: number }
   | { pid: number; type: 'attack'; tile: number; ratio: number }
   | { pid: number; type: 'cancel'; attack: number }
+  | { pid: number; type: 'focus'; value: number }
   | { pid: number; type: 'build'; tile: number; what: StructureType }
   | { pid: number; type: 'boat'; tile: number; ratio: number }
   | { pid: number; type: 'warship'; tile: number }
@@ -31,6 +32,7 @@ export function sanitize(raw: unknown, pid: number, tiles: number, players: numb
   switch (r.type) {
     case 'spawn': return int(r.tile, tiles) ? { pid, type: 'spawn', tile: r.tile as number } : null;
     case 'attack': return int(r.tile, tiles) && ratio(r.ratio) ? { pid, type: 'attack', tile: r.tile as number, ratio: r.ratio as number } : null;
+    case 'focus': return int(r.value, 101) ? { pid, type: 'focus', value: r.value as number } : null;
     case 'cancel': return int(r.attack, 1e9) ? { pid, type: 'cancel', attack: r.attack as number } : null;
     case 'build': return int(r.tile, tiles) && STRUCTURE_TYPES.includes(r.what as StructureType) ? { pid, type: 'build', tile: r.tile as number, what: r.what as StructureType } : null;
     case 'boat': return int(r.tile, tiles) && ratio(r.ratio) ? { pid, type: 'boat', tile: r.tile as number, ratio: r.ratio as number } : null;

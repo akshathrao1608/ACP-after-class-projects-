@@ -3,8 +3,7 @@
 import { Game, type Player } from './game.ts';
 import { botHooks } from './bots.ts';
 import {
-  STRUCTURES, structureCost, FORT_RADIUS, FORT_MULT, DEPOT_RADIUS, DEPOT_PAIR_INCOME, type StructureType, type Personality,
-} from './constants.ts';
+  STRUCTURES, structureCost, FORT_RADIUS, FORT_MULT, DEPOT_RADIUS, DEPOT_PAIR_INCOME, type StructureType, type Personality, goldRate } from './constants.ts';
 
 export const MIN_SPACING = 5; // tiles between two buildings
 
@@ -61,7 +60,7 @@ Game.systems.push({
       const p = g.players[i];
       if (!p.alive || !p.spawned) { p.income = 0; continue; }
       if (g.tick % 10 === 0) p.rail = railPairs(g, i); // part of the saved state, so restored games agree
-      p.income = 2 + Math.sqrt(p.tiles) * 1.2 + p.rail * DEPOT_PAIR_INCOME;
+      p.income = (2 + Math.sqrt(p.tiles) * 1.2 + p.rail * DEPOT_PAIR_INCOME) * goldRate(p.focus);
       if (p.kind === 'tribe') p.income *= 0.3;
       p.gold += p.income;
     }

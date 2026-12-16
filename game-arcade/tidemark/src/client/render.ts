@@ -34,6 +34,9 @@ export class Renderer {
   mountains: number[] = [];
   dirty = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 };
   hover = -1;
+  /** Building being placed from the bar: drawn as a ghost at the hovered tile. */
+  placing: { type: string; radius: number } | null = null;
+  placeOk = false;
   dpr = 1;
 
   constructor(g: Game, me: number, canvas: HTMLCanvasElement) {
@@ -263,6 +266,17 @@ export class Renderer {
     if (this.hover >= 0) {
       ctx.strokeStyle = 'rgba(30,20,10,.8)'; ctx.lineWidth = 1.5 * lw;
       ctx.strokeRect(g.x(this.hover), g.y(this.hover), 1, 1);
+      if (this.placing) {
+        const x = g.x(this.hover) + 0.5, y = g.y(this.hover) + 0.5, col = this.placeOk ? 'rgba(47,107,58,.9)' : 'rgba(140,30,20,.9)';
+        if (this.placing.radius) {
+          ctx.setLineDash([4 * lw, 3 * lw]); ctx.strokeStyle = col; ctx.lineWidth = 1.5 * lw;
+          ctx.beginPath(); ctx.arc(x, y, this.placing.radius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.globalAlpha = 0.75;
+        if (this.placing.type === 'warship') { ctx.strokeStyle = col; ctx.lineWidth = 2 * lw; ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.stroke(); }
+        else drawStructure(ctx, this.placing.type, x, y, Math.max(2.2, 9 / cam.zoom), col, lw);
+        ctx.globalAlpha = 1;
+      }
     }
     // Nation names, sized to their land; skipped when too small to read
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

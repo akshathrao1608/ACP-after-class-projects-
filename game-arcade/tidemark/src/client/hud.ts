@@ -2,6 +2,7 @@
 // the right-click action wheel, and mouse/keyboard input.
 import {
   STRUCTURES, STRUCTURE_TYPES, STRIKES, CHAT, structureCost, WARSHIP_COST, BOAT_MAX, RENEW_WINDOW, buildProblem,
+  FORT_RADIUS, DEPOT_RADIUS, BATTERY_RADIUS, troopRate, goldRate,
   type StructureType, type StrikeType,
 } from '../sim/index.ts';
 import type { Runner, IntentBody } from './runner.ts';
@@ -11,6 +12,10 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const sfx = (n: string) => { try { (window as unknown as { Sfx?: { play(n: string): void } }).Sfx?.play(n); } catch { /* sound is optional */ } };
 const TERRAIN_NAME = ['Deep sea', 'Shallows', 'Lowland', 'Hills', 'Highland', 'Mountains'];
+
+type Placeable = StructureType | 'warship';
+const ICONS: Record<Placeable, string> = { town: '◉', harbor: '⚓', fort: '⛨', depot: '⊟', rocket: '▲', battery: '⊕', warship: '⛴' };
+const RADIUS: Partial<Record<Placeable, number>> = { fort: FORT_RADIUS, depot: DEPOT_RADIUS, battery: BATTERY_RADIUS };
 
 interface WheelItem { label: string; icon: string; disabled?: string; run?: () => void; sub?: () => WheelItem[] }
 
@@ -25,11 +30,15 @@ export class Hud {
   private logEl = $('log');
   onExit: () => void = () => {};
   private ac = new AbortController();
-  destroy() { this.ac.abort(); this.closeWheel(); }
+  /** The building picked on the bar, waiting for a click on the map (null when not placing). */
+  placing: Placeable | null = null;
+  private focusDrag = false;
+  destroy() { this.ac.abort(); this.closeWheel(); this.setPlacing(null); }
 
   constructor(r: Runner, view: Renderer) {
     this.r = r; this.view = view;
     this.bind();
+    this.buildBar();
     const slider = $<HTMLInputElement>('ratio');
     slider.value = String(this.ratio * 100);
     $('ratioVal').textContent = `${Math.round(this.ratio * 100)}%`;
@@ -45,7 +54,7 @@ export class Hud {
     c.addEventListener('contextmenu', e => e.preventDefault(), { signal });
     c.addEventListener('pointerdown', e => {
       this.closeWheel();
-      if (e.button === 2) { this.openWheel(e.clientX, e.clientY); return; }
+      if (e.button === 2) { if (this.placing) this.setPlacing(null); else this.openWheel(e.clientX, e.clientY); return; }
       this.drag = { x: e.clientX, y: e.clientY, cx: this.view.cam.x, cy: this.view.cam.y, moved: false };
       c.setPointerCapture(e.pointerId);
     }, { signal });
@@ -74,7 +83,8 @@ export class Hud {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       this.keys.add(e.key.toLowerCase());
       if (e.key === ' ') { e.preventDefault(); this.centreOnMe(); }
-      if (e.key === 'Escape') this.closeWheel();
+      if (e.key === 'Escape') { this.closeWheel(); this.setPlacing(null); }
+      if (e.key === '[' || e.key === ']') this.setFocus(this.me.focus + (e.key === ']' ? 10 : -10));
       if (e.key === 'p' && this.r.setPaused) this.r.setPaused(!this.r.paused);
       if (e.key >= '1' && e.key <= '9') this.setRatio(Number(e.key) / 10);
       if (e.key === '0') this.setRatio(1);
@@ -84,6 +94,13 @@ export class Hud {
     window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()), { signal });
     window.addEventListener('blur', () => this.keys.clear(), { signal });
     $<HTMLInputElement>('ratio').addEventListener('input', e => this.setRatio(Number((e.target as HTMLInputElement).value) / 100), { signal });
+    const focus = $<HTMLInputElement>('focus');
+    focus.addEventListener('input', () => { this.focusDrag = true; this.showRates(Number(focus.value)); }, { signal });
+    focus.addEventListener('change', () => { this.focusDrag = false; this.setFocus(Number(focus.value)); }, { signal });
+    $('buildBar').addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (b?.dataset.what) this.setPlacing(this.placing === b.dataset.what ? null : b.dataset.what as Placeable);
+    }, { signal });
     $('minimap').addEventListener('pointerdown', e => {
       const m = $('minimap'), rect = m.getBoundingClientRect();
       this.view.centreOn(((e.clientX - rect.left) / rect.width) * this.g.W, ((e.clientY - rect.top) / rect.height) * this.g.H);
@@ -110,10 +127,73 @@ export class Hud {
     if (p.tiles) this.view.centreOn(p.sumX / p.tiles, p.sumY / p.tiles, Math.max(this.view.cam.zoom, 3));
   }
 
+  // ---------- Main bar: buildings and the troops/gold focus ----------
+  private buildBar() {
+    const types: Placeable[] = [...STRUCTURE_TYPES, 'warship'];
+    $('buildBar').innerHTML = types.map(k => {
+      const name = k === 'warship' ? 'Warship' : STRUCTURES[k].name;
+      const info = k === 'warship' ? 'Patrols near a harbor and sinks enemy ships' : STRUCTURES[k].info;
+      return `<button type="button" data-what="${k}" title="${esc(name)}: ${esc(info)}"><span class="ic">${ICONS[k]}</span><span class="nm">${esc(name)}</span><span class="co"></span></button>`;
+    }).join('');
+  }
+  costOf(k: Placeable) {
+    if (k === 'warship') return WARSHIP_COST;
+    return structureCost(k, this.g.structures.filter(s => s.owner === this.r.me && s.type === k).length);
+  }
+  private refreshBuildBar() {
+    for (const b of $('buildBar').querySelectorAll('button')) {
+      const k = b.dataset.what as Placeable, cost = this.costOf(k);
+      b.querySelector('.co')!.textContent = fmt(cost);
+      b.classList.toggle('poor', this.me.gold < cost);
+      b.classList.toggle('on', this.placing === k);
+    }
+  }
+  setPlacing(k: Placeable | null) {
+    if (k && this.g.spawning) { this.toast('Pick your starting spot first.'); k = null; }
+    this.placing = k;
+    this.view.placing = k ? { type: k, radius: RADIUS[k] ?? 0 } : null;
+    document.querySelector('.tm-game')?.classList.toggle('placing', !!k);
+    if (k) this.toast(`Click your land to place a ${k === 'warship' ? 'warship next to one of your harbors' : STRUCTURES[k].name.toLowerCase()}. Hold Shift to place several. Esc or right-click to cancel.`);
+    this.refreshBuildBar();
+  }
+  /** Why the picked building can't go on tile t (null if it can). For warships, also finds the harbor. */
+  placeProblem(t: number): { problem: string | null; harbor?: number } {
+    const k = this.placing!, g = this.g;
+    if (k !== 'warship') return { problem: buildProblem(g, this.me, t, k) };
+    let best = -1, bd = 12 * 12;
+    for (const s of g.structures) if (s.owner === this.r.me && s.type === 'harbor') { const d = g.dist2(s.tile, t); if (d <= bd) { bd = d; best = s.tile; } }
+    if (best < 0) return { problem: g.structures.some(s => s.owner === this.r.me && s.type === 'harbor') ? 'Click closer to one of your harbors.' : 'Build a harbor first.' };
+    return { problem: this.me.gold < WARSHIP_COST ? 'Not enough gold.' : null, harbor: best };
+  }
+  private place(t: number) {
+    const k = this.placing!;
+    const { problem, harbor } = this.placeProblem(t);
+    if (problem) { this.toast(problem === 'Not enough gold.' ? `Not enough gold: this costs ${fmt(this.costOf(k))}.` : problem); return; }
+    if (k === 'warship') this.send({ type: 'warship', tile: harbor! });
+    else this.send({ type: 'build', tile: t, what: k });
+    sfx('click');
+    if (!this.keys.has('shift')) this.setPlacing(null);
+  }
+  setFocus(v: number) {
+    v = Math.max(0, Math.min(100, Math.round(v / 5) * 5));
+    $<HTMLInputElement>('focus').value = String(v);
+    this.showRates(v);
+    if (v !== this.me.focus) this.send({ type: 'focus', value: v });
+  }
+  /** Gold and troops per second, as they would be at focus v. */
+  private showRates(v: number) {
+    const p = this.me, f = p.focus;
+    const gold = (p.income / goldRate(f)) * goldRate(v) * 10;
+    const troops = (p.growth / troopRate(f)) * troopRate(v) * 10;
+    $('goldRate').textContent = `+${fmt(Math.max(0, gold))}/s`;
+    $('troopRate').textContent = `${troops < 0 ? '−' : '+'}${fmt(Math.abs(troops))}/s`;
+  }
+
   /** Left click: start here during the spawn phase, otherwise attack (or sail, if the land isn't next to you). */
   primary(t: number) {
     if (t < 0) return;
     const g = this.g;
+    if (this.placing && !g.spawning) { this.place(t); return; }
     if (g.spawning) { if (g.land(t)) { this.send({ type: 'spawn', tile: t }); sfx('click'); } return; }
     if (!this.me.alive) return;
     const o = g.owner[t];
@@ -269,6 +349,9 @@ export class Hud {
     $('troopSweet').style.left = '42%';
     $('gold').textContent = fmt(p.gold);
     $('income').textContent = `+${fmt(p.income * 10)}/s`;
+    this.refreshBuildBar();
+    if (!this.focusDrag) { $<HTMLInputElement>('focus').value = String(p.focus); this.showRates(p.focus); }
+    $('buildBar').hidden = g.spawning || !p.alive;
     $('land').textContent = `${((p.tiles / g.map.landTiles) * 100).toFixed(1)}%`;
     $('clock').textContent = fmtClock(g.tick);
     $('simMs').textContent = `${this.r.simMs.toFixed(1)} ms/tick · ${this.r.status}`;
@@ -303,6 +386,11 @@ export class Hud {
     tip.hidden = false;
     tip.style.left = `${x + 14}px`; tip.style.top = `${y + 14}px`;
     tip.innerHTML = `${o ? `<b>${esc(g.players[o].name)}</b>${g.allied(this.r.me, o) ? ' (ally)' : ''}<br>` : ''}${terr}${st ? ` · ${STRUCTURES[st.type].name}` : ''}`;
+    if (this.placing) {
+      const { problem } = this.placeProblem(t);
+      this.view.placeOk = !problem;
+      tip.innerHTML += `<br>${problem ? `<span class="bad">✕ ${esc(problem)}</span>` : `<span class="ok">✓ Click to build (${fmt(this.costOf(this.placing))})</span>`}`;
+    }
   }
 
   toast(msg: string) {

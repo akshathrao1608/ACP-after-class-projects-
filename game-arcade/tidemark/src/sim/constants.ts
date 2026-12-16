@@ -27,6 +27,12 @@ export const STRUCTURE_TYPES = Object.keys(STRUCTURES) as StructureType[];
 /** Each extra building of the same type costs one more base price, capped at 6×. */
 export const structureCost = (type: StructureType, owned: number) => STRUCTURES[type].base * Math.min(6, owned + 1);
 
+// Troops or gold: each nation splits its people between soldiers and workers. Focus is the share of
+// soldiers, 0–100. At 50 both run at normal speed; all-out on one side gives 1.75× of it and 0.25× of the other.
+export const FOCUS_DEFAULT = 50;
+export const troopRate = (focus: number) => 0.25 + 1.5 * (focus / 100);
+export const goldRate = (focus: number) => 0.25 + 1.5 * (1 - focus / 100);
+
 export const TOWN_CAP = 60_000;
 export const FORT_RADIUS = 25, FORT_MULT = 3;
 export const DEPOT_RADIUS = 120, DEPOT_PAIR_INCOME = 6;

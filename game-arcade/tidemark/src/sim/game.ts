@@ -6,6 +6,7 @@ import { WORLD } from './world.ts';
 import {
   type GameConfig, type PlayerKind, type Personality, type StructureType, type StrikeType,
   isLand, TERRAIN_COST, TERRAIN_STEPS, SPAWN_TICKS, SPAWN_RADIUS, START_TROOPS, NATION_NAMES, TRIBE_NAMES, PERSONALITIES,
+  FOCUS_DEFAULT, troopRate,
 } from './constants.ts';
 import type { Intent } from './intents.ts';
 
@@ -29,6 +30,8 @@ export interface Player {
   embargo: number[]; // player ids this player refuses to trade with
   income: number; // gold per tick, for the HUD
   rail: number; // linked town pairs, refreshed every second
+  focus: number; // 0–100: share of people working as soldiers rather than earning gold
+  growth: number; // troops gained last tick, for the HUD
 }
 
 export interface Attack {
@@ -49,6 +52,9 @@ export interface Ship {
   troops: number; dest: number; toHarbor: number; fromHarbor: number; hp: number; home: number;
 }
 export interface Strike { id: number; kind: StrikeType; owner: number; from: number; to: number; t: number; dur: number }
+
+// Bots lean towards their style: builders and turtles want gold, raiders want troops.
+const BOT_FOCUS: Record<Personality, number> = { raider: 65, builder: 40, turtle: 50, mariner: 45, opportunist: 55 };
 
 export class Game {
   cfg: GameConfig;
@@ -124,9 +130,10 @@ export class Game {
   addPlayer(name: string, kind: PlayerKind, personality: Personality | null, hue: number): Player {
     const p: Player = {
       id: this.players.length, name, kind, personality, hue, alive: true, spawned: false, troops: START_TROOPS, gold: 0, tiles: 0,
-      sumX: 0, sumY: 0, border: new Set(), traitorUntil: 0, nextThink: 0, tribeLimit: 0, embargo: [], income: 0, rail: 0,
+      sumX: 0, sumY: 0, border: new Set(), traitorUntil: 0, nextThink: 0, tribeLimit: 0, embargo: [], income: 0, rail: 0, focus: FOCUS_DEFAULT, growth: 0,
     };
     if (kind === 'tribe') p.troops = START_TROOPS * 0.6;
+    if (personality) p.focus = BOT_FOCUS[personality];
     this.players.push(p);
     return p;
   }
@@ -333,8 +340,11 @@ export class Game {
     let g = 4 + cap * 0.0045 * 4 * x * (1 - x) + cap * 0.0004;
     if (p.kind === 'bot') g *= this.cfg.difficulty === 'easy' ? 0.8 : this.cfg.difficulty === 'hard' ? 1.25 : 1;
     if (p.traitorUntil > this.tick) g *= 0.5;
+    g *= troopRate(p.focus);
+    const before = p.troops;
     if (p.troops < cap) p.troops = Math.min(cap, p.troops + g);
     else p.troops -= (p.troops - cap) * 0.01;
+    p.growth = p.troops - before;
   }
 
   // ---------- Tick ----------
@@ -386,6 +396,7 @@ export class Game {
     }
     if (!p.alive || !p.spawned) return false;
     if (it.type === 'attack') return this.startAttack(p.id, it.tile, p.troops * clamp01(it.ratio));
+    if (it.type === 'focus') { p.focus = Math.max(0, Math.min(100, Math.round(it.value))); return true; }
     if (it.type === 'cancel') {
       const at = this.attacks.find(q => q.id === it.attack && q.attacker === p.id);
       if (!at) return false;

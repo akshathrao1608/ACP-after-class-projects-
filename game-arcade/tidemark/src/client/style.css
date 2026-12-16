@@ -81,6 +81,21 @@ body.tm { background: #2b2219; color: var(--ink); font-family: var(--serif); ove
 .tm-perf { margin: 4px 0 0; font-size: 10px; color: var(--ink2); }
 .tm-bottom { bottom: 10px; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 3px; display: flex; flex-direction: column; gap: 4px; align-items: center; min-width: 360px; }
 .tm-slider { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.tm-sliders { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.tm-focus input { width: 140px; accent-color: #8a6a14; }
+.tm-focus-end { font-size: 12.5px; white-space: nowrap; }
+.tm-focus-end b { font-variant-numeric: tabular-nums; min-width: 0; }
+.tm-build { display: flex; gap: 4px; justify-content: center; }
+.tm-build button { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 54px; padding: 3px 5px 2px; background: rgba(255,250,235,.6); border: 1px solid var(--ink2); color: var(--ink); border-radius: 3px; cursor: pointer; line-height: 1.1; }
+.tm-build button .ic { font-size: 16px; }
+.tm-build button .nm { font-size: 11.5px; white-space: nowrap; }
+.tm-build button .co { font-size: 11px; color: #6a5536; font-variant-numeric: tabular-nums; }
+.tm-build button:hover:not(:disabled) { background: #fff8e4; }
+.tm-build button.on { background: var(--ink); color: #f3e8cc; }
+.tm-build button.on .co { color: #e6d4a6; }
+.tm-build button.poor { opacity: .5; }
+.tm-build button.poor .co { color: var(--red); }
+.tm-game.placing canvas#map { cursor: crosshair; }
 .tm-slider input { width: 200px; accent-color: var(--red); }
 .tm-slider b { min-width: 40px; font-variant-numeric: tabular-nums; }
 #attacks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -107,5 +122,8 @@ body.tm { background: #2b2219; color: var(--ink); font-family: var(--serif); ove
   .tm-cols { grid-template-columns: 1fr; }
   .tm-left { width: 220px; } .tm-leader td:nth-child(5), .tm-leader th:nth-child(5) { display: none; }
   .tm-right { width: 170px; } #minimap { width: 154px; } .tm-log { max-height: 18vh; }
-  .tm-top { top: auto; bottom: 86px; gap: 10px; }
+  .tm-top { top: auto; bottom: 150px; gap: 10px; }
+  .tm-sliders { gap: 4px 14px; }
 }
+.tm-tip .ok { color: var(--ok); font-weight: 600; }
+.tm-tip .bad { color: var(--red); font-weight: 600; }
