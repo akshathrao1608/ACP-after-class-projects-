@@ -250,6 +250,7 @@ export class Game {
     const a = this.players[at.attacker];
     const d = at.target ? this.players[at.target] : null;
     if (!a.alive || (d && !d.alive) || this.allied(at.attacker, at.target)) return this.endAttack(at);
+    if (a.kind === 'tribe' && a.tiles >= a.tribeLimit) return this.endAttack(at); // tribes settle, then stop
     const L = at.cand.length;
     if (!L) return this.endAttack(at);
     let budget: number;

@@ -6,3 +6,7 @@ export * from './constants.ts';
 export { sanitize, type Intent } from './intents.ts';
 export { generateMap, type GameMap } from './mapgen.ts';
 import './bots.ts';
+import './economy.ts';
+export { buildProblem, railPairs, owned } from './economy.ts';
+import './naval.ts';
+export { sendBoat, seaPath, waterCellNear, embargoed } from './naval.ts';

@@ -1,6 +1,6 @@
 // Draws the game as a hand-inked sea chart: parchment land, contour lines, a sea with depth rings,
 // watercolour territory washes with inked borders. Reads simulation state; never changes it.
-import { Game, DEEP, SHALLOW, LOWLAND, HILLS, HIGHLAND, MOUNTAIN, STRIKES, type Player } from '../sim/index.ts';
+import { Game, DEEP, SHALLOW, LOWLAND, HIGHLAND, MOUNTAIN, STRIKES, type Player } from '../sim/index.ts';
 import { hash3 } from '../sim/rng.ts';
 
 export interface Camera { x: number; y: number; zoom: number } // world tile at the screen's top-left, pixels per tile
@@ -361,4 +361,3 @@ function drawShip(c: CanvasRenderingContext2D, kind: string, x: number, y: numbe
   c.restore();
 }
 
-export { LOWLAND, HILLS, HIGHLAND };

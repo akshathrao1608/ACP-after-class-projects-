@@ -71,7 +71,9 @@ function think(g: Game, p: Player) {
     if (score > bestScore) { bestScore = score; best = tile; }
   }
   if (best >= 0) { g.startAttack(p.id, best, p.troops * style.commit); return; }
-  if (botHooks.naval) botHooks.naval(g, p, c.size === 0 || (c.size === 1 && c.has(0) === false));
+  // Nothing worth taking on land: boxed-in nations (and now and then anyone) look across the water.
+  const boxed = [...c.keys()].every(o => o !== 0 && g.allied(p.id, o));
+  if (botHooks.naval) botHooks.naval(g, p, boxed || g.rng.chance(0.15));
 }
 
 Game.systems.push({

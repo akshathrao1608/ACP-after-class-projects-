@@ -1,8 +1,8 @@
 // Everything around the map: top bar, attack slider, leaderboard, event log, minimap,
 // the right-click action wheel, and mouse/keyboard input.
 import {
-  STRUCTURES, STRUCTURE_TYPES, STRIKES, CHAT, structureCost, WARSHIP_COST, BOAT_MAX, RENEW_WINDOW,
-  LOWLAND, HILLS, HIGHLAND, MOUNTAIN, type StructureType, type StrikeType,
+  STRUCTURES, STRUCTURE_TYPES, STRIKES, CHAT, structureCost, WARSHIP_COST, BOAT_MAX, RENEW_WINDOW, buildProblem,
+  type StructureType, type StrikeType,
 } from '../sim/index.ts';
 import type { Runner, IntentBody } from './runner.ts';
 import { Renderer, fmt, inkColour } from './render.ts';
@@ -192,11 +192,9 @@ export class Hud {
     const owned = g.structures.filter(s => s.owner === me && s.type === type).length;
     const cost = structureCost(type, owned), info = STRUCTURES[type];
     const icons: Record<StructureType, string> = { town: '◉', harbor: '⚓', fort: '⛨', depot: '⊟', rocket: '▲', battery: '⊕' };
-    let disabled: string | undefined;
-    if (this.me.gold < cost) disabled = `Not enough gold (${fmt(cost)}).`;
-    else if (g.structAt.has(t)) disabled = 'Something is already built here.';
-    else if (info.coastal && !g.coastal(t)) disabled = 'Harbors must be on the coast.';
-    return { label: `${info.name} ${fmt(cost)}`, icon: icons[type], disabled, run: () => this.send({ type: 'build', tile: t, what: type }) };
+    const problem = buildProblem(g, this.me, t, type);
+    const disabled = problem === 'Not enough gold.' ? `Not enough gold (${fmt(cost)}).` : problem ?? undefined;
+    return { label: `${info.name} ${fmt(cost)}`, icon: icons[type], disabled: disabled ? `${disabled} ${info.info}.` : undefined, run: () => this.send({ type: 'build', tile: t, what: type }) };
   }
   private diplomacyItems(o: number): WheelItem[] {
     const g = this.g, me = this.r.me, them = g.players[o];
@@ -320,4 +318,3 @@ export class Hud {
 }
 
 export const fmtClock = (tick: number) => { const s = Math.floor(tick / 10); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-export { LOWLAND, HILLS, HIGHLAND, MOUNTAIN };
