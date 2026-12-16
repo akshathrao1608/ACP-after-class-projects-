@@ -1,0 +1,52 @@
+// A runner owns a Game and moves it forward. LocalRunner steps it in this tab (single player);
+// NetRunner (net.ts) steps it from the server's turn messages (multiplayer).
+import { Game, TICK_MS, type Intent, type GameEvent } from '../sim/index.ts';
+
+export type IntentBody = Intent extends infer I ? I extends Intent ? Omit<I, 'pid'> : never : never;
+
+export interface Runner {
+  game: Game;
+  me: number;
+  paused: boolean;
+  simMs: number; // average milliseconds per tick
+  status: string; // shown in the HUD (connection state etc.)
+  events: GameEvent[]; // new events for the HUD to show
+  send(i: IntentBody): void;
+  update(now: number): void;
+  setPaused?(p: boolean): void;
+  close?(): void;
+}
+
+export class LocalRunner implements Runner {
+  game: Game;
+  me = 1;
+  paused = false;
+  simMs = 0;
+  status = 'Single player';
+  events: GameEvent[] = [];
+  speed = 1;
+  private queue: Intent[] = [];
+  private acc = 0;
+  private last = 0;
+
+  constructor(game: Game) { this.game = game; }
+  send(i: IntentBody) { this.queue.push({ ...i, pid: this.me } as Intent); }
+  setPaused(p: boolean) { this.paused = p; }
+  update(now: number) {
+    if (!this.last) this.last = now;
+    const dt = Math.min(500, now - this.last);
+    this.last = now;
+    if (this.paused || this.game.winner && this.game.tick > 0 && this.acc < 0) return;
+    this.acc += dt * this.speed;
+    let n = 0;
+    while (this.acc >= TICK_MS && n < 8) {
+      this.acc -= TICK_MS; n++;
+      const t0 = performance.now();
+      const intents = this.queue; this.queue = [];
+      this.game.step(intents);
+      this.simMs = this.simMs * 0.9 + (performance.now() - t0) * 0.1;
+      if (this.game.events.length) this.events.push(...this.game.events);
+    }
+    if (n === 8) this.acc = 0; // fell behind: drop the backlog rather than spiral
+  }
+}

@@ -1,0 +1,83 @@
+// Boot: the setup menu, then the game loop (render at display rate, simulate at 10 ticks per second).
+import { Game, DEFAULT_CONFIG, type GameConfig } from '../sim/index.ts';
+import { Renderer } from './render.ts';
+import { Hud } from './hud.ts';
+import { LocalRunner, type Runner } from './runner.ts';
+import { initLobby } from './lobby.ts';
+import './style.css';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const SAVE_KEY = 'arcadeshelf.tidemark.setup.v1';
+
+const SIZES: Record<string, [number, number]> = { small: [600, 300], medium: [1200, 600], large: [2000, 1000] };
+
+let raf = 0;
+let current: { runner: Runner; view: Renderer; hud: Hud } | null = null;
+
+export function startGame(runner: Runner) {
+  stopGame();
+  $('menu').hidden = true;
+  $('endScreen').hidden = true;
+  $('game').hidden = false;
+  const view = new Renderer(runner.game, runner.me, $<HTMLCanvasElement>('map'));
+  view.resize();
+  view.fitWorld();
+  const hud = new Hud(runner, view);
+  hud.onExit = () => { stopGame(); $('menu').hidden = false; $('game').hidden = true; };
+  current = { runner, view, hud };
+  $<HTMLCanvasElement>('minimap').width = 220; $<HTMLCanvasElement>('minimap').height = Math.round(220 * runner.game.H / runner.game.W);
+  hud.log('Pick a starting spot on the chart. Left-click to attack, right-click for the action wheel, drag to pan, scroll to zoom.', 'info');
+  const loop = (now: number) => {
+    runner.update(now);
+    hud.frame(now);
+    view.draw(now);
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  (window as unknown as { __tidemark: unknown }).__tidemark = current;
+}
+
+export function stopGame() {
+  cancelAnimationFrame(raf);
+  current?.runner.close?.();
+  current = null;
+}
+
+function readSetup(): GameConfig {
+  const size = SIZES[$<HTMLSelectElement>('mapSize').value] ?? SIZES.medium;
+  const name = $<HTMLInputElement>('playerName').value.trim().slice(0, 20) || 'You';
+  return {
+    ...DEFAULT_CONFIG,
+    seed: Number($<HTMLInputElement>('seed').value) || Math.floor(Math.random() * 1e9),
+    width: size[0], height: size[1],
+    bots: Number($<HTMLSelectElement>('bots').value),
+    tribes: Number($<HTMLSelectElement>('tribes').value),
+    winPct: Number($<HTMLSelectElement>('winPct').value),
+    difficulty: $<HTMLSelectElement>('difficulty').value as GameConfig['difficulty'],
+    humans: [name],
+  };
+}
+
+function init() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') as Record<string, string>;
+    for (const [id, v] of Object.entries(saved)) { const el = document.getElementById(id) as HTMLInputElement | null; if (el && id !== 'seed') el.value = v; }
+  } catch { /* first visit */ }
+  $('soloForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const ids = ['mapSize', 'bots', 'tribes', 'winPct', 'difficulty', 'playerName'];
+    localStorage.setItem(SAVE_KEY, JSON.stringify(Object.fromEntries(ids.map(id => [id, ($(id) as HTMLInputElement).value]))));
+    const cfg = readSetup();
+    $('menuNote').textContent = 'Drawing the chart…';
+    setTimeout(() => { // let the note paint before the map is generated
+      const game = new Game(cfg);
+      $('menuNote').textContent = '';
+      startGame(new LocalRunner(game));
+    }, 30);
+  });
+  $('againBtn').addEventListener('click', () => { stopGame(); $('game').hidden = true; $('menu').hidden = false; });
+  window.addEventListener('resize', () => current?.view.resize());
+  initLobby(startGame);
+}
+
+init();

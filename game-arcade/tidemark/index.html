@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tidemark · Arcade Shelf</title>
+  <meta name="description" content="Tidemark: real-time territory conquest on a hand-inked sea chart. Spread from a single spot, build towns, harbors and forts, sail, trade, ally and betray.">
+</head>
+<body class="tm">
+  <header class="tm-header">
+    <a class="tm-brand" href="../../index.html">Arcade Shelf</a>
+    <span class="tm-sep">/</span>
+    <span class="tm-name">Tidemark</span>
+    <nav class="site-nav"><a href="../../index.html">← All games</a></nav>
+  </header>
+
+  <section id="menu" class="tm-menu">
+    <div class="tm-card">
+      <h1>Tidemark</h1>
+      <p class="tm-tag">Real-time territory conquest on a hand-inked sea chart. Start from one spot, spread tile by tile, build, sail, trade, ally and betray. Hold enough of the land to win.</p>
+      <div class="tm-cols">
+        <form id="soloForm" class="tm-form">
+          <h2>Single player</h2>
+          <label>Your name <input id="playerName" maxlength="20" value="You"></label>
+          <label>Chart size
+            <select id="mapSize"><option value="small">Small · 600×300</option><option value="medium" selected>Medium · 1200×600</option><option value="large">Huge · 2000×1000</option></select>
+          </label>
+          <label>Bot nations
+            <select id="bots"><option>8</option><option selected>24</option><option>48</option><option>70</option></select>
+          </label>
+          <label>Neutral tribes
+            <select id="tribes"><option>0</option><option>12</option><option selected>29</option><option>40</option></select>
+          </label>
+          <label>Difficulty
+            <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
+          </label>
+          <label>Land needed to win
+            <select id="winPct"><option value="0.4">40%</option><option value="0.6" selected>60%</option><option value="0.8">80%</option></select>
+          </label>
+          <label>Seed (optional) <input id="seed" inputmode="numeric" placeholder="random"></label>
+          <button class="tm-btn" type="submit">Set sail</button>
+          <p class="tm-note" id="menuNote"></p>
+        </form>
+        <div class="tm-form" id="mpPanel">
+          <h2>Multiplayer</h2>
+          <p class="tm-note" id="mpNote"></p>
+        </div>
+      </div>
+      <details class="tm-how">
+        <summary>How to play</summary>
+        <ul>
+          <li><b>Start:</b> click free land during the first seconds to place your nation.</li>
+          <li><b>Expand and attack:</b> left-click land next to you. The slider (or keys 1–9, 0) sets the share of troops you send. Conquest moves tile by tile along the border; mountains and hills are slower and costlier.</li>
+          <li><b>Troops</b> regrow fastest when you are about half full. Sitting at the cap or emptying your army both slow you down.</li>
+          <li><b>Right-click</b> anywhere for the action wheel: build, sail, ally, donate, embargo, chat and strike.</li>
+          <li><b>Gold</b> comes from your land, rail links and trade ships. It buys towns, harbors, forts, rail depots, rocket sites and interceptors.</li>
+          <li><b>Camera:</b> drag or WASD to pan, scroll or +/− to zoom, Space to find yourself, P to pause (single player).</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <section id="game" class="tm-game" hidden>
+    <canvas id="map"></canvas>
+    <div class="tm-top">
+      <div class="tm-stat tm-troops"><span>Troops</span><b id="troops">0</b><small>/ <span id="troopCap">0</span></small>
+        <div class="tm-bar"><i id="troopFill"></i><em id="troopSweet" title="Troops grow fastest around here"></em></div></div>
+      <div class="tm-stat"><span>Gold</span><b id="gold">0</b><small id="income"></small></div>
+      <div class="tm-stat"><span>Land</span><b id="land">0%</b></div>
+      <div class="tm-stat"><span>Time</span><b id="clock">0:00</b></div>
+      <div class="tm-actions">
+        <button id="homeBtn" title="Find my nation (Space)">⌖</button>
+        <button id="pauseBtn">❚❚ Pause</button>
+        <button id="quitBtn" title="Leave game">✕</button>
+      </div>
+    </div>
+    <div class="tm-left">
+      <table id="leader" class="tm-leader"></table>
+      <div id="requests"></div>
+    </div>
+    <div class="tm-right">
+      <canvas id="minimap" title="Click to jump"></canvas>
+      <ul id="log" class="tm-log"></ul>
+      <p class="tm-perf" id="simMs"></p>
+    </div>
+    <div class="tm-bottom">
+      <div id="attacks"></div>
+      <label class="tm-slider">Send <input id="ratio" type="range" min="1" max="100" value="30"> <b id="ratioVal">30%</b> of troops</label>
+    </div>
+    <div id="spawnBanner" class="tm-banner" hidden></div>
+    <div id="paused" class="tm-paused" hidden>Paused</div>
+    <div id="wheel" class="tm-wheel" hidden></div>
+    <div id="tip" class="tm-tip" hidden></div>
+    <div id="toast" class="tm-toast"></div>
+  </section>
+
+  <section id="endScreen" class="tm-menu" hidden>
+    <div class="tm-card tm-end">
+      <h1 id="endTitle">Victory</h1>
+      <p id="endText"></p>
+      <button class="tm-btn" id="againBtn">New game</button>
+    </div>
+  </section>
+
+  <script src="../../js/sfx.js"></script>
+  <script type="module" src="/src/client/main.ts"></script>
+</body>
+</html>
