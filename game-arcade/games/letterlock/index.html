@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Letterlock · Arcade Shelf</title>
+  <meta name="description" content="Letterlock: open a vault by deducing a hidden word of 4, 5 or 6 letters. Daily, unlimited, five-word vault runs and timed duels.">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="letterlock.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main class="ll">
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Letterlock</h1>
+      <div class="ll-modes" role="tablist" aria-label="Mode">
+        <button class="ll-tab" data-mode="daily" role="tab">Daily</button>
+        <button class="ll-tab" data-mode="unlimited" role="tab">Unlimited</button>
+        <button class="ll-tab" data-mode="vault" role="tab">Vault run</button>
+        <button class="ll-tab" data-mode="duel" role="tab">Duel</button>
+      </div>
+      <p class="help">Deduce the hidden word to open the vault. After each guess every letter is marked:
+        <span class="ll-key-legend locked"><i class="sh"></i>locked</span> (right spot),
+        <span class="ll-key-legend loose"><i class="sh"></i>loose</span> (in the word, elsewhere) or
+        <span class="ll-key-legend absent"><i class="sh"></i>absent</span>.
+        Shapes always match the colours. Repeated letters are counted: a second copy is only marked if the word has a second copy.</p>
+    </div>
+
+    <div class="ll-bar">
+      <div class="ll-lens" id="lenSeg" aria-label="Word length">
+        <button data-len="4">4 letters</button><button data-len="5">5 letters</button><button data-len="6">6 letters</button>
+      </div>
+      <div id="modeLabel" class="ll-label" aria-live="polite"></div>
+      <div class="ll-timer" id="timer">0:00</div>
+    </div>
+
+    <div class="ll-stage">
+      <div class="ll-vault" id="vault" aria-hidden="true"><div class="ll-door"><div class="ll-wheel"></div></div></div>
+      <div id="hint" class="ll-hint" hidden></div>
+      <div id="board" class="ll-board" aria-live="polite" aria-label="Guesses"></div>
+      <div id="keyboard" class="ll-keyboard" aria-label="Keyboard"></div>
+      <div id="panel" class="panel ll-panel" hidden></div>
+    </div>
+
+    <details class="panel ll-settings">
+      <summary>Settings and stats</summary>
+      <label><input type="checkbox" id="hardMode"> Hard mode: locked letters must stay in place, and loose letters must be reused</label>
+      <label><input type="checkbox" id="contrast"> High-contrast colours</label>
+      <div id="stats"></div>
+    </details>
+  </main>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · original games · progress is saved in this browser</footer>
+  <div class="toast" id="toast"></div>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="logic.js?v=1"></script>
+  <script src="words.js?v=1"></script>
+  <script src="letterlock.js?v=1"></script>
+</body>
+</html>
