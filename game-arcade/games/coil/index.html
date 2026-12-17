@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coil · Arcade Shelf</title>
+  <meta name="description" content="Coil: guide a light-serpent through a circuit board. 25 campaign levels with portals, gates, keys and bosses, plus an endless mode.">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="coil.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main class="coil">
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Coil</h1>
+      <p class="help">Guide a light-serpent through a circuit board. Arrows or WASD to turn (two quick turns are remembered), Space or Shift to dash (costs 3 tail segments: a burst of speed and one pass through a wall), P to pause. On a phone, swipe on the board or use the pad.</p>
+    </div>
+    <div class="coil-wrap">
+      <div class="coil-hud">
+        <div><span>Score</span><b id="hScore">0</b></div>
+        <div><span>Combo</span><b id="hCombo">×1</b></div>
+        <div><span>Length</span><b id="hLen">4</b></div>
+        <div><span id="hGoalLabel">Goal</span><b id="hGoal">0/0</b></div>
+        <div><span>Time</span><b id="hTime">0:00</b></div>
+        <div class="coil-dash"><span>Dash</span><i id="hDash"></i></div>
+      </div>
+      <div class="coil-board">
+        <canvas id="board" width="576" height="576" aria-label="Game board"></canvas>
+        <div class="coil-overlay" id="overlay"></div>
+      </div>
+      <div class="coil-pad" aria-label="Touch controls">
+        <button data-d="up" aria-label="Up">▲</button>
+        <button data-d="left" aria-label="Left">◀</button>
+        <button data-dash aria-label="Dash" class="dash">Dash</button>
+        <button data-d="right" aria-label="Right">▶</button>
+        <button data-d="down" aria-label="Down">▼</button>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · original games · progress is saved in this browser</footer>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="logic.js?v=1"></script>
+  <script src="coil.js?v=1"></script>
+</body>
+</html>
