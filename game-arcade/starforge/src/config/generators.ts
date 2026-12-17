@@ -16,7 +16,9 @@ export interface GeneratorDef {
 
 export const COST_GROWTH = 1.14;
 /** Selling refunds this share of what the last one cost. */
-export const SELL_REFUND = 0.5;
+export const SELL_REFUND = 0.75;
+/** Share of the last run's earnings a new run starts with after a collapse, capped at the 6th generator's base price. */
+export const CARRY_SHARE = 0.01;
 
 export const GENERATORS: GeneratorDef[] = [
   { id: 'spark', name: 'Spark Collector', blurb: 'A copper loop that catches sparks as they fall off the star.', baseCost: 15, baseRate: 0.1, icon: '✦' },

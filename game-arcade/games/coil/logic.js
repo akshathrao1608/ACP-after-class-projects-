@@ -78,6 +78,8 @@
       food: [], eaten: 0, score: 0, combo: 1, lastEat: -99, bestCombo: 1,
       dash: 0, phase: 0, dashes: 0, speedBase: L.speed, dead: false, won: false, cause: '',
       boss: null, hazards: [], sparks: [], nextHazardAt: 10, path: [], lens: [], events: [],
+      blobs: [], nextObstacleAt: mode === 'level' && levelIndex >= 1 && !L.boss ? 4 : Infinity, obstacles: 0,
+      shield: 0, guard: 0, magnet: 0, slow: 0, double: 0, powers: 0,
     };
     const { x, y, dir } = L.start, [dx, dy] = DIRS[dir];
     // the body trails behind the head; any segment that would sit in a wall starts coiled on the head cell
@@ -92,7 +94,12 @@
   }
   function endlessLevel() { const L = blank(); border(L); Object.assign(L, { name: 'Endless', goal: Infinity, speed: 8, par: 0, boss: null }); return L; }
 
-  const speedOf = s => Math.min(16, s.speedBase + s.eaten * 0.2) * (s.dash > 0 ? 1.8 : 1);
+  const speedOf = s => Math.min(16, s.speedBase + s.eaten * 0.2) * (s.dash > 0 ? 1.8 : 1) * (s.slow > 0 ? 0.65 : 1);
+
+  // ---------- power-ups ----------
+  const POWERS = ['shield', 'magnet', 'slow', 'double'];
+  const POWER_TIME = { magnet: 8, slow: 6, double: 10 };      // seconds; a shield lasts until it saves you
+  const POWER_LIFE = 8;                                        // a power-up on the board fades after this long
 
   function gateSolid(g, moves) { const p = (moves + g.phase) % (g.on + g.off); return p < g.on; }
   function solidAt(s, i) {
@@ -186,14 +193,29 @@
         if (!solidAt(s, t)) { n = t; hit = null; s.phase = 0; s.events.push({ k: 'phase' }); break; }
       }
     }
+    if (hit && s.shield > 0) {
+      // the shield takes the crash: phase through a thin wall, otherwise swerve to a free side
+      s.shield = 0; s.guard = 4; s.events.push({ k: 'shield' });
+      for (let k = 1; k <= 4 && hit; k++) {
+        const tx = (cx(head) + dx * k + N) % N, ty = (cy(head) + dy * k + N) % N, t = idx(tx, ty);
+        if (!solidAt(s, t)) { n = t; hit = null; }
+      }
+      if (hit) for (const d of [Object.keys(DIRS).find(k => DIRS[k][0] === -dy && DIRS[k][1] === dx), Object.keys(DIRS).find(k => DIRS[k][0] === dy && DIRS[k][1] === -dx)]) {
+        const [ex, ey] = DIRS[d], tx = cx(head) + ex, ty = cy(head) + ey;
+        if (tx >= 0 && ty >= 0 && tx < N && ty < N && !solidAt(s, idx(tx, ty)) && !s.snake.includes(idx(tx, ty))) { s.dir = d; s.queue.length = 0; n = idx(tx, ty); hit = null; break; }
+      }
+      if (hit) return;          // boxed in: hold still for a move instead of crashing
+    }
     if (hit) return die(s, hit);
     const p = s.portals.find(pp => pp[0] === n || pp[1] === n);
     if (p) { n = p[0] === n ? p[1] : p[0]; s.events.push({ k: 'portal' }); }
     const tailMoves = s.grow <= 0;
     const bodyCheck = tailMoves ? s.snake.slice(1) : s.snake;
-    if (bodyCheck.includes(n)) return die(s, 'self');
-    if (bossCells(s).includes(n)) return die(s, 'boss');
-    if (s.sparks.some(sp => sp.at === n)) return die(s, 'spark');
+    const crash = bodyCheck.includes(n) ? 'self' : bossCells(s).includes(n) ? 'boss' : s.sparks.some(sp => sp.at === n) ? 'spark' : null;
+    if (crash === 'boss') return die(s, 'boss');                       // the core is solid, shield or not
+    if (crash && s.guard <= 0 && s.shield > 0) { s.shield = 0; s.guard = 4; s.events.push({ k: 'shield' }); }
+    else if (crash && s.guard <= 0) return die(s, crash);
+    if (s.guard > 0) s.guard--;
     s.snake.push(n);
     if (s.grow > 0) s.grow--; else s.snake.shift();
     s.path.push(n); s.lens.push(s.snake.length);
@@ -207,7 +229,25 @@
     if (s.boss) bossStep(s);
     // endless hazards
     for (const sp of s.sparks) moveSpark(s, sp);
-    if (s.sparks.some(sp => sp.at === n)) return die(s, 'spark');
+    if (s.magnet > 0) pullFood(s, n);
+    if (s.sparks.some(sp => sp.at === n) && s.guard <= 0) {
+      if (s.shield > 0) { s.shield = 0; s.guard = 4; s.events.push({ k: 'shield' }); } else return die(s, 'spark');
+    }
+  }
+  /** Magnet: food within 6 cells slides one cell toward the head each move. */
+  function pullFood(s, head) {
+    const busy = new Set([...s.snake, ...s.food.map(f => f.at), ...s.portals.flat(), ...s.keys.filter(k => k >= 0)]);
+    for (const f of s.food) {
+      const fx = cx(f.at), fy = cy(f.at), hx = cx(head), hy = cy(head), d = Math.abs(fx - hx) + Math.abs(fy - hy);
+      if (d > 6 || d <= 1) continue;
+      const opts = Math.abs(fx - hx) >= Math.abs(fy - hy) ? [[Math.sign(hx - fx), 0], [0, Math.sign(hy - fy)]] : [[0, Math.sign(hy - fy)], [Math.sign(hx - fx), 0]];
+      for (const [mx, my] of opts) {
+        if (!mx && !my) continue;
+        const t = idx(fx + mx, fy + my);
+        if (solidAt(s, t) || busy.has(t)) continue;
+        busy.delete(f.at); f.at = t; busy.add(t); break;
+      }
+    }
   }
   function eat(s, f) {
     const within = s.t - s.lastEat <= 4;
@@ -218,7 +258,12 @@
     if (f.kind === 'normal') { s.grow += 1; s.eaten++; }
     else if (f.kind === 'decay') { s.grow += 5; s.eaten++; base = Math.max(10, Math.round(50 * (1 - (s.t - f.born) / 6))); }
     else if (f.kind === 'prism') { const cut = Math.min(4, s.snake.length - 3); s.snake.splice(0, Math.max(0, cut)); base = 20; }
-    const pts = base * s.combo;
+    else if (f.kind === 'power') {
+      base = 15; s.powers++;
+      if (f.p === 'shield') s.shield = 1; else s[f.p] = POWER_TIME[f.p];
+      s.events.push({ k: 'power', p: f.p, at: f.at });
+    }
+    const pts = base * s.combo * (s.double > 0 ? 2 : 1);
     s.score += pts;
     s.events.push({ k: 'eat', kind: f.kind, pts, at: f.at, combo: s.combo });
     if (f.kind === 'normal' || f.kind === 'decay') {
@@ -227,7 +272,10 @@
       const roll = s.r();
       if (roll < 0.22 && !s.food.some(x => x.kind === 'decay')) spawnFood(s, 'decay');
       else if (roll > 0.86 && s.snake.length > 9 && !s.food.some(x => x.kind === 'prism')) spawnFood(s, 'prism');
+      // a power-up now and then
+      if (s.r() < 0.16 && !s.food.some(x => x.kind === 'power') && spawnFood(s, 'power')) s.food[s.food.length - 1].p = POWERS[Math.floor(s.r() * POWERS.length)];
     }
+    if (s.eaten >= s.nextObstacleAt && !s.won) { addObstacle(s); s.nextObstacleAt += 4; }
     if (s.mode === 'level' && s.L.goal && s.eaten >= s.L.goal) { s.won = true; s.events.push({ k: 'clear' }); }
     if (s.mode === 'endless' && s.eaten >= s.nextHazardAt) { addHazard(s); s.nextHazardAt += 10; }
   }
@@ -254,6 +302,32 @@
     }
     if (opts.length) { opts.sort((a, c) => c.w - a.w); b.pos = opts[0].p; }
   }
+  /** Campaign obstacles: from level 2 every 4 food drops a solder blob (a one-cell wall); from level 6
+   *  every other one is a roaming bug instead (at most 2 bugs). Never next to the head. */
+  function addObstacle(s) {
+    const bug = s.levelIndex >= 5 && s.obstacles % 2 === 1 && s.sparks.length < 2;
+    s.obstacles++;
+    const head = s.snake[s.snake.length - 1], ok = reachable(s);
+    const busy = new Set([...s.snake, ...s.food.map(f => f.at), ...s.portals.flat(), ...s.keys.filter(k => k >= 0), ...s.sparks.map(p => p.at)]);
+    for (const g of s.gates) for (const c of g.cells) busy.add(c);
+    for (const d of s.doors) for (const c of d.cells) busy.add(c);
+    const cand = [];
+    for (let i = 0; i < CELLS; i++) {
+      if (!ok[i] || busy.has(i)) continue;
+      const x = cx(i), y = cy(i);
+      if (Math.abs(x - cx(head)) + Math.abs(y - cy(head)) < 6) continue;
+      // keep corridors open: a blob only goes where all four neighbours are open floor
+      if (!bug && Object.values(DIRS).some(([dx, dy]) => s.walls[idx(x + dx, y + dy)])) continue;
+      cand.push(i);
+    }
+    if (!cand.length) return;
+    const at = cand[Math.floor(s.r() * cand.length)];
+    if (bug) s.sparks.push({ at, dx: s.r() < 0.5 ? 1 : -1, dy: s.r() < 0.5 ? 1 : -1, slow: 0, bug: true });
+    else { s.walls[at] = 1; s.blobs.push(at); }
+    s.events.push({ k: 'obstacle', kind: bug ? 'bug' : 'blob', at });
+    const reach = reachable(s);
+    for (const f of s.food.slice()) if (!reach[f.at]) { s.food.splice(s.food.indexOf(f), 1); if (spawnFood(s, f.kind)) Object.assign(s.food[s.food.length - 1], { p: f.p, born: f.born }); }
+  }
   const HAZARDS = ['pillar', 'spark', 'gate', 'portal'];
   function addHazard(s) {
     const kind = HAZARDS[s.hazards.length % HAZARDS.length];
@@ -278,7 +352,7 @@
     s.events.push({ k: 'hazard', kind });
     // the new piece might have walled food off: move any unreachable food
     const ok = reachable(s);
-    for (const f of s.food) if (!ok[f.at]) { s.food.splice(s.food.indexOf(f), 1); spawnFood(s, f.kind); }
+    for (const f of s.food.slice()) if (!ok[f.at]) { s.food.splice(s.food.indexOf(f), 1); if (spawnFood(s, f.kind)) Object.assign(s.food[s.food.length - 1], { p: f.p, born: f.born }); }
   }
   function moveSpark(s, sp) {
     if (++sp.slow % 2) return;   // sparks move at half the snake's pace
@@ -302,7 +376,11 @@
     s.t += dt;
     if (s.dash > 0) { s.dash = Math.max(0, s.dash - dt); if (!s.dash) s.phase = 0; }
     if (s.combo > 1 && s.t - s.lastEat > 4) s.combo = 1;
-    for (let i = s.food.length - 1; i >= 0; i--) if (s.food[i].kind === 'decay' && s.t - s.food[i].born > 6) { s.food.splice(i, 1); s.events.push({ k: 'fade' }); }
+    for (let i = s.food.length - 1; i >= 0; i--) {
+      const f = s.food[i];
+      if ((f.kind === 'decay' && s.t - f.born > 6) || (f.kind === 'power' && s.t - f.born > POWER_LIFE)) { s.food.splice(i, 1); s.events.push({ k: 'fade' }); }
+    }
+    for (const k of ['magnet', 'slow', 'double']) if (s[k] > 0) s[k] = Math.max(0, s[k] - dt);
   }
 
   /** Stars for a cleared level: 1 for clearing, 1 for beating par time, 1 for every key collected
@@ -319,6 +397,6 @@
   const pack = arr => arr.map(v => v.toString(36).padStart(2, '0')).join('');
   const unpack = str => { const out = []; for (let i = 0; i + 1 < str.length; i += 2) out.push(parseInt(str.slice(i, i + 2), 36)); return out; };
 
-  const api = { N, CELLS, DIRS, OPP, idx, cx, cy, rng, queueTurn, LEVELS, newRun, step, tick, dash, speedOf, solidAt, gateSolid, reachable, spawnFood, encircled, bossCells, stars, pack, unpack, addHazard };
+  const api = { POWERS, POWER_TIME, POWER_LIFE, addObstacle, pullFood, N, CELLS, DIRS, OPP, idx, cx, cy, rng, queueTurn, LEVELS, newRun, step, tick, dash, speedOf, solidAt, gateSolid, reachable, spawnFood, encircled, bossCells, stars, pack, unpack, addHazard };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoilLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

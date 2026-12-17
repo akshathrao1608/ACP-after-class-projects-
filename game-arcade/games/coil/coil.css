@@ -7,9 +7,9 @@
 .coil-dash i { display: block; width: 56px; height: 8px; margin-top: 7px; border-radius: 4px; background: #1b3b33; position: relative; overflow: hidden; }
 .coil-dash i::after { content: ''; position: absolute; inset: 0; width: var(--p, 100%); background: var(--light); }
 .coil-board { position: relative; width: min(576px, 94vw); aspect-ratio: 1; touch-action: none; }
-.coil-board canvas { width: 100%; height: 100%; display: block; border-radius: 10px; box-shadow: 0 0 0 2px #14513d, 0 10px 40px rgba(0,0,0,.5); }
+.coil-board canvas { width: 100%; height: 100%; display: block; border-radius: 10px; box-shadow: 0 0 0 2px var(--frame, #14513d), 0 10px 40px rgba(0,0,0,.5); }
 .coil-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
-  background: rgba(3, 18, 13, .86); border-radius: 10px; padding: 16px; overflow: auto; }
+  background: var(--ov, rgba(3, 18, 13, .86)); border-radius: 10px; padding: 16px; overflow: auto; }
 .coil-overlay[hidden] { display: none; }
 .coil-overlay h2 { margin: 0; font-family: var(--display); font-size: 30px; color: var(--light); }
 .coil-overlay p { margin: 0; color: #cfe; max-width: 420px; }
@@ -28,3 +28,13 @@
 .coil-pad [data-d=right] { grid-column: 3; grid-row: 2; } .coil-pad [data-d=down] { grid-column: 2; grid-row: 3; }
 @media (pointer: coarse), (max-width: 700px) { .coil-pad { display: grid; } }
 @media (max-width: 480px) { .coil-hud { gap: 8px; } .coil-hud b { font-size: 16px; } .coil-levels { grid-template-columns: repeat(5, 1fr); } }
+
+.coil-sub { margin: 4px 0 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #9fd; }
+.coil-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; width: 100%; max-width: 520px; }
+.coil-style { display: flex; flex-direction: column; align-items: center; gap: 3px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18); color: #eff; border-radius: 8px; padding: 6px 4px; font: inherit; font-size: 13px; cursor: pointer; }
+.coil-style small { font-size: 11px; color: #bcd; }
+.coil-style.on { border-color: var(--light); box-shadow: 0 0 0 1px var(--light) inset; }
+.coil-style:disabled { opacity: .55; cursor: default; }
+.coil-style .sw { display: block; width: 64px; height: 18px; border-radius: 9px; border: 2px solid transparent; position: relative; }
+.coil-style .sw b { position: absolute; width: 8px; height: 8px; border-radius: 50%; top: 3px; left: 28px; }
+.coil-unlock { color: #ffe27a !important; font-weight: 700; }

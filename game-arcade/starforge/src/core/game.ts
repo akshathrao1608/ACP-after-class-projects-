@@ -1,6 +1,6 @@
 // The simulation: a fixed 0.1-second step, plus every action a player can take.
 // UI code calls these functions and reads the state; nothing in here touches the page.
-import { GENERATORS } from '../config/generators.ts';
+import { GENERATORS, CARRY_SHARE } from '../config/generators.ts';
 import { UPGRADE_BY_ID } from '../config/upgrades.ts';
 import { ACHIEVEMENTS, type AchDef } from '../config/achievements.ts';
 import {
@@ -245,7 +245,9 @@ function resetRun(s: State, challenge: ChallengeId | null) {
   const m = mods(s); // skills and rewards only now
   const keep = challenge === 'narrow' ? 0 : m.keepGens;
   s.gens = s.gens.map(() => keep);
-  s.dust = m.startDust; s.runEarned = 0; s.runClicks = 0; s.runClickEarned = 0;
+  // afterglow: a slice of the last run's earnings carries over, so a new run gets going faster
+  const carry = challenge ? 0 : Math.floor(Math.min(s.runEarned * CARRY_SHARE, GENERATORS[5].baseCost));
+  s.dust = m.startDust + carry; s.runEarned = 0; s.runClicks = 0; s.runClickEarned = 0;
   s.genEarned = s.genEarned.map(() => 0);
   s.buffs = []; s.comet = null; scheduleComet(s, m);
   s.leeches = []; s.leechNext = 0; s.lullUntil = 0;

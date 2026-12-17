@@ -106,3 +106,21 @@ test('share text has no prompts or answers', () => {
   const s = L.shareText('Longshot #5', [{ valid: true, tier: 4 }, { valid: false }, { valid: true, tier: 1, wager: true }], 150);
   assert.equal(s, 'Longshot #5 🔭 150 pts\n🌟⬛🔵²');
 });
+
+test('computer rivals give only listed answers, and harder rivals find rarer ones', () => {
+  const r = L.rng(5), avg = {};
+  for (const skill of ['easy', 'normal', 'hard']) {
+    let tiers = 0, n = 0, miss = 0;
+    for (const p of PROMPTS) for (let k = 0; k < 6; k++) {
+      const a = L.rivalAnswer(p, skill, r);
+      if (!a) { miss++; continue; }
+      const m = L.match(p, a.answer);
+      assert.equal(m.status, 'ok', `${p.id}: ${a.answer}`);
+      assert.equal(m.tier, a.tier);
+      tiers += a.tier; n++;
+    }
+    avg[skill] = tiers / n;
+    assert.ok(miss > 0 && miss < n);
+  }
+  assert.ok(avg.easy < avg.normal && avg.normal < avg.hard, JSON.stringify(avg));
+});

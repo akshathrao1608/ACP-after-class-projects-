@@ -1,7 +1,7 @@
 // Starforge page: boots the game, runs the clock, and draws the three columns and every panel.
 // Game rules live in src/core; this file only reads the state and calls the actions.
 import './style.css';
-import { GENERATORS } from '../config/generators.ts';
+import { GENERATORS, CARRY_SHARE } from '../config/generators.ts';
 import { UPGRADE_BY_ID } from '../config/upgrades.ts';
 import { ACHIEVEMENTS } from '../config/achievements.ts';
 import { SKILLS, LAWS, CHALLENGES, SEEDS, GOODS, FLARES, COMET_EFFECTS, SUPERNOVA_MIN_CORES, type SeedId, type GoodId, type FlareId, type LawId, type ChallengeId } from '../config/depth.ts';
@@ -281,7 +281,7 @@ $('panel-prestige').addEventListener('click', e => {
   if (!b || (b as HTMLButtonElement).disabled) return;
   const act = b.dataset.act, id = b.dataset.id!;
   if (act === 'skill') { if (buySkill(s, id)) { sfx('power'); fxAt(b, '#7ee6ff'); } else sfx('bad'); }
-  else if (act === 'collapse') confirmBox('Collapse the star?', `You will gain <b>${fmt(coresOnCollapse(s))}</b> cores. Stardust, generators, upgrades, garden plots and market goods reset.`, 'Collapse', () => doCollapse({}));
+  else if (act === 'collapse') confirmBox('Collapse the star?', `You will gain <b>${fmt(coresOnCollapse(s))}</b> cores. Stardust, generators, upgrades, garden plots and market goods reset, but the new run starts with <b>${fmt(Math.floor(Math.min(s.runEarned * CARRY_SHARE, GENERATORS[5].baseCost)))}</b> stardust of afterglow (1% of this run's earnings, up to ${fmt(GENERATORS[5].baseCost)}).`, 'Collapse', () => doCollapse({}));
   else if (act === 'challenge') { const c = CHALLENGES.find(x => x.id === id)!; confirmBox(`Start ${c.name}?`, `This collapses the star now (you gain <b>${fmt(coresOnCollapse(s))}</b> cores), then starts a run where: ${esc(c.desc)} Reach ${fmt(c.goal)} stardust to win <b>${esc(c.reward)}</b>.`, 'Start challenge', () => doCollapse({ challenge: id as ChallengeId })); }
   else if (act === 'abandon') { s.challenge = null; toast('Challenge abandoned', 'The run carries on with no restriction.'); }
   else if (act === 'supernova') confirmBox('Go supernova?', `You gain <b>${singularitiesOnSupernova(s)}</b> singularities. Cores, skills, the run and the all-time stardust count reset. Feats, challenge rewards and stats stay.`, 'Supernova', () => { const n = supernova(s, nextLaws); sfx('win'); toast('Supernova!', `+${n} singularities.`); afterReset(); });

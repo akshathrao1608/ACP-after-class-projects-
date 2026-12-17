@@ -192,3 +192,48 @@ test('ghost data packs and unpacks', () => {
   const a = [0, 5, 575, 300, 36];
   assert.deepEqual(C.unpack(C.pack(a)), a);
 });
+
+test('campaign obstacles: blobs from level 2, bugs from level 6, never on boss boards or level 1', () => {
+  assert.equal(C.newRun('level', 0, 1).nextObstacleAt, Infinity);
+  assert.equal(C.newRun('level', 4, 1).nextObstacleAt, Infinity);       // boss
+  const s = C.newRun('level', 6, 3);
+  for (let k = 0; k < 6; k++) C.addObstacle(s);
+  assert.ok(s.blobs.length >= 2, 'blobs ' + s.blobs.length);
+  assert.ok(s.sparks.some(p => p.bug), 'a bug appeared');
+  for (const b of s.blobs) assert.equal(s.walls[b], 1);
+  const head = s.snake[s.snake.length - 1];
+  for (const b of s.blobs) assert.ok(Math.abs(C.cx(b) - C.cx(head)) + Math.abs(C.cy(b) - C.cy(head)) >= 6);
+  // all food stays reachable
+  const ok = C.reachable(s);
+  for (const f of s.food) assert.ok(ok[f.at]);
+});
+
+test('power-ups: shield saves one crash, double scores twice, slow lowers speed, magnet pulls food', () => {
+  const s = C.newRun('level', 0, 2);
+  s.shield = 1;
+  s.dir = 'left'; s.queue = [];
+  C.step(s); C.step(s);                                   // straight back into its own body
+  assert.ok(!s.dead, 'shield saved the crash');
+  assert.equal(s.shield, 0);
+  const w = C.newRun('level', 0, 2);                       // head at x=4 facing left toward the border
+  w.dir = 'up'; C.step(w); w.dir = 'left'; w.shield = 1;
+  for (let k = 0; k < 4 && !w.dead; k++) C.step(w);
+  assert.ok(!w.dead, 'shield got it past the wall (phasing, like a dash)');
+  assert.equal(w.shield, 0);
+  const t = C.newRun('endless', 0, 4), v = C.speedOf(t);
+  t.slow = 3; assert.ok(C.speedOf(t) < v);
+  t.double = 5; t.food = [{ at: C.idx(C.cx(t.snake[3]) + 1, C.cy(t.snake[3])), kind: 'normal', born: 0 }];
+  t.dir = 'right'; C.step(t);
+  assert.equal(t.score, 20);
+  const m = C.newRun('endless', 0, 5), h = m.snake[m.snake.length - 1];
+  m.food = [{ at: C.idx(C.cx(h) + 5, C.cy(h)), kind: 'normal', born: 0 }];
+  m.magnet = 5; m.dir = 'up'; C.step(m);
+  const nh = m.snake[m.snake.length - 1], f = m.food[0];
+  assert.ok(Math.abs(C.cx(f.at) - C.cx(nh)) + Math.abs(C.cy(f.at) - C.cy(nh)) <= 5, 'food moved closer');
+  const p = C.newRun('endless', 0, 6);
+  p.food = [{ at: C.idx(C.cx(p.snake[3]) + 1, C.cy(p.snake[3])), kind: 'power', p: 'magnet', born: 0 }];
+  p.dir = 'right'; C.step(p);
+  assert.equal(p.magnet, C.POWER_TIME.magnet);
+  C.tick(p, C.POWER_LIFE + 1);
+  assert.ok(!p.food.some(x => x.kind === 'power'));
+});

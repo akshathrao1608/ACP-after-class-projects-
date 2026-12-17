@@ -379,6 +379,9 @@ function onEvent(e) {
       if (now - lastShotSfx > 70 && camera.position.distanceTo(from) < 30) { sfx('shoot'); lastShotSfx = now; }
       break;
     }
+    case 'blocked':
+      if (mine(e.a) && performance.now() - (onEvent.lastBlock || 0) > 600) { popup('Spawn protected'); onEvent.lastBlock = performance.now(); }
+      break;
     case 'hit':
       if (mine(e.a) && !mine(e.v)) { hitMark(e.h ? 'head' : ''); sfx('hit'); }
       if (mine(e.v)) { flashDamage(); sfx('hurt'); }
@@ -438,7 +441,7 @@ function interpPlayer(id, rt = renderTick(clock.now())) {
   if (Math.hypot(pb[1] - pa[1], pb[3] - pa[3]) > 6) { u.x = pb[1]; u.y = pb[2]; u.z = pb[3]; }   // respawn: no sliding across the map
   return u;
 }
-const unpack = a => ({ id: a[0], x: a[1], y: a[2], z: a[3], yaw: a[4], pitch: a[5], low: !!a[6], alive: !!a[7], cls: a[8], team: a[9], cloak: !!a[10], hp: a[11], grapple: a[12], slide: !!a[13], ground: !!a[14] });
+const unpack = a => ({ id: a[0], x: a[1], y: a[2], z: a[3], yaw: a[4], pitch: a[5], low: !!a[6], alive: !!a[7], cls: a[8], team: a[9], cloak: !!a[10], hp: a[11], grapple: a[12], slide: !!a[13], ground: !!a[14], protect: !!a[15] });
 
 // ---------------------------------------------------------------- input
 const KEYMAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'jump', ShiftLeft: 'slide', ShiftRight: 'slide', KeyC: 'slide', ControlLeft: 'slide', KeyE: 'ability', KeyQ: 'ability' };
@@ -597,8 +600,9 @@ function draw(now, dt) {
     m.rotation.y = p.yaw;
     m.userData.upper.rotation.x = 0;
     m.scale.y = p.low ? 0.6 : 1;
-    const op = p.cloak ? 0.08 : 1;
+    const op = p.cloak ? 0.08 : p.protect ? 0.45 + 0.2 * Math.sin(now / 90) : 1;
     m.userData.bodyMat.opacity = op; m.userData.accent.opacity = p.cloak ? 0.15 : 1;
+    m.userData.bodyMat.emissive.set(p.protect ? '#5fd8ff' : '#000000'); m.userData.bodyMat.emissiveIntensity = p.protect ? 0.5 : 0;
     // grapple line
     let gl = grappleLines.get(id);
     if (p.grapple && p.alive) {
@@ -693,7 +697,7 @@ function hud(now) {
     let hint = '';
     if (me.alive && net.map.signs) for (const s of net.map.signs) if (Math.abs(me.z - s.z) < 3.5) hint = s.text;
     $('hint').textContent = hint;
-  } else $('hint').textContent = '';
+  } else $('hint').textContent = y && y.alive && y.protectT > 0 ? `Spawn protection ${y.protectT.toFixed(1)} s` : '';
   if (!$('board').hidden && Math.floor(now / 500) !== hud.lastBoard) { hud.lastBoard = Math.floor(now / 500); renderBoard(); }
 }
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');

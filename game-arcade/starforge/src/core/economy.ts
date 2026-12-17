@@ -57,7 +57,7 @@ export function mods(s: State): Mods {
   const m: Mods = {
     genMult: GENERATORS.map(() => 1), syn: [], globalPct: 0, globalMult: 1, clickMult: 1, clickDps: 0, catalog: 0,
     cometFreq: 0, cometDur: 0, cometPower: 0, costDiscount: 0, upgradeDiscount: 0,
-    offlineRate: 50, offlineCap: 8, leechPay: 0, startDust: 0, keepGens: 0, coreGain: 0, mana: 0, garden: 0, marketSlots: 0,
+    offlineRate: 75, offlineCap: 12, leechPay: 0, startDust: 0, keepGens: 0, coreGain: 0, mana: 0, garden: 0, marketSlots: 0,
   };
   for (const id in s.upg) { const u = UPGRADE_BY_ID[id]; if (u) for (const e of u.effects) apply(m, e); }
   for (const id in s.skills) { const k = SKILL_BY_ID[id]; if (k) for (const e of k.effects) apply(m, e); }

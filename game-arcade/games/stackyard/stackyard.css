@@ -1,6 +1,6 @@
 .sy { --water: #0d2236; --dock: #14324d; --steel: #8aa1b5; --c1: #e4573d; --c2: #2f8fe0; --c3: #47b26b; --c4: #f0b429; }
 .sy-stage { display: flex; justify-content: center; gap: 16px; align-items: flex-start; }
-.sy-side { display: flex; flex-direction: column; gap: 12px; width: 120px; }
+.sy-side { display: flex; flex-direction: column; gap: 12px; width: 150px; }
 .sy-box { background: var(--dock); border: 1px solid #24527a; border-radius: 10px; padding: 8px; }
 .sy-box h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--steel); }
 .sy-box canvas { display: block; width: 100%; height: auto; }
@@ -14,8 +14,8 @@
 .sy-legend p { margin: 0; font-size: 11px; }
 .sy-boards { display: flex; gap: 14px; align-items: flex-start; }
 .sy-board-wrap { position: relative; }
-.sy-board-wrap canvas { display: block; width: min(300px, 58vw); height: auto; border-radius: 6px; box-shadow: 0 0 0 3px #24527a, 0 12px 40px rgba(0,0,0,.45); }
-.sy-bot canvas { width: min(180px, 30vw); opacity: .95; }
+.sy-board-wrap canvas { display: block; height: min(calc(100vh - 140px), 880px, 116vw); width: auto; aspect-ratio: 1 / 2; border-radius: 6px; box-shadow: 0 0 0 3px #24527a, 0 12px 40px rgba(0,0,0,.45); }
+.sy-bot canvas { height: min(calc((100vh - 140px) * .62), 560px, 60vw); opacity: .95; }
 .sy-botlabel { text-align: center; font-size: 13px; color: var(--steel); margin-top: 6px; }
 .sy-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; text-align: center;
   background: rgba(6, 18, 30, .9); border-radius: 6px; overflow: auto; }
@@ -35,6 +35,8 @@
 .sy-touch [data-a=hard] { grid-column: span 3; background: #2c5e88; }
 @media (pointer: coarse), (max-width: 760px) { .sy-touch { display: grid; } }
 @media (max-width: 760px) {
+  .sy-board-wrap canvas { height: min(calc(100vh - 230px), 150vw); }
+  .sy-bot canvas { height: min(calc((100vh - 230px) * .5), 50vw); }
   .sy-stage { flex-wrap: wrap; }
   .sy-side { width: auto; flex-direction: row; order: 2; }
   .sy-side .sy-box { width: 100px; }

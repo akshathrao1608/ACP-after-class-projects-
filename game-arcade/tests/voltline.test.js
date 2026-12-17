@@ -90,7 +90,7 @@ test('headshots deal 1.5x and lag compensation rewinds at most 150 ms', () => {
   const { g, p } = solo('ghost');
   const q = g.addPlayer({ name: 'V', cls: 'runner' });
   Object.assign(p, { x: 0, y: 1, z: -30, yaw: Math.PI, pitch: 0 });
-  Object.assign(q, { x: 0, y: 1, z: -20 });
+  Object.assign(q, { x: 0, y: 1, z: -20, protectT: 0 });
   g.map = { ...g.map, boxes: [] };
   g.history.clear();
   for (let i = 0; i < 20; i++) { g.tick++; g.history.set(q.id, (g.history.get(q.id) || []).concat([{ tick: g.tick, x: 0, y: 1, z: -20, low: false, alive: true }])); }
@@ -187,4 +187,21 @@ test('node server: WebSocket handshake, inputs and snapshots', async () => {
   assert.ok(last.you.seq >= 25, 'server applied inputs: ' + last.you.seq);
   assert.strictEqual(last.pl.length, 3);
   assert.throws(() => decodeFrames(Buffer.from([0x81, 0x05, 1, 2, 3, 4, 5])), /masked/);
+});
+
+test('5 seconds of spawn protection after every spawn', () => {
+  const { g, p } = solo('ghost');
+  const q = g.addPlayer({ name: 'V', cls: 'runner' });
+  assert.strictEqual(q.protectT, S.C.SPAWN_PROTECT);
+  g.damage(q, 50, p, {});
+  assert.strictEqual(q.hp, 100, 'no damage while protected');
+  assert.ok(g.events.some(e => e.k === 'blocked'));
+  for (let i = 0; i < 5 * 60 + 2; i++) { g.pushInput(q.id, { seq: i + 1 }); g.pushInput(p.id, { seq: i + 1 }); g.step(); }
+  assert.strictEqual(q.protectT, 0);
+  g.damage(q, 50, p, {});
+  assert.strictEqual(q.hp, 50);
+  g.damage(q, 60, p, {});
+  assert.ok(!q.alive);
+  for (let i = 0; i < 3 * 60 + 2; i++) g.step();
+  assert.ok(q.alive && q.protectT > 4.9, 'protected again after respawn');
 });

@@ -11,8 +11,15 @@
   store.reached = store.reached || 0; store.best = store.best || 0;
   const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* ignore */ } };
   const cv = $('field'), ctx = cv.getContext('2d');
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = FW * dpr; cv.height = FH * dpr; ctx.scale(dpr, dpr);
+  // the field stays FW x FH units; the backing store follows the on-screen size so a large field stays sharp
+  function fitCanvas() {
+    const k = Math.min(4, Math.max(1, (cv.clientWidth || FW) / FW * (window.devicePixelRatio || 1)));
+    const w = Math.round(FW * k), h = Math.round(FH * k);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+  }
+  fitCanvas();
+  if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(cv); else window.addEventListener('resize', fitCanvas);
 
   // ---------- run state ----------
   let G = null;          // whole run

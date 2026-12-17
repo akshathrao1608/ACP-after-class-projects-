@@ -1,4 +1,4 @@
-// Longshot page: modes (daily, unlimited, packs, pass-and-play), the 30-second prompt, wagers, results and reports.
+// Longshot page: modes (daily, unlimited, packs, solo vs computer rivals, pass-and-play), the 30-second prompt, wagers, results and reports.
 (() => {
   'use strict';
   const L = window.LongshotLogic, PROMPTS = window.LONGSHOT_PROMPTS;
@@ -9,6 +9,7 @@
   let store = {};
   try { store = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { store = {}; }
   store.daily = store.daily || {}; store.seen = store.seen || []; store.seenPack = store.seenPack || {}; store.reports = store.reports || []; store.best = store.best || 0;
+  store.rivals = store.rivals || { wins: 0, played: 0, skill: 'normal', count: 2 };
   const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* ignore */ } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const packName = id => (L.PACKS.find(p => p.id === id) || {}).name || id;
@@ -34,10 +35,12 @@
     } else {
       const out = L.drawUnseen(PROMPTS, store.seen);
       ids = out.ids; store.seen = out.seen; persist();
-      title = mode === 'party' ? 'Longshot · pass and play' : 'Longshot · unlimited';
+      title = mode === 'party' ? 'Longshot · pass and play' : mode === 'rival' ? 'Longshot · vs rivals' : 'Longshot · unlimited';
     }
-    const names = opts.players || ['You'];
-    S = { mode, title, ids, pi: 0, pl: 0, dailyN: mode === 'daily' ? today() : null, players: names.map(name => ({ name, results: [], wagerUsed: false, streak: 0 })) };
+    let names = opts.players || ['You'];
+    if (mode === 'rival') names = ['You'].concat(L.shuffled(L.RIVAL_NAMES, Math.random).slice(0, opts.count || 2));
+    S = { mode, title, ids, pi: 0, pl: 0, dailyN: mode === 'daily' ? today() : null, players: names.map((name, i) => ({ name, results: [], wagerUsed: false, streak: 0, bot: mode === 'rival' && i > 0, wagerAt: Math.floor(Math.random() * L.PROMPTS_PER_ROUND) })) };
+    if (mode === 'rival') S.skill = opts.skill || 'normal';
     if (mode === 'daily') saveDaily();
     next();
   }
@@ -66,7 +69,8 @@
     const p = player();
     const pips = S.ids.map((_, i) => `<span class="${i < S.pi ? 'done' : i === S.pi ? 'now' : ''}"></span>`).join('');
     const total = p.results.reduce((a, r) => a + r.points, 0);
-    return `<div class="ls-top"><span>${esc(S.title)}${S.mode === 'party' ? ` · <b>${esc(p.name)}</b>` : ''}</span><div class="ls-pips">${pips}</div><span>Score <b>${total}</b>${p.streak >= L.STREAK_AT ? ` · streak ×${L.STREAK_MULT}` : ''}</span></div>`;
+    const standings = S.mode === 'rival' ? ' · ' + S.players.map(q => `${esc(q.name)} <b>${q.results.reduce((a, r) => a + r.points, 0)}</b>`).join(' · ') : '';
+    return `<div class="ls-top"><span>${esc(S.title)}${S.mode === 'party' ? ` · <b>${esc(p.name)}</b>` : ''}${standings}</span><div class="ls-pips">${pips}</div><span>Score <b>${total}</b>${p.streak >= L.STREAK_AT ? ` · streak ×${L.STREAK_MULT}` : ''}</span></div>`;
   }
   function passScreen() {
     show(`${header()}<div class="ls-card ls-pass"><p>Prompt ${S.pi + 1} of ${S.ids.length}</p><h2>Pass to ${esc(player().name)}</h2><p class="help">Everyone else, look away.</p><button class="btn primary" id="readyBtn">I'm ${esc(player().name)} — ready</button></div>`);
@@ -126,12 +130,20 @@
     const r = { id: p.id, input: String(input).slice(0, 80), answer: valid ? m.answer : null, tier: valid ? m.tier : null, valid, wager, points: sc.points, mult: sc.mult, timedOut: !m, typo: valid && m.typo };
     pl.results.push(r);
     if (S.mode === 'daily') saveDaily(false);
+    if (S.mode === 'rival') for (const b of S.players.slice(1)) {
+      const a = L.rivalAnswer(p, S.skill), w = !b.wagerUsed && S.pi === b.wagerAt;
+      if (w) b.wagerUsed = true;
+      const bs = L.score({ tier: a ? a.tier : 0, valid: !!a, wager: w, streakBefore: b.streak });
+      b.streak = bs.streak;
+      b.results.push({ id: p.id, input: a ? a.answer : '', answer: a ? a.answer : null, tier: a ? a.tier : null, valid: !!a, wager: w, points: bs.points, mult: bs.mult, timedOut: !a });
+    }
     sfx(valid ? (m.tier >= 3 ? 'win' : 'good') : 'bad');
     resultScreen(p, r);
   }
   function resultScreen(p, r) {
     const tier = r.valid ? L.TIERS[r.tier] : null;
-    const lastTurn = S.pl === S.players.length - 1;
+    const lastTurn = S.mode !== 'party' || S.pl === S.players.length - 1;
+    const rivalRows = S.mode === 'rival' ? `<div class="ls-rivals">${S.players.slice(1).map(b => { const x = b.results[b.results.length - 1]; return `<div><b>${esc(b.name)}</b> ${x.valid ? `${esc(x.answer)} <span class="tier t${x.tier}">${L.TIERS[x.tier].label}</span>` : '<span class="tier tmiss">blank</span>'}${x.wager ? ' · wager' : ''} <span class="pts-s">+${x.points}</span></div>`; }).join('')}</div>` : '';
     show(`${header()}<div class="ls-card ls-result">
       <p>${esc(p.q)}</p>
       ${r.valid ? `<h2>${esc(r.answer)}${r.typo ? ' <small>(spelling accepted)</small>' : ''}</h2><span class="tier t${r.tier}">${tier.label} · ${tier.sky}</span><span class="est">Tiers are our estimates of how often people give each answer.</span>`
@@ -139,6 +151,7 @@
       <div class="pts">+${r.points}</div>
       ${r.wager ? `<p>${r.valid && r.tier >= 1 ? 'Wager won: double points!' : 'Wager lost: nothing scored.'}</p>` : ''}
       ${r.valid && r.mult > 1 ? `<p>Streak bonus ×${L.STREAK_MULT}</p>` : ''}
+      ${rivalRows}
       <p class="ls-src">${L.answerCount(p)} answers on the list · source: ${esc(p.source)}</p>
       <div class="ls-row"><button class="btn primary" id="nextBtn">${S.pi === S.ids.length - 1 && lastTurn ? 'See results' : S.mode === 'party' && !lastTurn ? 'Next player' : 'Next prompt'}</button>
       ${!r.valid && r.input ? '<button class="btn small" id="reportBtn">Report a missing answer</button>' : ''}</div></div>`);
@@ -157,7 +170,7 @@
 
   function endScreen() {
     stopTimer();
-    if (S.mode === 'party') return partyEnd();
+    if (S.mode === 'party' || S.mode === 'rival') return partyEnd();
     const pl = S.players[0], total = pl.results.reduce((a, r) => a + r.points, 0);
     if (S.mode !== 'daily' && total > store.best) { store.best = total; persist(); }
     const rows = pl.results.map(r => {
@@ -176,12 +189,15 @@
   function partyEnd() {
     const board = S.players.map(p => ({ name: p.name, total: p.results.reduce((a, r) => a + r.points, 0), rare: p.results.filter(r => r.valid && r.tier >= 3).length })).sort((a, b) => b.total - a.total);
     const perPrompt = S.ids.map((id, i) => `<tr><td><b>${esc(byId(id).q)}</b><br>${S.players.map(p => { const r = p.results[i]; return `${esc(p.name)}: ${r.valid ? `${esc(r.answer)} (${L.TIERS[r.tier].label.toLowerCase()})` : '—'}`; }).join(' · ')}</td><td></td></tr>`).join('');
-    show(`<div class="ls-card"><h2>${esc(board[0].name)} wins!</h2><ol class="ls-board">${board.map(b => `<li><span>${esc(b.name)}</span><span>${b.total} pts${b.rare ? ` · ${b.rare} very rare+` : ''}</span></li>`).join('')}</ol>
+    const rival = S.mode === 'rival', tie = board.length > 1 && board[0].total === board[1].total;
+    const title = rival ? (board[0].name === 'You' && !tie ? 'You beat the rivals!' : tie && board.some((b, i) => i < 2 && b.name === 'You') ? 'A tie at the top' : `${esc(board[0].name)} wins`) : `${esc(board[0].name)} wins!`;
+    if (rival && !S.counted) { S.counted = true; store.rivals.played++; if (board[0].name === 'You' && !tie) store.rivals.wins++; persist(); }
+    show(`<div class="ls-card"><h2>${title}</h2><ol class="ls-board">${board.map(b => `<li><span>${esc(b.name)}</span><span>${b.total} pts${b.rare ? ` · ${b.rare} very rare+` : ''}</span></li>`).join('')}</ol>
       <table class="ls-table">${perPrompt}</table>
       <div class="ls-row" style="margin-top:10px"><button class="btn primary" id="againBtn">Play again</button><button class="btn" id="homeBtn">Home</button></div></div>`);
-    sfx('win');
+    sfx(!rival || board[0].name === 'You' ? 'win' : 'lose');
     const names = S.players.map(p => p.name);
-    $('againBtn').onclick = () => start('party', { players: names });
+    $('againBtn').onclick = () => rival ? start('rival', { skill: S.skill, count: S.players.length - 1 }) : start('party', { players: names });
     $('homeBtn').onclick = home;
   }
 
@@ -191,10 +207,17 @@
     const d = store.daily[today()];
     const dailyTotal = d && d.done ? d.results.reduce((a, r) => a + r.points, 0) : null;
     const seenCount = store.seen.length % PROMPTS.length;
-    show(`<div class="ls-modes">
+    const rv = store.rivals;
+    show(`<h3 class="ls-group">1 player</h3><div class="ls-modes">
       <button class="ls-mode" id="dailyBtn"><b>Daily #${today()}</b><small>${dailyTotal !== null ? `Played: ${dailyTotal} pts. See your results.` : d ? 'In progress: carry on.' : 'Seven prompts, the same for everyone today. One attempt.'}</small></button>
       <button class="ls-mode" id="unlBtn"><b>Unlimited</b><small>No repeats until you have seen all ${PROMPTS.length} prompts (${seenCount} seen this cycle). Best ${store.best}.</small></button>
       <div class="ls-mode"><b>Category packs</b><small>Seven prompts from one pack.</small><div class="ls-packs">${L.PACKS.map(k => `<button class="btn small" data-pack="${k.id}">${esc(k.name)}</button>`).join('')}</div></div>
+      <div class="ls-mode"><b>Solo vs rivals</b><small>You against computer stargazers who answer the same prompts. Beat their total. Won ${rv.wins} of ${rv.played}.</small>
+        <div class="ls-row ls-rivalopts"><label>Rivals <select id="rvCount" class="btn small">${[1, 2, 3].map(n => `<option ${n === rv.count ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label>Skill <select id="rvSkill" class="btn small">${['easy', 'normal', 'hard'].map(k => `<option value="${k}" ${k === rv.skill ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label>
+        <button class="btn primary small" id="rivalBtn">Start</button></div></div>
+    </div>
+    <h3 class="ls-group">2–6 players</h3><div class="ls-modes">
       <div class="ls-mode"><b>Pass and play</b><small>2–6 players answer the same prompts in turn on one device.</small><div class="ls-players" id="players">${['Player 1', 'Player 2'].map(n => `<input value="${n}" maxlength="16">`).join('')}</div><div class="ls-row"><button class="btn small" id="addP">+ Player</button><button class="btn small" id="remP">− Player</button><button class="btn primary small" id="partyBtn">Start</button></div></div>
     </div>
     <div class="ls-card"><b>Scoring.</b> Common 10 · uncommon 25 · rare 50 · very rare 80 · legendary 100. Three valid answers in a row give ×1.2 until a miss. Answers not on the list, and timeouts, score 0. Spelling mistakes are forgiven only when they clearly point at one listed answer. <button class="btn small" id="repBtn">Missing-answer reports (${store.reports.length})</button></div>`);
@@ -205,6 +228,7 @@
     $('remP').onclick = () => { const box = $('players'); if (box.children.length > 2) box.lastElementChild.remove(); };
     $('partyBtn').onclick = () => start('party', { players: [...$('players').querySelectorAll('input')].map((i, k) => i.value.trim() || `Player ${k + 1}`) });
     $('repBtn').onclick = reports;
+    $('rivalBtn').onclick = () => { rv.count = +$('rvCount').value; rv.skill = $('rvSkill').value; persist(); start('rival', { skill: rv.skill, count: rv.count }); };
   }
   function reports() {
     const text = store.reports.map(r => `${r.date}  [${r.prompt}] ${r.q} -> "${r.answer}"`).join('\n');

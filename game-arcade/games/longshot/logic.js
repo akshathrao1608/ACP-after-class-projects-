@@ -157,6 +157,26 @@
     return `${title} 🔭 ${total} pts\n${row}`;
   }
 
-  const api = { TIERS, MISS_EMOJI, PACKS, PROMPTS_PER_ROUND, SECONDS, STREAK_AT, STREAK_MULT, START, normalize, index, distance, match, score, rng, shuffled, dayNumber, dailyRound, drawUnseen, bestMissed, answerCount, shareText };
+  // ---------- computer rivals (one-player mode) ----------
+  const RIVAL_SKILL = {          // chance of a miss, then weights for common..legendary
+    easy: { miss: 0.25, w: [40, 30, 18, 9, 3] },
+    normal: { miss: 0.14, w: [24, 30, 25, 15, 6] },
+    hard: { miss: 0.07, w: [10, 20, 30, 26, 14] },
+  };
+  const RIVAL_NAMES = ['Vega', 'Orion', 'Lyra', 'Draco', 'Cygnus'];
+  /** A rival's answer to a prompt: {answer, tier} or null for a miss. Picks only listed answers. */
+  function rivalAnswer(prompt, skill, r = Math.random) {
+    const k = RIVAL_SKILL[skill] || RIVAL_SKILL.normal;
+    if (r() < k.miss) return null;
+    const answers = index(prompt).answers;
+    const byTier = TIERS.map((_, t) => answers.filter(a => a.tier === t));
+    const total = k.w.reduce((a, w, t) => a + (byTier[t].length ? w : 0), 0);
+    let x = r() * total, tier = 0;
+    for (let t = 0; t < TIERS.length; t++) { if (!byTier[t].length) continue; x -= k.w[t]; tier = t; if (x <= 0) break; }
+    const list = byTier[tier];
+    return { answer: list[Math.floor(r() * list.length)].display, tier };
+  }
+
+  const api = { RIVAL_SKILL, RIVAL_NAMES, rivalAnswer, TIERS, MISS_EMOJI, PACKS, PROMPTS_PER_ROUND, SECONDS, STREAK_AT, STREAK_MULT, START, normalize, index, distance, match, score, rng, shuffled, dayNumber, dailyRound, drawUnseen, bestMissed, answerCount, shareText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LongshotLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

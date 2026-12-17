@@ -100,7 +100,7 @@
     broadcast() {
       const g = this.game, ev = g.events; g.events = [];
       const others = [];
-      for (const p of g.players.values()) others.push([p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), p.low ? 1 : 0, p.alive ? 1 : 0, p.cls, p.team, p.cloakT > 0 ? 1 : 0, p.hp, p.grappleT > 0 ? [r2(p.gx), r2(p.gy), r2(p.gz)] : 0, p.slideT > 0 ? 1 : 0, p.onGround ? 1 : 0]);
+      for (const p of g.players.values()) others.push([p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), p.low ? 1 : 0, p.alive ? 1 : 0, p.cls, p.team, p.cloakT > 0 ? 1 : 0, p.hp, p.grappleT > 0 ? [r2(p.gx), r2(p.gy), r2(p.gz)] : 0, p.slideT > 0 ? 1 : 0, p.onGround ? 1 : 0, p.protectT > 0 ? 1 : 0]);
       const proj = g.projectiles.map(q => [q.id, r2(q.x), r2(q.y), r2(q.z)]);
       const shields = g.shields.map(s => [s.id, r2(s.x), r2(s.y), r2(s.z), r2(s.yaw), s.team, Math.round(s.hp)]);
       const pads = g.pads.map(d => [d.id, r2(d.x), r2(d.y), r2(d.z)]);
@@ -109,7 +109,7 @@
         if (!p) continue;
         const you = {};
         for (const f of S.MOVE_FIELDS) you[f] = p[f];
-        Object.assign(you, { seq: p.lastSeq, hp: p.hp, fireCd: p.fireCd, charge: p.charge, cloakT: p.cloakT, respawnT: p.respawnT, burstLeft: p.burstLeft, nextCls: p.nextCls, team: p.team, course: p.course || null, yaw: p.yaw, pitch: p.pitch });
+        Object.assign(you, { seq: p.lastSeq, hp: p.hp, fireCd: p.fireCd, charge: p.charge, cloakT: p.cloakT, protectT: p.protectT, respawnT: p.respawnT, burstLeft: p.burstLeft, nextCls: p.nextCls, team: p.team, course: p.course || null, yaw: p.yaw, pitch: p.pitch });
         c.send({ t: 'snap', tick: g.tick, time: Math.max(0, g.timeLeft), phase: g.phase, you, pl: others, proj, sh: shields, pads, ev });
       }
     }

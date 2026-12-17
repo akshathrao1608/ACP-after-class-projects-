@@ -44,9 +44,9 @@ describe('stage 1: clicking, generators, saving', () => {
     const s = fresh();
     s.dust = 1e6; buy(s, 1, 10);
     const before = s.dust, lastPrice = 100 * 1.14 ** 9;
-    expect(sellValue(s, 1, 1)).toBe(Math.floor(lastPrice * 0.5));
+    expect(sellValue(s, 1, 1)).toBe(Math.floor(lastPrice * 0.75));
     sell(s, 1, 1);
-    expect(s.dust - before).toBe(Math.floor(lastPrice * 0.5));
+    expect(s.dust - before).toBe(Math.floor(lastPrice * 0.75));
     expect(s.gens[1]).toBe(9);
   });
 
@@ -87,9 +87,9 @@ describe('stage 1: clicking, generators, saving', () => {
     const s = fresh(); s.gens[1] = 10; // 10/s
     s.savedAt = 0;
     const r = applyOffline(s, 3600 * 1000);
-    expect(r.seconds).toBe(3600); expect(r.earned).toBeCloseTo(10 * 3600 * 0.5);
+    expect(r.seconds).toBe(3600); expect(r.earned).toBeCloseTo(10 * 3600 * 0.75);
     const s2 = fresh(); s2.gens[1] = 10; s2.savedAt = 0;
-    expect(applyOffline(s2, 48 * 3600 * 1000).seconds).toBe(8 * 3600);
+    expect(applyOffline(s2, 48 * 3600 * 1000).seconds).toBe(12 * 3600);
   });
 
   it('formats big numbers readably', () => {
@@ -181,9 +181,18 @@ describe('stage 4: prestige and the skill tree', () => {
   it('collapsing banks cores, keeps achievements and resets the run', () => {
     const s = fresh(); s.allEarned = s.runEarned = CORE_SCALE * 27; s.gens[3] = 40; s.upg.g3t0 = 1; s.dust = 5e9; s.ach.own0_1 = 1;
     expect(collapse(s)).toBe(3);
-    expect(s.cores).toBe(3); expect(s.gens.every(n => n === 0)).toBe(true); expect(s.upg).toEqual({}); expect(s.dust).toBe(0);
+    expect(s.cores).toBe(3); expect(s.gens.every(n => n === 0)).toBe(true); expect(s.upg).toEqual({});
+    expect(s.dust).toBe(GENERATORS[5].baseCost);   // afterglow: 1% of the run, capped at the 6th generator's price
     expect(s.ach.own0_1).toBe(1);
     s.gens[1] = 1; expect(rates(s).dps).toBeCloseTo(1 * (1 + 3 / 100) * (1 + Object.keys(s.ach).length / 100));
+  });
+
+  it('a small run carries over 1% of its earnings; challenges carry nothing', () => {
+    const s = fresh(); s.allEarned = s.runEarned = 5e5;
+    collapse(s);
+    expect(s.dust).toBe(5e3);
+    s.runEarned = 1e9; collapse(s, { challenge: 'narrow' as never });
+    expect(s.dust).toBe(0);
   });
 
   it('skills need their parents and enough cores', () => {

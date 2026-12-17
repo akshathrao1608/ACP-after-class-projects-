@@ -11,7 +11,7 @@
     WALLKICK_V: 6.5, WALLKICK_PUSH: 5, WALL_DIST: 0.35,
     RADIUS: 0.4, HEIGHT: 1.8, LOW_HEIGHT: 1.0, EYE: 1.6, LOW_EYE: 0.85, STEP: 0.55,
     HEAD_R: 0.24, BODY_TOP: 1.42,
-    MAX_HP: 100, RESPAWN: 3, HEADSHOT: 1.5, LAGCOMP_MAX_TICKS: 9, MATCH_TIME: 240, MAX_PLAYERS: 8,
+    MAX_HP: 100, RESPAWN: 3, SPAWN_PROTECT: 5, HEADSHOT: 1.5, LAGCOMP_MAX_TICKS: 9, MATCH_TIME: 240, MAX_PLAYERS: 8,
     PAD_COOLDOWN: 0.4, KILL_CREDIT: 5,
   };
   const CLASSES = {
@@ -400,7 +400,7 @@
         }
       }
       p.cls = p.nextCls || p.cls;
-      Object.assign(p, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw || 0, pitch: 0, hp: C.MAX_HP, alive: true, onGround: true, sinceGround: 0, jumped: false, slideT: 0, low: false, grappleT: 0, slamming: false, slamLand: false, cloakT: 0, kickUsed: false, charge: 0, burstLeft: 0, fireCd: 0.3, abilityCd: 0, lastHit: null });
+      Object.assign(p, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw || 0, pitch: 0, hp: C.MAX_HP, alive: true, onGround: true, sinceGround: 0, jumped: false, slideT: 0, low: false, grappleT: 0, slamming: false, slamLand: false, cloakT: 0, kickUsed: false, charge: 0, burstLeft: 0, fireCd: 0.3, abilityCd: 0, lastHit: null, protectT: C.SPAWN_PROTECT });
       if (p.queue) { p.queue.length = 0; p.lastInput = { mx: 0, mz: 0, yaw: p.yaw, pitch: 0 }; p.starve = 0; }
       this.events.push({ k: 'spawn', id: p.id, x: s.x, y: s.y, z: s.z, yaw: p.yaw });
     }
@@ -449,6 +449,7 @@
       move(p, inp, this.map, pads);
       if (p.slamLand) { p.slamLand = false; this.slam(p); }
       if (p.cloakT > 0) p.cloakT = Math.max(0, p.cloakT - DT);
+      if (p.protectT > 0) p.protectT = Math.max(0, p.protectT - DT);
       this.weapon(p, inp);
       if (this.mode === 'course') this.courseCheck(p);
       if (p.y < this.map.killY && p.alive) {
@@ -585,6 +586,7 @@
     }
     damage(v, amount, attacker, info = {}) {
       if (!v.alive || amount <= 0) return;
+      if (v.protectT > 0) { this.events.push({ k: 'blocked', a: attacker ? attacker.id : 0, v: v.id }); return; }   // spawn protection
       amount = Math.round(amount);
       v.hp -= amount;
       if (attacker && attacker !== v) { v.lastHit = attacker.id; v.lastHitT = this.tick; }
@@ -723,7 +725,7 @@
       b.nextScan = b.t + 0.25;
       let best = null, bd = Infinity;
       for (const q of g.players.values()) {
-        if (q === p || !q.alive || !g.enemies(p, q)) continue;
+        if (q === p || !q.alive || !g.enemies(p, q) || q.protectT > 0) continue;
         const d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
         if (d < D.sight && d < bd && canSee(g, p, q)) { bd = d; best = q; }
       }

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coil · Arcade Shelf</title>
-  <meta name="description" content="Coil: guide a light-serpent through a circuit board. 25 campaign levels with portals, gates, keys and bosses, plus an endless mode.">
+  <meta name="description" content="Coil: a snake game with a 25-level campaign, bosses, obstacles and power-ups, plus an endless mode. Unlock snake skins and boards: circuit board, garden, city at night, coral reef, desert and deep space.">
   <link rel="stylesheet" href="../../css/site.css?v=3">
-  <link rel="stylesheet" href="coil.css?v=1">
+  <link rel="stylesheet" href="coil.css?v=2">
 </head>
 <body>
   <header class="site-header">
@@ -17,7 +17,7 @@
     <div class="game-head">
       <a class="back-link" href="../../index.html">← Back to home</a>
       <h1>Coil</h1>
-      <p class="help">Guide a light-serpent through a circuit board. Arrows or WASD to turn (two quick turns are remembered), Space or Shift to dash (costs 3 tail segments: a burst of speed and one pass through a wall), P to pause. On a phone, swipe on the board or use the pad.</p>
+      <p class="help">Steer a growing snake through 25 boards and an endless mode. From board 2, solder blobs and roaming bugs drop in as you eat. Grab power-ups: 🛡️ shield (survive one crash), 🧲 magnet (pulls food in), 🐢 slow-mo and ×2 points. Clear boards and score in Endless to unlock skins and boards like a garden, a city at night and a coral reef. Arrows or WASD to turn (two quick turns are remembered), Space or Shift to dash (costs 3 tail segments: a burst of speed and one pass through a wall), P to pause. On a phone, swipe on the board or use the pad.</p>
     </div>
     <div class="coil-wrap">
       <div class="coil-hud">
@@ -26,6 +26,7 @@
         <div><span>Length</span><b id="hLen">4</b></div>
         <div><span id="hGoalLabel">Goal</span><b id="hGoal">0/0</b></div>
         <div><span>Time</span><b id="hTime">0:00</b></div>
+        <div><span>Power</span><b id="hPow">–</b></div>
         <div class="coil-dash"><span>Dash</span><i id="hDash"></i></div>
       </div>
       <div class="coil-board">
@@ -43,7 +44,7 @@
   </main>
   <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · original games · progress is saved in this browser</footer>
   <script src="../../js/sfx.js?v=3"></script>
-  <script src="logic.js?v=1"></script>
-  <script src="coil.js?v=1"></script>
+  <script src="logic.js?v=2"></script>
+  <script src="coil.js?v=2"></script>
 </body>
 </html>
