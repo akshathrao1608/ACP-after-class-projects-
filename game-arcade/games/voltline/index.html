@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voltline · Arcade Shelf</title>
+  <meta name="description" content="Voltline: a fast first-person arena shooter. Slide, wall-kick and air-strafe across four maps with six classes, bots and a movement course. Free-for-all, team deathmatch and control point.">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="voltline.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main class="vl">
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Voltline</h1>
+      <p class="help">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Mouse</kbd> look · <kbd>Click</kbd> fire (hold to charge the rail rifle) ·
+        <kbd>Space</kbd> jump, and again next to a wall to wall-kick · <kbd>Shift</kbd> or <kbd>C</kbd> slide (crouch when slow) ·
+        <kbd>E</kbd> or <kbd>Right click</kbd> ability · <kbd>Tab</kbd> scores · <kbd>1</kbd>–<kbd>6</kbd> change class (takes effect when you respawn) · <kbd>R</kbd> restart the course · <kbd>Esc</kbd> menu.
+        Air-strafe by holding <kbd>A</kbd> or <kbd>D</kbd> while turning the mouse in the air, and slide into a jump to keep your speed.
+      </p>
+    </div>
+    <div class="vl-wrap" id="wrap">
+      <canvas id="view" aria-label="First-person 3D arena"></canvas>
+      <div class="vl-hud" id="hud" hidden>
+        <div class="vl-cross" id="cross"><i></i><i></i><i></i><i></i></div>
+        <div class="vl-hitmark" id="hitmark"></div>
+        <div class="vl-vignette" id="vignette"></div>
+        <div class="vl-top">
+          <div class="vl-clock" id="clock">4:00</div>
+          <div class="vl-modebar" id="modebar"></div>
+        </div>
+        <ol class="vl-feed" id="feed"></ol>
+        <div class="vl-popups" id="popups"></div>
+        <div class="vl-hint" id="hint"></div>
+        <div class="vl-bl">
+          <div class="vl-class" id="clsName">Runner</div>
+          <div class="vl-hp"><b id="hpNum">100</b><span><i id="hpBar"></i></span></div>
+        </div>
+        <div class="vl-bc"><span id="speed">0.0</span> m/s</div>
+        <div class="vl-br">
+          <div class="vl-weapon" id="wpnName">Burst SMG</div>
+          <div class="vl-charge" id="chargeWrap" hidden><i id="chargeBar"></i></div>
+          <div class="vl-ability" id="ability"><span id="abName">Air dash</span><b id="abCd">Ready</b><i id="abBar"></i></div>
+        </div>
+        <div class="vl-ping" id="ping"></div>
+        <div class="vl-course" id="coursePanel" hidden>
+          <div class="vl-ctime" id="cTime">0.00</div>
+          <div class="vl-cbest" id="cBest"></div>
+          <ol class="vl-splits" id="cSplits"></ol>
+        </div>
+        <div class="vl-dead" id="dead" hidden>
+          <h2 id="deadTitle">Eliminated</h2>
+          <p id="deadText"></p>
+          <div class="vl-pick" id="deadPick"></div>
+        </div>
+        <div class="vl-board" id="board" hidden></div>
+      </div>
+      <div class="vl-overlay" id="menu">
+        <div class="vl-card">
+          <h2>Voltline</h2>
+          <div class="vl-tabs" role="tablist">
+            <button class="btn small" data-tab="bots" aria-selected="true">Play with bots</button>
+            <button class="btn small" data-tab="course">Movement course</button>
+            <button class="btn small" data-tab="online">Online</button>
+            <button class="btn small" data-tab="settings">Settings</button>
+          </div>
+          <section data-panel="bots">
+            <div class="vl-grid">
+              <label>Mode <select id="optMode" class="btn small"><option value="ffa">Free-for-all</option><option value="tdm">Team deathmatch</option><option value="cp">Control point</option></select></label>
+              <label>Map <select id="optMap" class="btn small"></select></label>
+              <label>Bots <select id="optBots" class="btn small"><option>1</option><option>3</option><option>5</option><option selected>7</option></select></label>
+              <label>Bot skill <select id="optDiff" class="btn small"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+              <label>Simulated ping <select id="optLat" class="btn small"><option value="0">0 ms</option><option value="60" selected>60 ms</option><option value="120">120 ms</option><option value="200">200 ms</option></select></label>
+            </div>
+            <p class="help">Matches last 4 minutes, up to 8 players. Free-for-all and team deathmatch score kills; in control point, stand on the glowing ring to fill your team's bar to 100. The ring moves every minute. Bonuses: headshot +25, long shot (30 m+) +50, airborne kill +40, and streaks at 3, 5 and 8.</p>
+            <p class="help vl-note">This runs the real server inside the page. The simulated ping delays every message both ways, so prediction and lag compensation are doing their job.</p>
+          </section>
+          <section data-panel="course" hidden>
+            <p class="help">A timed run through the five moves: slide under the bar, slide-jump the gap, wall-kick up the ledge, slide-jump the drop and ride the jump pad. Falling puts you back at the last checkpoint and the clock keeps running. <kbd>R</kbd> restarts.</p>
+            <p class="vl-best" id="courseBest"></p>
+          </section>
+          <section data-panel="online" hidden>
+            <p class="help">Start the server from the site folder with <code>node games/voltline/server.js</code> (Node 18 or later, no packages needed), then open <code>http://localhost:8787/games/voltline/?server=auto</code>, or enter its address here.</p>
+            <div class="vl-grid">
+              <label>Server <input id="optServer" class="btn small" placeholder="ws://localhost:8787/voltline" spellcheck="false"></label>
+              <label>Name <input id="optName" class="btn small" maxlength="16" placeholder="Player"></label>
+            </div>
+            <p class="help vl-err" id="netErr"></p>
+          </section>
+          <section data-panel="settings" hidden>
+            <div class="vl-grid">
+              <label>Mouse sensitivity <input id="optSens" type="range" min="0.2" max="3" step="0.05" value="1"><span id="sensVal">1.00</span></label>
+              <label>Field of view <input id="optFov" type="range" min="70" max="110" step="1" value="90"><span id="fovVal">90°</span></label>
+              <label>Graphics <select id="optGfx" class="btn small"><option value="high">Sharp</option><option value="low">Fast</option></select></label>
+            </div>
+          </section>
+          <div class="vl-classes" id="classPick"></div>
+          <div class="vl-actions">
+            <button class="btn primary" id="playBtn">Play</button>
+            <button class="btn" id="resumeBtn" hidden>Resume</button>
+            <button class="btn" id="leaveBtn" hidden>Leave match</button>
+          </div>
+          <p class="help vl-touch" id="touchNote" hidden>Voltline needs a keyboard and mouse.</p>
+        </div>
+      </div>
+      <div class="vl-overlay" id="results" hidden>
+        <div class="vl-card">
+          <h2 id="resTitle">Match over</h2>
+          <div id="resBody"></div>
+          <p class="help" id="resNext"></p>
+          <div class="vl-actions"><button class="btn" id="resMenu">Back to menu</button></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · 3D by three.js (MIT) · settings and best times are saved in this browser</footer>
+  <div class="toast" id="toast"></div>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="sim.js?v=1"></script>
+  <script src="net.js?v=1"></script>
+  <script src="voltline.bundle.js?v=1"></script>
+</body>
+</html>

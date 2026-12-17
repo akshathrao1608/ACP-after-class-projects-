@@ -238,3 +238,60 @@ I measured inside the page's real animation loop on the 2400×1200 World map: 70
   - The clipboard error on export was unhandled.
   - The achievement timer lived at module level, so replays weren't deterministic; it's now in the save.
 - **Performance note:** Low Power Mode is still on. One `vite build` took 15 minutes this time, against well under a second normally.
+
+## v14: seven games rebuilt from your prompts
+You asked me to find the closest existing game for each of seven prompts and replace it. Each old link now redirects to its replacement.
+
+| Prompt | Replaced | Commit |
+|---|---|---|
+| Letterlock | Six Tries | 9a7f585 |
+| Coil | Serpent | aa171eb |
+| Stackyard | Stack Rush | 5678f91 |
+| Prism Break | Brick Blitz | 12ec991 |
+| Crosslet | Pocket Cross | 8975c11 |
+| Longshot | Rare Finds | 918a29d |
+| Voltline | Arena Rush | (this commit) |
+
+**Assumptions by game:**
+- **Letterlock:** the vault carries at most 5 letters into the next word. The word list is Webster's (public domain) plus regular inflections.
+- **Coil:** I picked the star rules and the dash cost (see the in-game help); the prompt left both open.
+- **Stackyard:** I chose the clear rules and how puzzles are generated (see the in-game help).
+- **Prism Break:**
+  - Anti-stall: after 5 paddle returns with no brick broken, the bounce gets a small random nudge.
+  - Regrowing bricks stop healing once only regrowing bricks are left.
+  - I widened a few walled levels (Prism Gate, Fortress, Emerald Cross, Mirror Hall) so a ball can always reach every brick.
+  - Perks between worlds are my design.
+- **Crosslet:**
+  - 30 puzzles cycle from Mon 23 Nov 2026 (= #1), so puzzle difficulty matches the weekday only in the first cycle.
+  - On 7 days the generator fell back to easier grids.
+  - The clues were reused from Pocket Cross. Please review them in `tools/crosslet-clues-review.md`.
+- **Longshot:**
+  - A wager doubles the points only for an uncommon or rarer answer; otherwise it scores 0.
+  - The streak bonus (×1.2) starts from the 3rd valid answer in a row.
+  - "Report a missing answer" saves to this browser only, since there is no backend.
+  - Element symbols are not accepted as answers.
+  - Time-bounded lists run to 2024/2025. The "Utah Mammoth" entry is uncertain.
+  - Rarity tiers are my estimates. Sources are named references that I did not check online.
+- **Voltline (architecture):**
+  - One shared simulation, `games/voltline/sim.js`, runs in both Node and the browser. It holds movement, maps, classes, weapons, modes, scoring, bots and lag compensation.
+  - `net.js` holds the match room. `server.js` is a Node WebSocket server with no dependencies (handshake and framing written by hand) that runs the room at 60 ticks/s and sends snapshots at 30 Hz.
+  - The page runs the same room in-process behind a loopback transport with a simulated ping (0–200 ms). The client's prediction, reconciliation, 100 ms interpolation and the server's lag compensation therefore run in every offline game, not only online.
+  - three.js 0.187.0 is vendored (MIT). `tools/build-voltline.sh` bundles the client and three.js into `voltline.bundle.js` with rolldown (from Tidemark's dev tools). This was needed because browsers block ES module imports on `file://`, and the site promises it runs by double-clicking. Rebuild after editing `voltline.js`.
+  - **Server checks:**
+    - Inputs are spent from a budget of 1.1 per tick (a 10% allowance for clock drift); extra inputs queue (up to 12) or are dropped. Flooding cannot move a player faster.
+    - Fire rate, damage and ability cooldowns are only applied by the server.
+    - Lag-compensation rewind is clamped to 9 ticks (150 ms).
+    - Frames larger than 64 KB, unmasked frames, or more than 240 messages a second close the connection.
+  - **Movement numbers I chose:** jump 7.2 m/s, gravity 20 m/s² (1.3 m jump), slide entry 10 m/s, decaying 4 m/s², wall kick 6.5 m/s up plus 5 m/s out. Above 14 m/s in the air, speed drains at 3× the excess per second.
+  - **Maps:** Kiln, Skyline, Reactor and Cliffside are variations of one three-lane plan: a high lane with stairs, an exposed middle with jump gaps, and a covered lane with a roof you reach by jump pad. All of them sit over a void. I renamed the first map from "Foundry" because Arena Rush had a map of that name.
+  - **Control point:** a ring rotates between 3 spots every 60 s, and the first team to 100 seconds of control wins.
+  - **Score bonuses:** kill 100, headshot +25, long shot (30 m or more) +50, airborne +40, streaks of 3/5/8 give +50/100/150.
+  - **Balance** was tuned only in bot-vs-bot matches (kill/death ratios per class from 0.64 to 1.46 after tuning). It needs human play.
+  - Touch devices get a "needs a keyboard and mouse" note; there are no touch controls.
+- **Voltline bugs found while testing:**
+  - Bots shuttled back and forth between two waypoints.
+  - Bots got caught on stair sides.
+  - The bases could see each other straight down the middle lane, so bots sniped from spawn. I added cover and a sight range per difficulty.
+  - The Ghost class dominated, so I tuned the weapon numbers.
+  - A joining player got one bot too many.
+  - Switching maps in the page crashed on a disposal bug.

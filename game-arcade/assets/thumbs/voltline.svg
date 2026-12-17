@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c1f"/><stop offset="1" stop-color="#13204a"/></linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fd2ff"/><stop offset="1" stop-color="#b48cff"/></linearGradient>
+  </defs>
+  <rect width="320" height="200" fill="url(#sky)"/>
+  <!-- the void glow -->
+  <rect y="168" width="320" height="32" fill="#4a6cff" opacity=".35"/>
+  <!-- three lanes in perspective -->
+  <polygon points="0,150 70,92 98,92 46,150" fill="#3a4a75"/>
+  <polygon points="122,150 148,92 172,92 198,150" fill="#2c3a5c"/>
+  <polygon points="274,150 222,92 250,92 320,150" fill="#3a4a75"/>
+  <polygon points="0,150 46,150 46,160 0,160" fill="#1f2944"/>
+  <polygon points="122,150 198,150 198,160 122,160" fill="#1c253f"/>
+  <polygon points="274,150 320,150 320,160 274,160" fill="#1f2944"/>
+  <rect x="226" y="78" width="26" height="4" fill="#4ad7ff" opacity=".8"/>
+  <rect x="146" y="70" width="28" height="22" fill="#2c3a5c"/>
+  <rect x="146" y="70" width="28" height="3" fill="#4ad7ff"/>
+  <!-- a runner mid-slide-jump -->
+  <g transform="translate(86 62) rotate(-14)">
+    <rect x="-7" y="-2" width="14" height="24" rx="7" fill="#3fd2ff"/>
+    <circle cx="0" cy="-8" r="6" fill="#3fd2ff"/>
+    <rect x="-6" y="-10" width="12" height="3" fill="#fff"/>
+    <path d="M-20 26 H-4 M-26 32 H-8 M-18 38 H-6" stroke="#3fd2ff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <!-- rail shot -->
+  <line x1="320" y1="40" x2="94" y2="66" stroke="#b48cff" stroke-width="2.5" opacity=".85"/>
+  <circle cx="94" cy="66" r="5" fill="#fff" opacity=".7"/>
+  <!-- crosshair -->
+  <g stroke="#fff" stroke-width="2" opacity=".85"><path d="M160 108 v6 M160 122 v6 M152 118 h-6 M168 118 h6"/></g>
+  <!-- bolt mark -->
+  <path d="M284 12 l-14 22 h10 l-8 18 l20 -26 h-10 l8 -14 z" fill="url(#bolt)"/>
+</svg>

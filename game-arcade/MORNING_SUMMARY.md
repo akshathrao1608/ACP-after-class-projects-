@@ -1,3 +1,59 @@
+# Morning summary: pass v14 (seven games rebuilt from your prompts)
+
+## 1. Completed changes
+Each prompt replaced the closest existing game. The old links redirect, and the home page and README are updated. All commits are local only; nothing was pushed.
+- **Letterlock** replaces Six Tries (9a7f585). Word deduction with 4/5/6-letter vaults.
+- **Coil** replaces Serpent (aa171eb). A circuit-board snake with a campaign, bosses and ghost replay.
+- **Stackyard** replaces Stack Rush (5678f91). Cargo stacking with colour clears and chains.
+- **Prism Break** replaces Brick Blitz (12ec991):
+  - 40 levels in 4 worlds, with bosses.
+  - Portals, power-ups and perks.
+  - A level editor with share codes.
+- **Crosslet** replaces Pocket Cross (8975c11):
+  - A daily 5×5 mini crossword with an archive, stats and streaks.
+  - A puzzle generator, a validator and an editor.
+- **Longshot** replaces Rare Finds (918a29d). Rare-answer trivia over 100 prompts with complete answer lists, a daily round, packs and pass-and-play.
+- **Voltline** replaces Arena Rush (latest commit). A three.js arena shooter:
+  - Movement: slides, slide-jumps, wall kicks and air-strafing. Six classes, each with an ability.
+  - Four maps with three routes and a void below.
+  - Free-for-all, team deathmatch and control point. Bots in three skill levels.
+  - A timed movement course.
+  - An authoritative 60 tick/s server with prediction, reconciliation, interpolation and lag compensation (150 ms cap).
+  - Offline, that server runs inside the page with a simulated ping. For online play: `node games/voltline/server.js`, then open `http://localhost:8787/games/voltline/?server=auto`.
+
+## 2. Tests and checks run
+- **Full suite:** `node --test tests/*.test.js` passes 70/70.
+  - letterlock 8, coil 10, stackyard 17, prismbreak 9, crosslet 5, longshot 9, voltline 12.
+- **Voltline tests** cover:
+  - Movement: 7 m/s running, a 0.7 s slide, 100 ms coyote time and jump buffer, the air-strafe soft cap, one wall kick per jump.
+  - A scripted run that finishes the course.
+  - Combat and server checks: headshot ×1.5, the lag-compensation cap, the server-side fire rate, and input flooding.
+  - Maps: clear spawns and fully connected bot routes.
+  - Full bot matches in all three modes.
+  - The room logic, and a real WebSocket session against the Node server.
+- **Voltline in the browser:**
+  - At 120 ms simulated ping, there were zero prediction corrections while running, jumping, sliding and turning.
+  - Aiming at the interpolated positions the client sees, 21 of 24 shots hit at 60 ms ping, for 5 kills.
+  - The kill feed, death screen, class picker, course timer and hints, and control-point bar all work.
+  - The bundled build loads; no console errors.
+- **Earlier games this pass:**
+  - Prism Break: a bot cleared all 40 levels twice.
+  - Crosslet: solve, check, reveal, archive and editor all work.
+  - Longshot: daily, share text, reports and pass-and-play all work.
+  - All were checked at phone width. Test saves were cleared.
+
+## 3. Open items needing your review
+- **Voltline:**
+  - Class balance is tuned only from bot-vs-bot matches. Please play a few rounds.
+  - Online play was tested on this machine only, not across a real network.
+  - After editing `voltline.js`, run `sh tools/build-voltline.sh` to rebuild the bundle the page loads. The bundle uses Tidemark's rolldown.
+  - There are no touch controls.
+- **Crosslet:** the clues were reused from Pocket Cross. Please review `tools/crosslet-clues-review.md`.
+- **Longshot:** rarity tiers are estimates, and some lists end at 2024/2025 (one entry, "Utah Mammoth", is uncertain). Sources were not checked online.
+- **Push:** the 7 commits are local. Say the word when you want them pushed.
+
+---
+
 # Morning summary: passes v10–v13 (Tidemark build bar, speed and smoothness; Starforge replaces Crumb Clicker)
 
 ## 1. Completed changes
