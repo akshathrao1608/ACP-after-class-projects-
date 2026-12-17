@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crosslet · Arcade Shelf</title>
+  <meta name="description" content="Crosslet: a daily 5×5 mini crossword. 30 original puzzles that get harder through the week, with an archive, streaks, gold marks and a puzzle editor.">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="crosslet.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main class="cl">
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Crosslet</h1>
+      <div class="cl-tabs" role="tablist">
+        <button class="btn small" data-view="play">Today</button>
+        <button class="btn small" data-view="archive">Archive</button>
+        <button class="btn small" data-view="editor">Editor</button>
+      </div>
+    </div>
+
+    <section id="playView" class="cl-play">
+      <div class="cl-bar">
+        <div class="cl-title"><b id="pTitle">Crosslet</b> <span id="pSub" class="cl-sub"></span></div>
+        <div class="cl-time" id="timer">0:00</div>
+        <button class="btn small" id="pauseBtn">Pause</button>
+        <div class="cl-menu"><button class="btn small" id="checkBtn" aria-haspopup="true">Check ▾</button>
+          <div class="cl-drop" id="checkMenu" hidden><button data-check="square">Square</button><button data-check="word">Word</button><button data-check="puzzle">Puzzle</button></div></div>
+        <div class="cl-menu"><button class="btn small" id="revealBtn" aria-haspopup="true">Reveal ▾</button>
+          <div class="cl-drop" id="revealMenu" hidden><button data-reveal="square">Square</button><button data-reveal="word">Word</button><button data-reveal="puzzle">Puzzle</button></div></div>
+      </div>
+      <div class="cl-main">
+        <div class="cl-left">
+          <div class="cl-cluebar"><button class="cl-arrow" id="prevClue" aria-label="Previous clue">‹</button><div id="clueBar"></div><button class="cl-arrow" id="nextClue" aria-label="Next clue">›</button></div>
+          <div class="cl-gridwrap">
+            <div class="cl-grid" id="grid" role="grid" aria-label="Crossword grid"></div>
+            <div class="cl-paused" id="pausedCover" hidden><p>Paused</p><button class="btn primary" id="resumeBtn">Resume</button></div>
+          </div>
+          <div class="cl-kb" id="kb" aria-label="Keyboard"></div>
+        </div>
+        <div class="cl-clues">
+          <h3>Across</h3><ol id="acrossList"></ol>
+          <h3>Down</h3><ol id="downList"></ol>
+        </div>
+      </div>
+      <div class="cl-done" id="donePanel" hidden></div>
+      <p class="help">Tap a square to choose it; tap it again to switch between across and down. Arrows move, Tab goes to the next clue (Shift+Tab back), Backspace deletes. Solve without any checks or reveals for a <b>gold mark</b>.</p>
+    </section>
+
+    <section id="archiveView" hidden>
+      <div class="cl-stats" id="stats"></div>
+      <div class="cl-archive" id="archive"></div>
+    </section>
+
+    <section id="editorView" hidden>
+      <p class="help">Type letters into the grid. Click <b>Black squares</b> to switch to placing blocks (kept symmetric if the box is ticked). Clue boxes appear for every entry. The checks below must all pass before you can play or export.</p>
+      <div class="row"><button class="btn small" id="blackMode">Black squares: off</button><label class="cl-check"><input type="checkbox" id="symm" checked> Symmetric</label><button class="btn small" id="edClear">Clear</button></div>
+      <div class="cl-editor">
+        <div class="cl-grid cl-edgrid" id="edGrid"></div>
+        <div class="cl-edclues" id="edClues"></div>
+      </div>
+      <ul class="cl-errs" id="edErrs"></ul>
+      <div class="row"><button class="btn primary small" id="edPlay">Play this puzzle</button><button class="btn small" id="edExport">Export JSON</button><button class="btn small" id="edDownload">Download .json</button><button class="btn small" id="edImport">Import JSON</button></div>
+      <textarea id="edJson" rows="6" spellcheck="false" placeholder="Exported JSON appears here. Paste JSON here and press Import."></textarea>
+    </section>
+  </main>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · original puzzles · progress is saved in this browser</footer>
+  <div class="toast" id="toast"></div>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="logic.js?v=1"></script>
+  <script src="puzzles.js?v=1"></script>
+  <script src="crosslet.js?v=1"></script>
+</body>
+</html>

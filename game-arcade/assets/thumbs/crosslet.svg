@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#1a2140"/>
+  <g transform="translate(95 18) rotate(-4 65 82)">
+    <rect x="-4" y="-4" width="138" height="138" rx="4" fill="#0d0f18"/>
+    <g fill="#fbfaf5">
+      <rect x="52" y="0" width="25" height="25"/><rect x="78" y="0" width="25" height="25"/><rect x="104" y="0" width="26" height="25"/>
+      <rect x="26" y="26" width="25" height="25"/><rect x="52" y="26" width="25" height="25"/><rect x="78" y="26" width="25" height="25"/><rect x="104" y="26" width="26" height="25"/>
+      <rect x="0" y="52" width="25" height="25"/><rect x="26" y="52" width="25" height="25"/><rect x="52" y="52" width="25" height="25"/><rect x="78" y="52" width="25" height="25"/><rect x="104" y="52" width="26" height="25"/>
+      <rect x="0" y="78" width="25" height="25"/><rect x="26" y="78" width="25" height="25"/><rect x="52" y="78" width="25" height="25"/><rect x="78" y="78" width="25" height="25"/>
+      <rect x="0" y="104" width="25" height="26"/><rect x="26" y="104" width="25" height="26"/><rect x="52" y="104" width="25" height="26"/>
+    </g>
+    <rect x="0" y="52" width="130" height="25" fill="#cfe0ff"/><rect x="52" y="52" width="25" height="25" fill="#ffd84d"/>
+    <g fill="none" stroke="#0d0f18" stroke-width="1"><path d="M0 52H130M0 78H130M26 26V130M52 0V130M78 0V130M104 0V104M0 104H78M26 26H130"/></g>
+    <g font-family="system-ui,sans-serif" font-weight="800" font-size="17" fill="#111" text-anchor="middle">
+      <text x="64.5" y="19">S</text><text x="90.5" y="19">U</text><text x="117" y="19">N</text>
+      <text x="12.5" y="71">G</text><text x="38.5" y="71">L</text><text x="64.5" y="71">O</text><text x="90.5" y="71">W</text>
+    </g>
+  </g>
+  <g transform="translate(240 40)"><circle r="18" fill="#ffd84d"/><path d="M0-9l2.6 6 6.4.6-4.8 4.2 1.4 6.3L0 4.8l-5.6 3.3 1.4-6.3-4.8-4.2 6.4-.6z" fill="#1a2140"/></g>
+  <text x="24" y="182" font-family="ui-monospace,monospace" font-weight="700" font-size="18" fill="#dde8ff">1:12</text>
+</svg>
