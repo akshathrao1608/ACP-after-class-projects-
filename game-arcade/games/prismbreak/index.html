@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prism Break · Arcade Shelf</title>
+  <meta name="description" content="Prism Break: break crystal formations with a deflector. 40 levels in 4 worlds with bosses, charged catches, a heat meter, perks and a level editor.">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="prismbreak.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main class="pb">
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Prism Break</h1>
+      <div class="pb-tabs"><button class="btn small" id="playTab">Play</button><button class="btn small" id="editTab">Level editor</button></div>
+      <p class="help">Move the deflector with the mouse, a finger or ← →. <b>Hold</b> the mouse button or Space as the ball arrives to catch it, aim with ← → or by sliding, and let go to fire it with extra power. Breaking crystals without an empty paddle return builds <b>heat</b>: more points and a faster ball. P pauses.</p>
+    </div>
+    <div class="pb-play" id="playView">
+      <div class="pb-field"><canvas id="field" width="520" height="640" aria-label="Playing field"></canvas><div class="pb-overlay" id="overlay"></div></div>
+    </div>
+    <div class="pb-editor" id="editView" hidden>
+      <div class="pb-palette" id="palette"></div>
+      <div class="pb-grid" id="grid"></div>
+      <div class="pb-edit-side">
+        <label>Name <input id="lvName" maxlength="24" value="My Level"></label>
+        <div class="row"><button class="btn primary small" id="testBtn">Test play</button><button class="btn small" id="clearBtn">Clear</button></div>
+        <label>Share code <textarea id="code" rows="3" spellcheck="false" placeholder="Paste a PB1- code here and press Load"></textarea></label>
+        <div class="row"><button class="btn small" id="copyBtn">Copy code</button><button class="btn small" id="linkBtn">Copy link</button><button class="btn small" id="loadBtn">Load</button></div>
+        <p class="help" id="editMsg">Pick a brick, then click or drag on the grid. Portals pair up in reading order.</p>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · original games · progress is saved in this browser</footer>
+  <div class="toast" id="toast"></div>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="logic.js?v=1"></script>
+  <script src="prismbreak.js?v=1"></script>
+</body>
+</html>
