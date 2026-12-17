@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stackyard · Arcade Shelf</title>
+  <meta name="description" content="Stackyard: pack falling cargo into a dockyard. Clear rows or 8+ same-colour cargo, set off chains, and survive fog, crosswinds and heavy crates.">
+  <link rel="stylesheet" href="../../css/site.css?v=3">
+  <link rel="stylesheet" href="stackyard.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../../index.html">Arcade Shelf</a>
+    <nav class="site-nav" aria-label="Main"><a href="../../index.html">All games</a></nav>
+  </header>
+  <main class="sy">
+    <div class="game-head">
+      <a class="back-link" href="../../index.html">← Back to home</a>
+      <h1>Stackyard</h1>
+      <p class="help">Pack falling cargo into the dock. A full row clears, and so does any group of <b>8 or more</b> touching cells of one colour. Then the cargo above drops straight down its column, which can set off chains: each chain step multiplies the score.
+        ← → move · ↓ soft drop · Space hard drop · ↑ or X turn right · Z turn left · C or Shift hold · P pause.</p>
+    </div>
+    <div class="sy-stage">
+      <div class="sy-side">
+        <div class="sy-box"><h3>Hold</h3><canvas id="hold" width="96" height="80"></canvas></div>
+        <div class="sy-box sy-stats" id="stats"></div>
+        <div class="sy-box sy-event" id="event" hidden></div>
+      </div>
+      <div class="sy-boards">
+        <div class="sy-board-wrap"><canvas id="board" width="270" height="540" aria-label="Your dock"></canvas><div class="sy-overlay" id="overlay"></div></div>
+        <div class="sy-board-wrap sy-bot" id="botWrap" hidden><canvas id="botBoard" width="180" height="360" aria-label="Bot dock"></canvas><div class="sy-botlabel" id="botLabel">Bot</div></div>
+      </div>
+      <div class="sy-side">
+        <div class="sy-box"><h3>Next</h3><canvas id="next" width="96" height="240"></canvas></div>
+        <div class="sy-box sy-legend"><span class="c1">●</span><span class="c2">▲</span><span class="c3">■</span><span class="c4">◆</span><p class="help">Each cargo colour has its own mark.</p></div>
+      </div>
+    </div>
+    <div class="sy-touch" aria-label="Touch controls">
+      <button data-a="ccw">⟲</button><button data-a="left">◀</button><button data-a="soft">▼</button><button data-a="right">▶</button><button data-a="cw">⟳</button>
+      <button data-a="hold" class="wide">Hold</button><button data-a="hard" class="wide">Drop</button>
+    </div>
+  </main>
+  <footer class="site-footer"><a href="../../index.html">Arcade Shelf</a> · original games · progress is saved in this browser</footer>
+  <script src="../../js/sfx.js?v=3"></script>
+  <script src="logic.js?v=1"></script>
+  <script src="puzzles.js?v=1"></script>
+  <script src="stackyard.js?v=1"></script>
+</body>
+</html>
