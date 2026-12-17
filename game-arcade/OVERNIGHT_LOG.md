@@ -250,7 +250,7 @@ You asked me to find the closest existing game for each of seven prompts and rep
 | Prism Break | Brick Blitz | 12ec991 |
 | Crosslet | Pocket Cross | 8975c11 |
 | Longshot | Rare Finds | 918a29d |
-| Voltline | Arena Rush | (this commit) |
+| Voltline | Arena Rush | 32c64d0 |
 
 **Assumptions by game:**
 - **Letterlock:** the vault carries at most 5 letters into the next word. The word list is Webster's (public domain) plus regular inflections.

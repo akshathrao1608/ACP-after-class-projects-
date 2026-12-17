@@ -13,7 +13,7 @@ Each prompt replaced the closest existing game. The old links redirect, and the 
   - A daily 5×5 mini crossword with an archive, stats and streaks.
   - A puzzle generator, a validator and an editor.
 - **Longshot** replaces Rare Finds (918a29d). Rare-answer trivia over 100 prompts with complete answer lists, a daily round, packs and pass-and-play.
-- **Voltline** replaces Arena Rush (latest commit). A three.js arena shooter:
+- **Voltline** replaces Arena Rush (32c64d0). A three.js arena shooter:
   - Movement: slides, slide-jumps, wall kicks and air-strafing. Six classes, each with an ability.
   - Four maps with three routes and a void below.
   - Free-for-all, team deathmatch and control point. Bots in three skill levels.
