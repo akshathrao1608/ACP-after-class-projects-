@@ -295,3 +295,17 @@ You asked me to find the closest existing game for each of seven prompts and rep
   - The Ghost class dominated, so I tuned the weapon numbers.
   - A joining player got one bot too many.
   - Switching maps in the page crashed on a disposal bug.
+
+## v15
+- Committed d3ab077: Voltline 5 s spawn protection, bigger Stackyard and Prism Break, Longshot solo-vs-rivals mode, easier Starforge recovery, Coil obstacles, power-ups, skins and boards.
+- Pushed c6d8338 (Tidemark):
+  - A ☰ Actions button and the E key replace the right-click wheel; right-click menus are blocked across the game.
+  - New Market (+20% gold each) and Barracks (+15% troop growth each) buildings, up to 5 of each.
+  - Era names exist in the sim (`cfg.era`), but there is no era picker or modern/future map style yet.
+- Crosslet:
+  - Puzzles #1–30 are unchanged; #31–80 are new.
+  - Clues come from `tools/data/crosslet-trivia.js` (about 470 words with trivia in six categories). A word with trivia always uses it.
+  - Each trivia clue carries a category tag (`p.cats`) that shows as a badge.
+  - The generator gained a last-resort fill (any pattern, looser overlap) after the first two runs failed on late puzzles, where the 14-day wrap-around ban is tight.
+  - Result: on average 5.1 trivia clues per new puzzle; 39 of 50 have 4+ trivia clues across 3+ categories.
+  - The new clues are listed for review in `tools/crosslet-clues-review.md`.

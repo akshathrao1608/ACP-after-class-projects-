@@ -55,10 +55,13 @@
   }
   function buildClues() {
     for (const [dir, id] of [['A', 'acrossList'], ['D', 'downList']]) {
-      $(id).innerHTML = P.entries.filter(e => e.dir === dir).map(e => `<li data-dir="${dir}" data-num="${e.num}"><b>${e.num}</b><span>${esc(clueOf(e))}</span></li>`).join('');
+      $(id).innerHTML = P.entries.filter(e => e.dir === dir).map(e => `<li data-dir="${dir}" data-num="${e.num}"><b>${e.num}</b><span>${esc(clueOf(e))}${catTag(e)}</span></li>`).join('');
     }
   }
   const clueOf = e => (e.dir === 'A' ? P.puzzle.across : P.puzzle.down)[e.num];
+  const CAT_NAME = { gk: 'GK', history: 'History', sport: 'Sport', geo: 'Geography', science: 'Science', arts: 'Arts' };
+  const catOf = e => (P.puzzle.cats || {})[e.dir + e.num];
+  const catTag = e => { const c = catOf(e); return c ? ` <i class="cl-cat cat-${c}">${CAT_NAME[c] || c}</i>` : ''; };
   function render() {
     const e = curEntry();
     if (e) sel.dir = e.dir;
@@ -70,7 +73,7 @@
       const m = P.marks[i];
       d.className = 'cl-cell' + (r === sel.r && c === sel.c ? ' sel' : inWord.has(i) ? ' word' : '') + (m === 'x' ? ' wrong' : m === 'r' ? ' revealed' : m === 'k' ? ' ok' : '');
     }
-    $('clueBar').innerHTML = e ? `<b>${e.num}${e.dir === 'A' ? 'A' : 'D'}</b>${esc(clueOf(e))}` : '';
+    $('clueBar').innerHTML = e ? `<b>${e.num}${e.dir === 'A' ? 'A' : 'D'}</b>${esc(clueOf(e))}${catTag(e)}` : '';
     const cross = entryAt(sel.r, sel.c, sel.dir === 'A' ? 'D' : 'A');
     for (const li of document.querySelectorAll('.cl-clues li')) {
       const en = P.entries.find(x => x.dir === li.dataset.dir && x.num === +li.dataset.num);

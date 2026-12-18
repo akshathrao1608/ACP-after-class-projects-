@@ -68,3 +68,7 @@
 #edJson { width: 100%; margin-top: 8px; background: #11152a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: 12px ui-monospace, monospace; }
 @media (max-width: 700px) { .cl-editor { grid-template-columns: 1fr; } }
 .cl-left { width: 100%; max-width: 420px; margin: 0 auto; }
+
+.cl-cat { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 8px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; background: #3a4766; color: #e6ecff; }
+.cl-cat.cat-gk { background: #5b4fc4; } .cl-cat.cat-history { background: #9a5b2f; } .cl-cat.cat-sport { background: #2f8a4e; }
+.cl-cat.cat-geo { background: #2f6f9a; } .cl-cat.cat-science { background: #2f8a8a; } .cl-cat.cat-arts { background: #a63f7a; }

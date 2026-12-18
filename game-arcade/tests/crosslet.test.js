@@ -6,8 +6,8 @@ global.window = global.window || {};
 require('../games/crosslet/puzzles.js');
 const PUZ = window.CROSSLET_PUZZLES;
 
-test('the shipped set: 30 puzzles, all valid, no answer repeated within 14 days (cyclic)', () => {
-  assert.equal(PUZ.length, 30);
+test('the shipped set: 80 puzzles, all valid, no answer repeated within 14 days (cyclic)', () => {
+  assert.equal(PUZ.length, 80);
   assert.deepEqual(C.validateSet(PUZ), []);
 });
 
@@ -54,4 +54,22 @@ test('schedule, streaks and spoiler-free share text', () => {
   const s = C.shareText(12, 75, true, '');
   assert.equal(s, 'Crosslet #12 · 1:15 · 🟨 Gold');
   for (const p of PUZ) for (const e of C.entries(p.grid)) assert.ok(!s.includes(e.answer));
+});
+
+test('puzzles #31-80 mix trivia categories, and #1-30 are unchanged', () => {
+  const NAMES = ['gk', 'history', 'sport', 'geo', 'science', 'arts'];
+  const used = new Set();
+  let strong = 0;
+  for (const p of PUZ.slice(30)) {
+    const cats = Object.values(p.cats || {});
+    cats.forEach(c => { assert.ok(NAMES.includes(c), c); used.add(c); });
+    for (const k of Object.keys(p.cats)) { const n = +k.slice(1); assert.ok((k[0] === 'A' ? p.across : p.down)[n], k); }
+    assert.ok(cats.length >= 1);
+    if (cats.length >= 4 && new Set(cats).size >= 3) strong++;
+  }
+  assert.equal(used.size, NAMES.length);
+  assert.ok(strong >= 35, `${strong} of 50 puzzles have 4+ trivia clues in 3+ categories`);
+  // the first 30 are the originally shipped grids (fingerprint of #1 and #30)
+  assert.deepEqual(PUZ[0].grid, ['##TWO', '#LOAD', 'LEAVE', 'EASY#', 'ANT##']);
+  assert.deepEqual(PUZ[29].grid, ['##TOO', '#ROAR', 'LATTE', 'UTAH#', 'GEL##']);
 });
