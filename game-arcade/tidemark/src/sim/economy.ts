@@ -3,7 +3,7 @@
 import { Game, type Player } from './game.ts';
 import { botHooks } from './bots.ts';
 import {
-  STRUCTURES, structureCost, FORT_RADIUS, FORT_MULT, DEPOT_RADIUS, DEPOT_PAIR_INCOME, type StructureType, type Personality, goldRate } from './constants.ts';
+  STRUCTURES, structureCost, FORT_RADIUS, FORT_MULT, DEPOT_RADIUS, DEPOT_PAIR_INCOME, MARKET_BONUS, BONUS_MAX, type StructureType, type Personality, goldRate } from './constants.ts';
 
 export const MIN_SPACING = 5; // tiles between two buildings
 
@@ -56,11 +56,14 @@ Game.prototype.fortFactor = function (this: Game, t: number, attacker: number) {
 Game.systems.push({
   name: 'economy',
   tick(g) {
+    const markets = new Uint8Array(g.players.length);
+    for (const s of g.structures) if (s.type === 'market' && markets[s.owner] < 255) markets[s.owner]++;
     for (let i = 1; i < g.players.length; i++) {
       const p = g.players[i];
       if (!p.alive || !p.spawned) { p.income = 0; continue; }
       if (g.tick % 10 === 0) p.rail = railPairs(g, i); // part of the saved state, so restored games agree
       p.income = (2 + Math.sqrt(p.tiles) * 1.2 + p.rail * DEPOT_PAIR_INCOME) * goldRate(p.focus);
+      p.income *= 1 + MARKET_BONUS * Math.min(BONUS_MAX, markets[i]);
       if (p.kind === 'tribe') p.income *= 0.3;
       p.gold += p.income;
     }
@@ -73,11 +76,11 @@ Game.systems.push({
 
 // ---------- Bot spending ----------
 const WANTS: Record<Personality, StructureType[]> = {
-  builder: ['town', 'depot', 'town', 'fort', 'battery'],
-  turtle: ['fort', 'town', 'fort', 'battery', 'depot'],
-  mariner: ['harbor', 'town', 'harbor', 'depot', 'battery'],
-  raider: ['town', 'town', 'rocket', 'fort', 'depot'],
-  opportunist: ['town', 'fort', 'rocket', 'harbor', 'battery'],
+  builder: ['town', 'market', 'depot', 'town', 'fort', 'battery'],
+  turtle: ['fort', 'town', 'barracks', 'fort', 'battery', 'depot'],
+  mariner: ['harbor', 'town', 'market', 'harbor', 'depot', 'battery'],
+  raider: ['town', 'barracks', 'town', 'rocket', 'fort', 'depot'],
+  opportunist: ['town', 'fort', 'market', 'barracks', 'rocket', 'harbor', 'battery'],
 };
 
 /** A random own tile suitable for a building (forts go on the border, harbors on the coast). */

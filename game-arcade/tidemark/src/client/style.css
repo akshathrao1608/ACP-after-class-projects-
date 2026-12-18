@@ -140,3 +140,5 @@ body.tm { background: #2b2219; color: var(--ink); font-family: var(--serif); ove
 }
 .tm-tip .ok { color: var(--ok); font-weight: 600; }
 .tm-tip .bad { color: var(--red); font-weight: 600; }
+
+#actBtn.on { background: var(--red); color: var(--paper); }

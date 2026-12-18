@@ -1,5 +1,5 @@
 // Everything around the map: top bar, attack slider, leaderboard, event log, minimap,
-// the right-click action wheel, and mouse/keyboard input.
+// the action wheel (Actions button or E), and mouse/keyboard input.
 import {
   STRUCTURES, STRUCTURE_TYPES, STRIKES, CHAT, structureCost, WARSHIP_COST, BOAT_MAX, RENEW_WINDOW, buildProblem,
   FORT_RADIUS, DEPOT_RADIUS, BATTERY_RADIUS, troopRate, goldRate,
@@ -17,7 +17,7 @@ const sfx = (n: string) => { try { (window as unknown as { Sfx?: { play(n: strin
 const TERRAIN_NAME = ['Deep sea', 'Shallows', 'Lowland', 'Hills', 'Highland', 'Mountains'];
 
 type Placeable = StructureType | 'warship';
-const ICONS: Record<Placeable, string> = { town: '◉', harbor: '⚓', fort: '⛨', depot: '⊟', rocket: '▲', battery: '⊕', warship: '⛴' };
+const ICONS: Record<Placeable, string> = { town: '◉', harbor: '⚓', fort: '⛨', depot: '⊟', rocket: '▲', battery: '⊕', market: '◈', barracks: '⛺', warship: '⛴' };
 const RADIUS: Partial<Record<Placeable, number>> = { fort: FORT_RADIUS, depot: DEPOT_RADIUS, battery: BATTERY_RADIUS };
 
 interface WheelItem { label: string; icon: string; disabled?: string; run?: () => void; sub?: () => WheelItem[] }
@@ -54,15 +54,17 @@ export class Hud {
   // ---------- Input ----------
   private bind() {
     const c = this.view.canvas, signal = this.ac.signal;
-    c.addEventListener('contextmenu', e => e.preventDefault(), { signal });
+    // No right-click menu anywhere in the game: the action wheel opens from the Actions button or the E key.
+    document.getElementById('game')?.addEventListener('contextmenu', e => e.preventDefault(), { signal });
     c.addEventListener('pointerdown', e => {
       this.closeWheel();
-      if (e.button === 2) { if (this.placing) this.setPlacing(null); else this.openWheel(e.clientX, e.clientY); return; }
+      if (e.button === 2) { if (this.placing) this.setPlacing(null); return; }
       this.drag = { x: e.clientX, y: e.clientY, cx: this.view.cam.x, cy: this.view.cam.y, moved: false };
       c.setPointerCapture(e.pointerId);
     }, { signal });
     c.addEventListener('pointermove', e => {
       const rect = c.getBoundingClientRect();
+      this.lastPointer = { x: e.clientX, y: e.clientY };
       this.view.hover = this.view.screenToTile(e.clientX - rect.left, e.clientY - rect.top);
       this.tooltip(e.clientX, e.clientY);
       if (!this.drag) return;
@@ -87,7 +89,8 @@ export class Hud {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       this.keys.add(e.key.toLowerCase());
       if (e.key === ' ') { e.preventDefault(); this.centreOnMe(); }
-      if (e.key === 'Escape') { this.closeWheel(); this.setPlacing(null); }
+      if (e.key === 'Escape') { this.closeWheel(); this.setPlacing(null); this.setActionMode(false); }
+      if (e.key === 'e' && this.view.hover >= 0) this.openWheel(this.lastPointer.x, this.lastPointer.y);
       if (e.key === '[' || e.key === ']') this.setFocus(this.me.focus + (e.key === ']' ? 10 : -10));
       if (e.key === 'p' && this.r.setPaused) this.r.setPaused(!this.r.paused);
       if (e.key === 'f' && this.r.speed) this.setSpeed(this.r.speed >= 4 ? 1 : this.r.speed * 2);
@@ -120,6 +123,7 @@ export class Hud {
     const savedSpeed = Number(localStorage.getItem(SPEED_KEY));
     if (savedSpeed === 2 || savedSpeed === 4) this.setSpeed(savedSpeed);
     $('homeBtn').addEventListener('click', () => this.centreOnMe(), { signal });
+    $('actBtn').addEventListener('click', () => this.setActionMode(!this.actionMode), { signal });
     $('quitBtn').addEventListener('click', () => { if (confirm('Leave this game?')) this.onExit(); }, { signal });
     this.logEl.addEventListener('click', e => {
       const li = (e.target as HTMLElement).closest('li');
@@ -172,7 +176,7 @@ export class Hud {
     this.placing = k;
     this.view.placing = k ? { type: k, radius: RADIUS[k] ?? 0 } : null;
     document.querySelector('.tm-game')?.classList.toggle('placing', !!k);
-    if (k) this.toast(`Click your land to place a ${k === 'warship' ? 'warship next to one of your harbors' : STRUCTURES[k].name.toLowerCase()}. Hold Shift to place several. Esc or right-click to cancel.`);
+    if (k) this.toast(`Click your land to place a ${k === 'warship' ? 'warship next to one of your harbors' : STRUCTURES[k].name.toLowerCase()}. Hold Shift to place several. Esc to cancel.`);
     this.refreshBuildBar();
   }
   /** Why the picked building can't go on tile t (null if it can). For warships, also finds the harbor. */
@@ -213,6 +217,7 @@ export class Hud {
     if (t < 0) return;
     const g = this.g;
     if (this.placing && !g.spawning) { this.place(t); return; }
+    if (this.actionMode) { this.setActionMode(false); const p = this.lastPointer; this.wheelTile = t; this.renderWheel(p.x, p.y, this.wheelItems(t), null); return; }
     if (g.spawning) { if (g.land(t)) { this.send({ type: 'spawn', tile: t }); sfx('click'); } return; }
     if (!this.me.alive) return;
     const o = g.owner[t];
@@ -220,7 +225,7 @@ export class Hud {
     if (g.allied(this.r.me, o)) return this.toast(`${g.players[o].name} is your ally.`);
     if (this.borders(o)) { this.send({ type: 'attack', tile: t, ratio: this.ratio }); sfx('attack'); }
     else if (g.coastal(t)) { this.send({ type: 'boat', tile: t, ratio: this.ratio }); sfx('click'); this.toast('Transport boat launched.'); }
-    else this.toast('You have no border there. Right-click for more options.');
+    else this.toast('You have no border there. Press Actions (or E) for more options.');
   }
   borders(o: number) {
     const g = this.g;
@@ -230,6 +235,14 @@ export class Hud {
 
   // ---------- Action wheel ----------
   private wheelTile = -1;
+  private lastPointer = { x: 0, y: 0 };
+  /** Actions button pressed: the next click on the map opens the action wheel there. */
+  actionMode = false;
+  setActionMode(on: boolean) {
+    this.actionMode = on;
+    $('actBtn').classList.toggle('on', on);
+    if (on) { this.setPlacing(null); this.toast('Click a nation, land or sea for actions (ally, boat, donate, strike…). Esc cancels.'); }
+  }
   openWheel(x: number, y: number) {
     const rect = this.view.canvas.getBoundingClientRect();
     const t = this.view.screenToTile(x - rect.left, y - rect.top);
@@ -269,7 +282,7 @@ export class Hud {
       items.push({ label: 'Build', icon: '⌂', sub: () => STRUCTURE_TYPES.map(type => this.buildItem(t, type)) });
       const harbor = g.structures.find(s => s.owner === me && s.type === 'harbor' && g.dist2(s.tile, t) < 30 * 30);
       items.push(harbor ? { label: `Warship (${fmt(WARSHIP_COST)})`, icon: '⛴', disabled: p.gold < WARSHIP_COST ? 'Not enough gold.' : undefined, run: () => this.send({ type: 'warship', tile: harbor.tile }) }
-        : { label: 'Warship', icon: '⛴', disabled: 'Right-click near one of your harbors to build warships.' });
+        : { label: 'Warship', icon: '⛴', disabled: 'Open Actions near one of your harbors to build warships.' });
     } else if (g.land(t)) {
       const ally = g.allied(me, o);
       items.push({ label: `Attack (${Math.round(this.ratio * 100)}%)`, icon: '⚔', disabled: ally ? 'You cannot attack an ally.' : !this.borders(o) ? 'No shared border: send a boat instead.' : undefined, run: () => this.send({ type: 'attack', tile: t, ratio: this.ratio }) });
@@ -292,7 +305,7 @@ export class Hud {
     const g = this.g, me = this.r.me;
     const owned = g.structures.filter(s => s.owner === me && s.type === type).length;
     const cost = structureCost(type, owned), info = STRUCTURES[type];
-    const icons: Record<StructureType, string> = { town: '◉', harbor: '⚓', fort: '⛨', depot: '⊟', rocket: '▲', battery: '⊕' };
+    const icons = ICONS;
     const problem = buildProblem(g, this.me, t, type);
     const disabled = problem === 'Not enough gold.' ? `Not enough gold (${fmt(cost)}).` : problem ?? undefined;
     return { label: `${info.name} ${fmt(cost)}`, icon: icons[type], disabled: disabled ? `${disabled} ${info.info}.` : undefined, run: () => this.send({ type: 'build', tile: t, what: type }) };

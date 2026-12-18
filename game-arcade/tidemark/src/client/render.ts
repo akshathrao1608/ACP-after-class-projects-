@@ -397,6 +397,8 @@ export function drawStructure(c: CanvasRenderingContext2D, type: string, x: numb
     case 'fort': c.rect(-s * 0.5, -s * 0.5, s, s); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-s * 0.5, -s * 0.5); c.lineTo(s * 0.5, s * 0.5); c.moveTo(s * 0.5, -s * 0.5); c.lineTo(-s * 0.5, s * 0.5); c.stroke(); break;
     case 'depot': c.rect(-s * 0.6, -s * 0.35, s * 1.2, s * 0.7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-s * 0.6, 0); c.lineTo(s * 0.6, 0); for (let i = -2; i <= 2; i++) { c.moveTo(i * s * 0.22, -s * 0.2); c.lineTo(i * s * 0.22, s * 0.2); } c.stroke(); break;
     case 'rocket': c.moveTo(0, -s * 0.7); c.lineTo(s * 0.5, s * 0.5); c.lineTo(-s * 0.5, s * 0.5); c.closePath(); c.fill(); c.stroke(); break;
+    case 'market': c.moveTo(0, -s * 0.6); c.lineTo(s * 0.6, 0); c.lineTo(0, s * 0.6); c.lineTo(-s * 0.6, 0); c.closePath(); c.fill(); c.stroke(); c.fillStyle = col; c.beginPath(); c.arc(0, 0, s * 0.18, 0, Math.PI * 2); c.fill(); break;
+    case 'barracks': c.moveTo(0, -s * 0.6); c.lineTo(s * 0.6, s * 0.45); c.lineTo(-s * 0.6, s * 0.45); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, -s * 0.1); c.lineTo(0, s * 0.45); c.stroke(); break;
     case 'battery': c.arc(0, 0, s * 0.55, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.arc(0, 0, s * 0.28, 0, Math.PI * 2); c.moveTo(-s * 0.55, 0); c.lineTo(s * 0.55, 0); c.moveTo(0, -s * 0.55); c.lineTo(0, s * 0.55); c.stroke(); break;
   }
   c.restore();

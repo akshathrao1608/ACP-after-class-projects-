@@ -14,7 +14,7 @@ export const SPAWN_TICKS = 120; // 12 s to pick a starting spot
 export const SPAWN_RADIUS = 4;
 export const START_TROOPS = 2500;
 
-export type StructureType = 'town' | 'harbor' | 'fort' | 'depot' | 'rocket' | 'battery';
+export type StructureType = 'town' | 'harbor' | 'fort' | 'depot' | 'rocket' | 'battery' | 'market' | 'barracks';
 export const STRUCTURES: Record<StructureType, { name: string; base: number; coastal?: boolean; info: string }> = {
   town: { name: 'Town', base: 40_000, info: '+60k troop cap' },
   harbor: { name: 'Harbor', base: 30_000, coastal: true, info: 'Sends trade ships; builds warships' },
@@ -22,7 +22,10 @@ export const STRUCTURES: Record<StructureType, { name: string; base: number; coa
   depot: { name: 'Rail depot', base: 60_000, info: 'Links your towns within 120 tiles for income' },
   rocket: { name: 'Rocket site', base: 150_000, info: 'Launches long-range strikes' },
   battery: { name: 'Interceptor', base: 100_000, info: 'Shoots down strikes aimed within 90 tiles' },
+  market: { name: 'Market', base: 50_000, info: '+20% gold income each (up to 5)' },
+  barracks: { name: 'Barracks', base: 45_000, info: '+15% troop growth each (up to 5)' },
 };
+export const MARKET_BONUS = 0.2, BARRACKS_BONUS = 0.15, BONUS_MAX = 5;
 export const STRUCTURE_TYPES = Object.keys(STRUCTURES) as StructureType[];
 /** Each extra building of the same type costs one more base price, capped at 6×. */
 export const structureCost = (type: StructureType, owned: number) => STRUCTURES[type].base * Math.min(6, owned + 1);
@@ -65,6 +68,9 @@ export const PERSONALITIES: Personality[] = ['raider', 'builder', 'turtle', 'mar
 export type PlayerKind = 'human' | 'bot' | 'tribe';
 
 export type MapKind = 'continents' | 'world';
+/** Look and naming of a game: the inked sea chart, a modern satellite map, or a neon future. The rules are the same. */
+export type Era = 'classic' | 'modern' | 'future';
+export const ERAS: Era[] = ['classic', 'modern', 'future'];
 export interface GameConfig {
   seed: number;
   map?: MapKind; // 'world' = real continents; default: procedural continents
@@ -75,6 +81,7 @@ export interface GameConfig {
   winPct: number; // share of land to win, 0–1
   humans: string[]; // names of human players, in pid order starting at 1
   difficulty: 'easy' | 'normal' | 'hard';
+  era?: Era; // default classic
 }
 
 export const DEFAULT_CONFIG: GameConfig = { seed: 1, width: 1200, height: 600, bots: 24, tribes: 40, winPct: 0.6, humans: ['You'], difficulty: 'normal' };
@@ -86,4 +93,18 @@ export const NATION_NAMES = [
   'Foxmere', 'Greywake', 'Hollowtide', 'Isenmoor', 'Juniper Bay', 'Kingsfall', 'Larkspur', 'Morrowind Reach', 'Nettlebed', 'Oldcastle',
   'Pinecrest', 'Quarry Hill', 'Ravenmouth', 'Stormhaven', 'Tidewell', 'Upper Marsh', 'Vantage', 'Whitecap', 'Yewfield', 'Zinnford',
 ];
+export const NATION_NAMES_MODERN = [
+  'Port Calder', 'New Arlen', 'Velmora', 'Kestport', 'Sundale', 'Marrovia', 'Corvel', 'Eastmark Union', 'Halden', 'Isolde Bay',
+  'Juniper Federation', 'Karst Republic', 'Lumen City', 'Meridia', 'Norvane', 'Ostlund', 'Pacifica', 'Quorra', 'Riverton', 'Solano',
+  'Tarrow', 'Union of Vale', 'Westport', 'Yardley', 'Zelmont', 'Ardent', 'Baycrest', 'Cinder Coast', 'Delmont', 'Everline',
+  'Fairhaven', 'Granton', 'Highpoint', 'Ironbridge', 'Kingsway', 'Larchmont', 'Midvale', 'Northgate', 'Oakridge', 'Prescott',
+];
+export const NATION_NAMES_FUTURE = [
+  'Nova Prime', 'Helix', 'Axiom', 'Cygnet', 'Driftcore', 'Echelon', 'Fluxlight', 'Gridline', 'Halo Station', 'Ion Reach',
+  'Kepler Ring', 'Lattice', 'Meridian-7', 'Nexus', 'Obsidian', 'Prismatic', 'Quanta', 'Radiant', 'Synthea', 'Tessera',
+  'Umbra', 'Vector', 'Xenith', 'Zenith Array', 'Aurora-9', 'Byte Haven', 'Chromium', 'Datum', 'Eon', 'Fractal',
+  'Graviton', 'Hyperion', 'Isotope', 'Jovian', 'Krypton Dome', 'Luxor-3', 'Monolith', 'Neon Delta', 'Orion Arc', 'Pulsar',
+];
+export const nationNames = (era: Era = 'classic') => era === 'modern' ? NATION_NAMES_MODERN : era === 'future' ? NATION_NAMES_FUTURE : NATION_NAMES;
+export const TRIBE_WORD: Record<Era, string> = { classic: 'tribe', modern: 'militia', future: 'colony' };
 export const TRIBE_NAMES = ['Reed', 'Stone', 'Elk', 'Heron', 'Moss', 'Flint', 'Otter', 'Birch', 'Hawk', 'Willow', 'Badger', 'Fern', 'Crane', 'Lynx', 'Sedge'];

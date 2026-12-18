@@ -27,7 +27,7 @@ export function startGame(runner: Runner) {
   hud.onExit = () => { stopGame(); $('menu').hidden = false; $('game').hidden = true; };
   current = { runner, view, hud };
   $<HTMLCanvasElement>('minimap').width = 220; $<HTMLCanvasElement>('minimap').height = Math.round(220 * runner.game.H / runner.game.W);
-  hud.log('Pick a starting spot on the chart. Left-click to attack, right-click for the action wheel, drag to pan, scroll to zoom.', 'info');
+  hud.log('Pick a starting spot on the chart. Left-click to attack, press Actions (or E) then click for the action wheel, drag to pan, scroll to zoom.', 'info');
   let due = 0, prev = 0;
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);

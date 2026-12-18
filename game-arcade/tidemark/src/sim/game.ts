@@ -5,7 +5,7 @@ import { generateMap, generateWorldMap, lonLatToTile, type GameMap } from './map
 import { WORLD } from './world.ts';
 import {
   type GameConfig, type PlayerKind, type Personality, type StructureType, type StrikeType,
-  isLand, TERRAIN_COST, TERRAIN_STEPS, SPAWN_TICKS, SPAWN_RADIUS, START_TROOPS, NATION_NAMES, TRIBE_NAMES, PERSONALITIES,
+  isLand, TERRAIN_COST, TERRAIN_STEPS, SPAWN_TICKS, SPAWN_RADIUS, START_TROOPS, nationNames, TRIBE_WORD, TRIBE_NAMES, BARRACKS_BONUS, BONUS_MAX, PERSONALITIES,
   FOCUS_DEFAULT, troopRate,
 } from './constants.ts';
 import type { Intent } from './intents.ts';
@@ -93,7 +93,7 @@ export class Game {
     const hues = this.spreadHues(cfg.humans.length + cfg.bots + cfg.tribes);
     let k = 0;
     for (const name of cfg.humans) this.addPlayer(name, 'human', null, hues[k++]);
-    const names = [...NATION_NAMES];
+    const names = [...nationNames(cfg.era)];
     const homes = new Map<Player, number>(); // World chart: bots start at their real capitals
     for (let i = 0; i < cfg.bots; i++) {
       const real = world && i < WORLD.nations.length ? WORLD.nations[i] : null;
@@ -102,7 +102,7 @@ export class Game {
       if (real) { const [x, y] = lonLatToTile(real[1], real[2], this.W, this.H); homes.set(p, this.idx(Math.min(this.W - 1, Math.floor(x)), Math.min(this.H - 1, Math.floor(y)))); }
     }
     for (let i = 0; i < cfg.tribes; i++) {
-      const p = this.addPlayer(`${TRIBE_NAMES[i % TRIBE_NAMES.length]} tribe${i >= TRIBE_NAMES.length ? ' ' + (1 + Math.floor(i / TRIBE_NAMES.length)) : ''}`, 'tribe', null, hues[k++]);
+      const p = this.addPlayer(`${TRIBE_NAMES[i % TRIBE_NAMES.length]} ${TRIBE_WORD[cfg.era ?? 'classic']}${i >= TRIBE_NAMES.length ? ' ' + (1 + Math.floor(i / TRIBE_NAMES.length)) : ''}`, 'tribe', null, hues[k++]);
       p.tribeLimit = 150 + this.rng.int(900) * (this.map.landTiles > 400_000 ? 3 : 1);
     }
     // Computer players choose their spots at once; humans have until spawnEnds.
@@ -341,6 +341,9 @@ export class Game {
     if (p.kind === 'bot') g *= this.cfg.difficulty === 'easy' ? 0.8 : this.cfg.difficulty === 'hard' ? 1.25 : 1;
     if (p.traitorUntil > this.tick) g *= 0.5;
     g *= troopRate(p.focus);
+    let barracks = 0;
+    for (const s of this.structures) if (s.owner === p.id && s.type === 'barracks') barracks++;
+    g *= 1 + BARRACKS_BONUS * Math.min(BONUS_MAX, barracks);
     const before = p.troops;
     if (p.troops < cap) p.troops = Math.min(cap, p.troops + g);
     else p.troops -= (p.troops - cap) * 0.01;
